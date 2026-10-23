@@ -30,8 +30,9 @@ export const orgBranch = pgTable(
     updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("idx_org_branch_type").on(table.type),
+    index("idx_org_branch_name").on(table.name),
     index("idx_org_branch_parent").on(table.parent_org_branch),
+    index("idx_org_branch_type").on(table.type),
   ],
 );
 

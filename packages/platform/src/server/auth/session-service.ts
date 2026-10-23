@@ -70,7 +70,7 @@ export async function invalidateSession(
   input: { sessionId: string },
   { db, pubsub }: AuthServiceDeps,
 ): Promise<void> {
-  await db.delete(schema.session).where(eq(schema.session.id, input.sessionId));
+  await db.delete(schema.sessions).where(eq(schema.sessions.id, input.sessionId));
   await pubsub?.publish("session.invalidated", {
     sessionId: input.sessionId,
   });

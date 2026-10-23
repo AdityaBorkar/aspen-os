@@ -29,7 +29,7 @@ export class LogUnit {
     this.defaultLevel = config.defaultLevel ?? "info";
     this.createEntry = createEntryFactory(this.serviceName);
     // SAFETY: the DatabaseUnit db is a valid postgres-js drizzle instance.
-    this.db = db.db as DrizzleDB;
+    this.db = db.db;
     this.queryService = new LogQueryService(this.db);
 
     this.buffer = createLogBuffer(100, async (entries) => {

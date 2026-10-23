@@ -81,6 +81,7 @@ export type {
   CreatePaymentMethodInput,
   CreateUnitOfMeasureInput,
   ConvertQuantityInput,
+  DescribeQueryInput,
   EntityFilters,
   GetSettingInput,
   LabelFilters,
@@ -95,6 +96,14 @@ export type {
   OrgBranchTreeNode,
   OrgBranding,
   PaymentMethodFilters,
+  QueryAddressesInput,
+  QueryConnectionsInput,
+  QueryContactsInput,
+  QueryEntitiesInput,
+  QueryLabelsInput,
+  QueryOrgBranchesInput,
+  QueryPaymentMethodsInput,
+  QueryUnitsOfMeasureInput,
   RemoveContactInput,
   RemoveLabelInput,
   RetireUnitOfMeasureInput,
@@ -132,6 +141,7 @@ export {
   CreatePaymentMethodSchema,
   CreateUnitOfMeasureSchema,
   ConvertQuantitySchema,
+  DescribeQuerySchema,
   EmailSchema,
   EntityFiltersSchema,
   EntityStatusSchema,
@@ -159,6 +169,14 @@ export {
   PaymentMethodFiltersSchema,
   PaymentMethodStatusSchema,
   PaymentMethodTypeSchema,
+  QueryAddressesSchema,
+  QueryConnectionsSchema,
+  QueryContactsSchema,
+  QueryEntitiesSchema,
+  QueryLabelsSchema,
+  QueryOrgBranchesSchema,
+  QueryPaymentMethodsSchema,
+  QueryUnitsOfMeasureSchema,
   RemoveContactSchema,
   RemoveLabelSchema,
   RetireUnitOfMeasureSchema,
@@ -180,6 +198,26 @@ export {
   ThemeSettingSchema,
 } from "#/schemas";
 export type { AuditAction, AuditEntityType, SettingKey } from "#/utils/constants";
+export type {
+  QueryColumn,
+  QueryColumnMapping,
+  QueryColumnType,
+  QueryFilterCondition,
+  QueryFilterNode,
+  QueryFilterValue,
+  QueryIndexProof,
+  QueryOperator,
+  QueryPage,
+  QueryParamSpec,
+  QueryParamType,
+  QuerySearchAnnex,
+  QuerySortOrder,
+} from "#/query/model";
+export { QUERY_OPERATORS, QUERY_SOURCE_IDS } from "#/query/model";
+export type { QuerySourceConfig, QueryScopeDecl } from "#/query/define-source";
+export type { QuerySourceDescription } from "#/query/registry";
+export { describeSource, getQuerySource } from "#/query/registry";
+export type { QuerySourceId } from "#/query/model";
 export {
   AUDIT_ACTION,
   AUDIT_ENTITY_TYPE,

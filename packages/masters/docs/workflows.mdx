@@ -192,4 +192,22 @@ await p.masters.connections.list({ entityType, entityId });
 
 Credentials are stored in `kvStore` under `credential_ref`; plaintext never persists in the row. Requires `$initialize` `kvStore` unit.
 
+## Faceted queries
+
+Every resource also exposes `query` alongside `list` (`addresses.query`, `contacts.query`, `entities.query`, `orgBranches.query`, `paymentMethods.query`, `unitsOfMeasure.query`, `labels.query`, `connections.query`). Both funnel through one engine (`@adistack/query`): `list` is a compatibility shim translating legacy filters into the shared filter tree, so predicates never fork per entry point. `query` additionally accepts an arbitrary `filter` tree, `sort`, `search`, `page`, and whole-value `params`.
+
+```ts
+await p.masters.contacts.query({
+  entityType: "organization",
+  entityId,
+  search: "acme",
+  sort: [{ columnId: "name", direction: "asc" }],
+  page: { limit: 50, offset: 0 },
+});
+```
+
+`masters.query.describe({ source: "masters.contact.query" })` returns the column list, sort contract, scope contract, index proofs, and search admission for a source — render filter editors from it instead of hand-rolling column lists. `provisioned: false` on `search` means no pg_trgm GIN is deployed yet; arms execute via `ILIKE`, unindexed.
+
+Deliberate `list`-vs-`query` deltas: reads are bounded (default 50–100 rows depending on resource, max 1000) and ordered deterministically; `labels.list` with `includeGlobal: false` and no scope fails closed instead of returning every scoped label; unit-of-measure search covers code/name/symbol only (no alias join).
+
 Events: see [Events](/docs/masters/events). Schema: see [Database Schema](/docs/masters/db-schemas).

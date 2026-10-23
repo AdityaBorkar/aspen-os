@@ -1,4 +1,4 @@
-import { account, user } from "#/server/db/schema";
+import { accounts, users } from "#/server/db/schema";
 
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import type { AuthServiceDeps, User } from "./types";
 import { toUser } from "./utils";
 
-function toUserFromRow(row: typeof user.$inferSelect): User {
+function toUserFromRow(row: typeof users.$inferSelect): User {
   return toUser({
     banExpires: row.banExpires,
     banReason: row.banReason,
@@ -40,7 +40,7 @@ export async function createUser(
   const passwordHash = await hashPassword(password);
 
   const [row] = await db
-    .insert(user)
+    .insert(users)
     .values({
       email: normalizedEmail,
       emailVerified: false,
@@ -53,7 +53,7 @@ export async function createUser(
     throw new Error("Failed to create user");
   }
 
-  await db.insert(account).values({
+  await db.insert(accounts).values({
     accountId: row.id,
     id: crypto.randomUUID(),
     password: passwordHash,
@@ -70,7 +70,7 @@ export async function getUserById(
   { id }: { id: string },
   { db }: AuthServiceDeps,
 ): Promise<User | null> {
-  const [row] = await db.select().from(user).where(eq(user.id, id)).limit(1);
+  const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!row) {
     return null;
   }
@@ -83,8 +83,8 @@ export async function getUserByEmail(
 ): Promise<User | null> {
   const [row] = await db
     .select()
-    .from(user)
-    .where(eq(user.email, input.email.trim().toLowerCase()))
+    .from(users)
+    .where(eq(users.email, input.email.trim().toLowerCase()))
     .limit(1);
   if (!row) {
     return null;
@@ -113,7 +113,7 @@ export async function updateUser(
     updateData.role = data.role;
   }
 
-  const [row] = await db.update(user).set(updateData).where(eq(user.id, id)).returning();
+  const [row] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
 
   if (!row) {
     throw new Error(`User "${id}" not found`);
@@ -128,7 +128,7 @@ export async function deleteUser(
   { id }: { id: string },
   { db, pubsub }: AuthServiceDeps,
 ): Promise<void> {
-  await db.delete(user).where(eq(user.id, id));
+  await db.delete(users).where(eq(users.id, id));
   await pubsub?.publish("user.deleted", { userId: id });
 }
 

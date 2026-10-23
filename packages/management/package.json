@@ -27,7 +27,7 @@
     "@aspen-os/platform": "workspace:*",
     "drizzle-orm": "catalog:",
     "valibot": "catalog:",
-    "ws": "^8.21.3"
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

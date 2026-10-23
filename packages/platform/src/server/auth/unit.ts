@@ -4,9 +4,9 @@ import type { PubSubUnit } from "#/server/pubsub";
 import type { Unit } from "#/server/types";
 
 import { apiKey } from "@better-auth/api-key";
+import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import {
   admin,
   createAccessControl,
@@ -160,8 +160,9 @@ export function createBetterAuthService(
       camelCase: false,
       provider: "pg",
       schema: db_schema,
+      schemaName: "auth",
       transaction: true,
-      usePlural: false,
+      usePlural: true,
     }),
     emailAndPassword: { enabled: true },
     plugins: [

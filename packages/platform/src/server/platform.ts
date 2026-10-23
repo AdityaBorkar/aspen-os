@@ -363,9 +363,9 @@ export class TenantPlatform<
       // SAFETY: the Context db surface is schema-agnostic; the platform's merged-schema
       // drizzle instances share the same runtime query/select surface, so this cast only
       // narrows/loosens the static schema type without changing behaviour.
-      db: (isGlobalTenantId(tenantId)
+      db: isGlobalTenantId(tenantId)
         ? this.units.db.controlPlaneDb
-        : await this.units.db.getTenantDb(tenantId)) as Context["db"],
+        : await this.units.db.getTenantDb(tenantId),
       log: this.units.logs,
       pubsub: this.units.pubsub,
       requestId: parent?.requestId,

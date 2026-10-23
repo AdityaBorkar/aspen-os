@@ -23,6 +23,7 @@
     "check:types": "tsc -b"
   },
   "dependencies": {
+    "@adistack/query": "file:../../../@adistack-query/package",
     "@aspen-os/constants": "workspace:*",
     "@aspen-os/platform": "workspace:*",
     "drizzle-orm": "catalog:",

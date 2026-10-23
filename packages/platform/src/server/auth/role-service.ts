@@ -9,9 +9,9 @@ export async function assignRole(
   { db, pubsub }: AuthServiceDeps,
 ): Promise<void> {
   const [row] = await db
-    .update(schema.user)
+    .update(schema.users)
     .set({ role: roleName })
-    .where(eq(schema.user.id, userId))
+    .where(eq(schema.users.id, userId))
     .returning();
 
   if (!row) {
@@ -24,7 +24,7 @@ export async function unassignRole(
   { userId }: { userId: string },
   { db, pubsub }: AuthServiceDeps,
 ): Promise<void> {
-  await db.update(schema.user).set({ role: null }).where(eq(schema.user.id, userId));
+  await db.update(schema.users).set({ role: null }).where(eq(schema.users.id, userId));
   await pubsub?.publish("role.unassigned", { userId });
 }
 
@@ -32,15 +32,15 @@ export async function deleteRole(
   { name }: { name: string },
   { db, pubsub }: AuthServiceDeps,
 ): Promise<void> {
-  await db.update(schema.user).set({ role: null }).where(eq(schema.user.role, name));
+  await db.update(schema.users).set({ role: null }).where(eq(schema.users.role, name));
   await pubsub?.publish("role.deleted", { roleName: name });
 }
 
 export async function listRoles({ db }: AuthServiceDeps): Promise<RoleData[]> {
   const rows = await db
-    .selectDistinct({ name: schema.user.role })
-    .from(schema.user)
-    .where(sql`${schema.user.role} IS NOT NULL`);
+    .selectDistinct({ name: schema.users.role })
+    .from(schema.users)
+    .where(sql`${schema.users.role} IS NOT NULL`);
 
   const roles: RoleData[] = [];
   for (const roleRow of rows) {

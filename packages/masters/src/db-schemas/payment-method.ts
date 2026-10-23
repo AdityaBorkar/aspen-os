@@ -43,9 +43,10 @@ export const masterPaymentMethod = pgTable(
   },
   (table) => [
     index("idx_master_payment_method_entity").on(table.entity_type, table.entity_id),
-    index("idx_master_payment_method_type").on(table.type),
-    index("idx_master_payment_method_is_primary").on(table.is_primary),
     index("idx_master_payment_method_is_active").on(table.is_active),
+    index("idx_master_payment_method_is_primary").on(table.is_primary),
+    index("idx_master_payment_method_name").on(table.name),
+    index("idx_master_payment_method_type").on(table.type),
   ],
 );
 

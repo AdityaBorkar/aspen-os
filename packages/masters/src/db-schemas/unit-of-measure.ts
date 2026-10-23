@@ -36,11 +36,12 @@ export const masterUnitOfMeasure = pgTable(
     updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("idx_master_uom_code").on(table.code),
     index("idx_master_uom_category").on(table.category),
     index("idx_master_uom_is_active").on(table.is_active),
+    index("idx_master_uom_name").on(table.name),
     index("idx_master_uom_status").on(table.status),
     index("idx_master_uom_symbol").on(table.symbol),
+    uniqueIndex("idx_master_uom_code").on(table.code),
   ],
 );
 

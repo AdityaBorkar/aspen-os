@@ -29,6 +29,7 @@ export const masterContact = pgTable(
   (table) => [
     index("idx_master_contact_email").on(table.email),
     index("idx_master_contact_entity").on(table.entity_type, table.entity_id),
+    index("idx_master_contact_name").on(table.name),
     index("idx_master_contact_type").on(table.type),
   ],
 );

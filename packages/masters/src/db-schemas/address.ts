@@ -21,8 +21,9 @@ export const masterAddress = pgTable(
     updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("idx_master_address_entity").on(table.entity_type, table.entity_id),
+    index("idx_master_address_city").on(table.city),
     index("idx_master_address_country").on(table.country),
+    index("idx_master_address_entity").on(table.entity_type, table.entity_id),
   ],
 );
 

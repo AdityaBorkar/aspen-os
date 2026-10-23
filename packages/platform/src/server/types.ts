@@ -7,12 +7,12 @@ import type { PubSubUnit } from "#/server/pubsub";
 import type { RpcUnit } from "#/server/rpc";
 import type { StorageUnit } from "#/server/storage";
 
-import type { PgTable } from "drizzle-orm/pg-core";
-import type { Relations } from "drizzle-orm/relations";
+import type { PgSchema, PgTable } from "drizzle-orm/pg-core";
+import type { AnyRelations } from "drizzle-orm/relations";
 
 export type SchemaMap = Record<
   string,
-  PgTable | Relations | { readonly enumValues: readonly [string, ...string[]] }
+  PgTable | PgSchema | AnyRelations | { readonly enumValues: readonly [string, ...string[]] }
 >;
 
 export type JsonValue =

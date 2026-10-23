@@ -1,10 +1,12 @@
 import { uuidv7 } from "#/server/db/schema/data-types";
 
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { pgSchema, index, integer, jsonb, text, timestamp } from "drizzle-orm/pg-core";
 
-export const workflowRuns = pgTable(
-  "workflow_runs",
+export const workflowSchema = pgSchema("workflow");
+
+export const workflowRuns = workflowSchema.table(
+  "runs",
   {
     completed_at: timestamp({ withTimezone: true }),
     duration_ms: integer(),
@@ -25,8 +27,8 @@ export const workflowRuns = pgTable(
   ],
 );
 
-export const workflowSteps = pgTable(
-  "workflow_steps",
+export const workflowSteps = workflowSchema.table(
+  "steps",
   {
     attempt: integer().notNull().default(1),
     completed_at: timestamp({ withTimezone: true }),

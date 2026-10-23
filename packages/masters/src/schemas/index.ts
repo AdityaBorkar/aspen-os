@@ -139,6 +139,28 @@ export {
   UpdateLabelSchema,
 } from "#/schemas/label";
 export type {
+  DescribeQueryInput,
+  QueryAddressesInput,
+  QueryConnectionsInput,
+  QueryContactsInput,
+  QueryEntitiesInput,
+  QueryLabelsInput,
+  QueryOrgBranchesInput,
+  QueryPaymentMethodsInput,
+  QueryUnitsOfMeasureInput,
+} from "#/schemas/query";
+export {
+  DescribeQuerySchema,
+  QueryAddressesSchema,
+  QueryConnectionsSchema,
+  QueryContactsSchema,
+  QueryEntitiesSchema,
+  QueryLabelsSchema,
+  QueryOrgBranchesSchema,
+  QueryPaymentMethodsSchema,
+  QueryUnitsOfMeasureSchema,
+} from "#/schemas/query";
+export type {
   CreateOrgBranchInput,
   OrgBranchFilters,
   OrgBranchTreeNode,

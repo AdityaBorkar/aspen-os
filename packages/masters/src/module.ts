@@ -54,6 +54,7 @@ export class Masters implements Module {
   readonly labels = wf.labels;
   readonly orgBranches = wf.orgBranches;
   readonly paymentMethods = wf.paymentMethods;
+  readonly query = wf.query;
   readonly settings = wf.settings;
   readonly unitsOfMeasure = wf.unitsOfMeasure;
 

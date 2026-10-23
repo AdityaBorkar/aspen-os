@@ -20,7 +20,7 @@ export class KvStoreUnit {
 
   constructor(config: KvStoreConfig, { db }: { db: DatabaseUnit<any> }) {
     // SAFETY: the DatabaseUnit db is a valid postgres-js drizzle instance.
-    this.db = db.db as DrizzleDB;
+    this.db = db.db;
     this.defaultTtl = config.defaultTtl ?? 3600;
     this.prefix = config.keyPrefix ?? "";
   }

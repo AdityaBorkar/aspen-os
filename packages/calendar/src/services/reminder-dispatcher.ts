@@ -45,7 +45,9 @@ export async function listReminderTenantDatabases(deps: {
     const rows = await deps.db.execute<{ datname: string }>(
       sql`SELECT datname FROM pg_database WHERE datname LIKE 'tenant\\_%' ESCAPE '\\' AND datistemplate = false`,
     );
-    for (const row of rows) seen.add(row.datname);
+    for (const row of rows) {
+      seen.add(row.datname);
+    }
   } catch {
     // Discovery is best-effort; an empty set just skips the sweep.
   }

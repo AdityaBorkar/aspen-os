@@ -20,7 +20,7 @@ import type {
   WorkflowStepInstance,
 } from "./types";
 
-type DrizzleDB<TSchemas extends SchemaMap = Record<string, never>> = PostgresJsDatabase<TSchemas>;
+type DrizzleDB = PostgresJsDatabase;
 
 function durationMs(startedAt: Date, completedAt: Date): number {
   return completedAt.getTime() - startedAt.getTime();
@@ -183,8 +183,8 @@ export class WorkflowEngine {
 
   private resolveDb(): DrizzleDB {
     const storeDb = context.getStore()?.db;
-    // SAFETY: RunOptions.db uses the broad SchemaMap generic while the engine db uses the default schema; both are postgres-js drizzle instances sharing the same runtime surface.
-    const fallbackDb = this.defaultOptions?.db as DrizzleDB | undefined;
+    // SAFETY: RunOptions.db and the engine db share the same postgres-js drizzle instance type.
+    const fallbackDb = this.defaultOptions?.db;
     const db = storeDb ?? fallbackDb;
     if (!db) {
       throw new Error(
@@ -352,7 +352,7 @@ export class WorkflowEngine {
         auth,
         config: effectiveOptions.config ?? {},
         // SAFETY: the resolved db is a valid postgres-js drizzle instance for the merged schemas.
-        db: store.db as DrizzleDB<TSchemas>,
+        db: store.db,
         log,
         pubsub,
         runId,

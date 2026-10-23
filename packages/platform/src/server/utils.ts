@@ -2,7 +2,6 @@ import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
 import type { LogUnit } from "#/server/log";
 import type { PubSubUnit } from "#/server/pubsub";
-import type { SchemaMap } from "#/server/types";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { DrizzleDB } from "./db";
@@ -38,7 +37,7 @@ export interface ContextOverrides {
   actorId?: string;
   audit?: AuditUnit;
   auth?: AuthUnit;
-  db?: DrizzleDB<SchemaMap>;
+  db?: DrizzleDB;
   log?: LogUnit;
   pubsub?: PubSubUnit;
   requestId?: string;
@@ -69,8 +68,8 @@ export function getContext(overrides?: ContextOverrides): Context {
   }
   const audit = overrides.audit ?? ctx?.audit;
   const auth = overrides.auth ?? ctx?.auth;
-  // SAFETY: overrides.db uses the broad SchemaMap generic while Context.db uses the default schema; both are postgres-js drizzle instances sharing the same runtime surface.
-  const db = (overrides.db ?? ctx?.db) as Context["db"] | undefined;
+  // SAFETY: overrides.db and Context.db share the same postgres-js drizzle instance type.
+  const db = overrides.db ?? ctx?.db;
   const log = overrides.log ?? ctx?.log;
   const pubsub = overrides.pubsub ?? ctx?.pubsub;
   if (!audit || !auth || !db || !log || !pubsub) {

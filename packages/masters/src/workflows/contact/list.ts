@@ -1,55 +1,35 @@
-import { masterContact } from "#/db-schemas";
+import { CONTACT_SOURCE } from "#/query/contacts";
+import { executeFacetedQuery } from "#/query/executor";
+import { andNodes, filterCondition, resolveScopeFilter } from "#/query/scope";
+import type { MasterContact } from "#/types";
 import { ListContactsSchema } from "#/types";
-import type { ContactFilters } from "#/types";
 
 import { Workflow } from "@aspen-os/platform/server";
-import { and, eq, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
 
-type IsRemovedFilter = ContactFilters["isRemoved"] | string | null;
-
-function coerceIsRemoved(value: IsRemovedFilter): boolean | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (value === true || value === "true") {
-    return true;
-  }
-  if (value === false || value === "false") {
-    return false;
-  }
-  return value.toLowerCase() === "true";
-}
-
+/**
+ * Compatibility shim over the shared faceted engine. Legacy semantics
+ * preserved: entity scope stays optional, `isRemoved` defaults to false,
+ * search fans out across the contact text columns via the annex. Previously
+ * unbounded — now capped at 1000 rows (the engine's max page); sort gains
+ * the `id` tiebreaker for determinism.
+ */
 export const listContacts = Workflow.name("masters.contact.list")
   .input(ListContactsSchema)
   .handler(async (input, ctx) =>
-    ctx.step.run("query", async () => {
+    ctx.step.run("query", () => {
       const parsed = input.filters ?? {};
-      const conditions: SQL[] = [];
-
-      if (input.entityType !== undefined) {
-        conditions.push(eq(masterContact.entity_type, input.entityType));
-      }
-      if (input.entityId !== undefined) {
-        conditions.push(eq(masterContact.entity_id, input.entityId));
-      }
-
-      const isRemoved = coerceIsRemoved(parsed.isRemoved);
-      conditions.push(eq(masterContact.is_removed, isRemoved ?? false));
-
-      if (parsed.type) {
-        conditions.push(eq(masterContact.type, parsed.type));
-      }
-      if (parsed.search) {
-        const term = `%${parsed.search}%`;
-        conditions.push(
-          sql`(${masterContact.name} ilike ${term} or ${masterContact.first_name} ilike ${term} or ${masterContact.last_name} ilike ${term} or ${masterContact.email} ilike ${term} or ${masterContact.company} ilike ${term})`,
-        );
-      }
-
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-      return ctx.db.select().from(masterContact).where(where).orderBy(masterContact.name);
+      return executeFacetedQuery<MasterContact>(
+        CONTACT_SOURCE,
+        {
+          filter: andNodes("masters.contact.list-filter", [
+            filterCondition("isRemoved", "eq", parsed.isRemoved ?? false),
+            parsed.type === undefined ? undefined : filterCondition("type", "eq", parsed.type),
+          ]),
+          page: { limit: 1000, offset: 0 },
+          scopeFilter: resolveScopeFilter(CONTACT_SOURCE.source, CONTACT_SOURCE.scope, input),
+          search: parsed.search,
+        },
+        ctx.db,
+      );
     }),
   );

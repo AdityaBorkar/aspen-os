@@ -26,9 +26,10 @@ export const masterEntity = pgTable(
     website: text(),
   },
   (table) => [
-    index("idx_master_entity_type").on(table.type),
-    index("idx_master_entity_status").on(table.status),
+    index("idx_master_entity_name").on(table.name),
     index("idx_master_entity_organization").on(table.organization_id),
+    index("idx_master_entity_status").on(table.status),
+    index("idx_master_entity_type").on(table.type),
     uniqueIndex("idx_master_entity_code").on(table.code),
   ],
 );

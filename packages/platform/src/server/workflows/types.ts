@@ -8,7 +8,7 @@ import type { ContextOverrides } from "#/server/utils";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
-type DrizzleDB<TSchemas extends SchemaMap = Record<string, never>> = PostgresJsDatabase<TSchemas>;
+type DrizzleDB = PostgresJsDatabase;
 
 /** A Standard Schema v1 compatible schema. */
 export type StandardSchema<Input = unknown, Output = Input> = StandardSchemaV1<Input, Output>;
@@ -52,7 +52,7 @@ export interface WorkflowContext<TSchemas extends SchemaMap = Record<string, nev
   audit: AuditUnit;
   auth?: AuthUnit;
   config: Record<string, JsonValue>;
-  db: DrizzleDB<TSchemas>;
+  db: DrizzleDB;
   log: ChildLogger;
   pubsub: PubSubUnit;
   runId: string;

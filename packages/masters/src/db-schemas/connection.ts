@@ -27,6 +27,7 @@ export const masterConnection = pgTable(
   },
   (table) => [
     index("idx_master_connection_entity").on(table.entity_type, table.entity_id),
+    index("idx_master_connection_name").on(table.name),
     index("idx_master_connection_status").on(table.status),
     index("idx_master_connection_type").on(table.type),
   ],

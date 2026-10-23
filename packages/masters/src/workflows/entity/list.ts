@@ -1,46 +1,39 @@
-import { masterEntity } from "#/db-schemas";
+import { ENTITY_SOURCE } from "#/query/entities";
+import { executeFacetedQuery } from "#/query/executor";
+import { andNodes, filterCondition } from "#/query/scope";
+import type { MasterEntity } from "#/types";
 import { ListEntitiesSchema } from "#/types";
 
 import { Workflow } from "@aspen-os/platform/server";
-import { and, asc, eq, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
 
+/**
+ * Compatibility shim over the shared faceted engine. Legacy semantics
+ * preserved: optional type/status/organization filters, search across
+ * name/code/registration number via the annex, `name` ordering (plus the
+ * `id` tiebreaker), and caller-supplied limit/offset. Limits above 1000 now
+ * fail closed (`INVALID_FILTER_VALUE`) instead of scanning unbounded.
+ */
 export const listEntities = Workflow.name("masters.entity.list")
   .input(ListEntitiesSchema)
   .handler(async (input, ctx) =>
-    ctx.step.run("query", async () => {
+    ctx.step.run("query", () => {
       const parsed = input.filters ?? {};
-      const conditions: SQL[] = [];
-
-      if (parsed.type) {
-        conditions.push(eq(masterEntity.type, parsed.type));
-      }
-      if (parsed.status) {
-        conditions.push(eq(masterEntity.status, parsed.status));
-      }
-      if (parsed.organizationId) {
-        conditions.push(eq(masterEntity.organization_id, parsed.organizationId));
-      }
-      if (parsed.search) {
-        const term = `%${parsed.search}%`;
-        conditions.push(
-          sql`(${masterEntity.name} ilike ${term} or ${masterEntity.code} ilike ${term} or ${masterEntity.registration_number} ilike ${term})`,
-        );
-      }
-
-      const query = ctx.db
-        .select()
-        .from(masterEntity)
-        .where(and(...conditions))
-        .orderBy(asc(masterEntity.name));
-
-      if (parsed.limit !== undefined) {
-        query.limit(parsed.limit);
-      }
-      if (parsed.offset !== undefined) {
-        query.offset(parsed.offset);
-      }
-
-      return query;
+      return executeFacetedQuery<MasterEntity>(
+        ENTITY_SOURCE,
+        {
+          filter: andNodes("masters.entity.list-filter", [
+            parsed.type === undefined ? undefined : filterCondition("type", "eq", parsed.type),
+            parsed.status === undefined
+              ? undefined
+              : filterCondition("status", "eq", parsed.status),
+            parsed.organizationId === undefined
+              ? undefined
+              : filterCondition("organizationId", "eq", parsed.organizationId),
+          ]),
+          page: { limit: parsed.limit ?? 1000, offset: parsed.offset ?? 0 },
+          search: parsed.search,
+        },
+        ctx.db,
+      );
     }),
   );

@@ -9,14 +9,13 @@ import { resolveTenantConnection } from "#/server/db/types";
 import type { TenantResolver, SchemaMap } from "#/server/types";
 import { context } from "#/server/utils";
 
-import { pushSchema } from "drizzle-kit/api";
+import { pushSchema } from "drizzle-kit/api-postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import type { Sql } from "postgres";
 
-export type DrizzleDB<TSchemas extends SchemaMap = Record<string, never>> =
-  PostgresJsDatabase<TSchemas>;
+export type DrizzleDB = PostgresJsDatabase;
 
 /** Bound on cached per-tenant pools; the least-recently-used entry is evicted. */
 const MAX_TENANT_POOLS = 50;
@@ -33,7 +32,7 @@ function toPostgresOptions(connection: TenantDbConfig & { maxConnections?: numbe
   };
 }
 
-export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
+export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
   readonly $name = "db";
   readonly config: DatabaseConfig;
   readonly resolver: TenantResolver | undefined;
@@ -42,12 +41,12 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
   readonly tenantDbDefaults: DatabaseConfig["tenantDbDefaults"];
 
   protected controlPlanePool: Sql;
-  protected controlPlaneDbInstance: DrizzleDB<TSchemas>;
+  protected controlPlaneDbInstance: DrizzleDB;
   protected storedControlPlaneSchemas: SchemaMap = {};
   protected storedTenantSchemas: SchemaMap = {};
 
-  private readonly tenantPools = new Map<string, { db: DrizzleDB<TSchemas>; pool: Sql }>();
-  private readonly dbWrapper: DrizzleDB<TSchemas>;
+  private readonly tenantPools = new Map<string, { db: DrizzleDB; pool: Sql }>();
+  private readonly dbWrapper: DrizzleDB;
 
   constructor(config: DatabaseConfig) {
     this.config = config;
@@ -67,16 +66,19 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
         user: config.user,
       }),
     );
-    this.controlPlaneDbInstance = drizzle<TSchemas>(this.controlPlanePool);
+    this.controlPlaneDbInstance = drizzle({
+      client: this.controlPlanePool,
+      jit: true,
+    });
 
     this.dbWrapper = this.createDbWrapper();
   }
 
-  get db(): DrizzleDB<TSchemas> {
+  get db(): DrizzleDB {
     return this.dbWrapper;
   }
 
-  get controlPlaneDb(): DrizzleDB<TSchemas> {
+  get controlPlaneDb(): DrizzleDB {
     return this.controlPlaneDbInstance;
   }
 
@@ -117,7 +119,7 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     this.tenantPools.clear();
   }
 
-  async getTenantDb(tenantId: string): Promise<DrizzleDB<TSchemas>> {
+  async getTenantDb(tenantId: string): Promise<DrizzleDB> {
     const database = await this.resolveDatabaseName(tenantId);
     const cached = this.tenantPools.get(database);
     if (cached) {
@@ -127,7 +129,10 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     }
     const connection = resolveTenantConnection(this.config, database);
     const pool = postgres(toPostgresOptions(connection));
-    const db = drizzle<TSchemas>(pool);
+    const db = drizzle({
+      client: pool,
+      jit: true,
+    });
     if (this.tenantPools.size >= MAX_TENANT_POOLS) {
       const oldest = this.tenantPools.keys().next().value;
       if (oldest !== undefined) {
@@ -185,7 +190,10 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     await this.createTenantDatabase(dbConfig);
 
     const pool = postgres(toPostgresOptions(dbConfig));
-    const tenantDb = drizzle<TSchemas>(pool);
+    const tenantDb = drizzle({
+      client: pool,
+      jit: true,
+    });
     try {
       const allTenantSchemas = {
         ...this.getSchemas(),
@@ -204,11 +212,14 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
 
   async seedTenantDb(
     dbConfig: TenantDbConfig,
-    fn: (db: DrizzleDB<TSchemas>) => Promise<void>,
+    fn: (db: DrizzleDB) => Promise<void>,
   ): Promise<void> {
     const pool = postgres(toPostgresOptions(dbConfig));
     try {
-      const db = drizzle<TSchemas>(pool);
+      const db = drizzle({
+        client: pool,
+        jit: true,
+      });
       await fn(db);
     } finally {
       await pool.end();
@@ -219,9 +230,9 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     return db_schemas;
   }
 
-  protected async pushSchemasTo(db: DrizzleDB<TSchemas>, schemas: SchemaMap): Promise<void> {
+  protected async pushSchemasTo(db: DrizzleDB, schemas: SchemaMap): Promise<void> {
     const adapter = {
-      execute: async (query: Parameters<DrizzleDB<TSchemas>["execute"]>[0]) => ({
+      execute: async (query: Parameters<DrizzleDB["execute"]>[0]) => ({
         // SAFETY: postgres-js resolves execute() to a rows array; the cast only
         rows: (await db.execute(query)) as unknown[],
       }),
@@ -230,10 +241,10 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     // SAFETY: pushSchema's schema type is structural (drizzle table definitions);
     // @ts-expect-error DB Type Mismatch
     const result = await pushSchema(schemas, adapter);
-    if (result.statementsToExecute.length > 0) {
-      console.log(`Applying ${result.statementsToExecute.length} Statements`);
-      if (result.hasDataLoss) {
-        console.warn("Schema push has data loss warnings:", result.warnings);
+    if (result.sqlStatements.length > 0) {
+      console.log(`Applying ${result.sqlStatements.length} Statements`);
+      if (result.hints.length > 0) {
+        console.warn("Schema push hints:", result.hints);
       }
       await result.apply();
     }
@@ -264,8 +275,8 @@ export class DatabaseUnit<TSchemas extends SchemaMap = Record<string, never>> {
     }
   }
 
-  private createDbWrapper(): DrizzleDB<TSchemas> {
-    const handler: ProxyHandler<DrizzleDB<TSchemas>> = {
+  private createDbWrapper(): DrizzleDB {
+    const handler: ProxyHandler<DrizzleDB> = {
       get: (_target, prop) => {
         const ctx = context.getStore();
         const realDb = ctx?.db ?? this.controlPlaneDbInstance;
