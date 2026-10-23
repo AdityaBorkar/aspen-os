@@ -52,8 +52,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 
@@ -224,8 +224,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 
@@ -396,8 +396,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 
@@ -1028,8 +1028,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 
@@ -1200,8 +1200,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 
@@ -1372,8 +1372,8 @@ The platform is an internal workspace package (`workspace:*`). It can be publish
 ## Quick Start
 
 ```ts
-import { Platform } from "@aspen-os/platform/server";
 import { OrganizationModule } from "@aspen-os/organization";
+import { Platform } from "@aspen-os/platform/server";
 
 const organization = OrganizationModule.create({ country: "INDIA" });
 

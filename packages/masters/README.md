@@ -29,8 +29,8 @@ All create/list operations take `entityType` + `entityId` for the polymorphic sc
 ## Quick Start
 
 ```ts
-import { TenantPlatform } from "@aspen-os/platform/server";
 import { Masters } from "@aspen-os/masters";
+import { TenantPlatform } from "@aspen-os/platform/server";
 
 const masters = Masters.create();
 

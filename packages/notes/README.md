@@ -24,8 +24,8 @@ platform.notes.notes; // create, delete, get, list, update
 ## Quick Start
 
 ```ts
-import { TenantPlatform } from "@aspen-os/platform/server";
 import { Notes } from "@aspen-os/notes";
+import { TenantPlatform } from "@aspen-os/platform/server";
 
 const notes = Notes.create();
 
