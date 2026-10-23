@@ -10,8 +10,8 @@ The hr-leave module owns leave types, policies, allocations, applications, encas
 
 ```ts title="src/module.ts"
 export class HrLeave implements Module {
-  readonly $name = "hrLeave"; // proxy key: p.hrLeave
-  readonly $dependencies = [] as const;
+	readonly $name = "hrLeave"; // proxy key: p.hrLeave
+	readonly $dependencies = [] as const;
 }
 ```
 
@@ -19,7 +19,7 @@ export class HrLeave implements Module {
 
 ```ts title="src/module.ts"
 export interface HrLeaveModuleConfig {
-  country: "INDIA";
+	country: "INDIA";
 }
 ```
 
@@ -134,12 +134,12 @@ All links are soft text FKs (no DB constraints); `leave_type`/`leave_period`/`le
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-  config: ["create", "delete", "read", "update"],
-  leave: ["approve", "create", "read", "reject", "update"],
+	config: ["create", "delete", "read", "update"],
+	leave: ["approve", "create", "read", "reject", "update"],
 });
 ```
 
 <Callout type="info">
-  `hr.daily-leave-accrual` is the only scheduled topic — no in-repo subscription yet; the host must
-  subscribe if it implements earned-leave accrual.
+	`hr.daily-leave-accrual` is the only scheduled topic — no in-repo subscription yet; the host must
+	subscribe if it implements earned-leave accrual.
 </Callout>

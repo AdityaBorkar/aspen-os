@@ -3,14 +3,14 @@ import { productsAttributeValue } from "#/db-schemas/attribute-value";
 import { productsBarcode } from "#/db-schemas/barcode";
 import { productsBrand } from "#/db-schemas/brand";
 import {
-  productsBarcodeTypeEnum,
-  productsItemPriceStatusEnum,
-  productsItemStatusEnum,
-  productsMaterialRequestTypeEnum,
-  productsNamingModeEnum,
-  productsPriceListApplicabilityEnum,
-  productsValuationMethodEnum,
-  productsVariantBasedOnEnum,
+	productsBarcodeTypeEnum,
+	productsItemPriceStatusEnum,
+	productsItemStatusEnum,
+	productsMaterialRequestTypeEnum,
+	productsNamingModeEnum,
+	productsPriceListApplicabilityEnum,
+	productsValuationMethodEnum,
+	productsVariantBasedOnEnum,
 } from "#/db-schemas/enums";
 import { productsItem } from "#/db-schemas/item";
 import { productsItemAlternative } from "#/db-schemas/item-alternative";
@@ -33,14 +33,14 @@ export { productsAttributeValue } from "#/db-schemas/attribute-value";
 export { productsBarcode } from "#/db-schemas/barcode";
 export { productsBrand } from "#/db-schemas/brand";
 export {
-  productsBarcodeTypeEnum,
-  productsItemPriceStatusEnum,
-  productsItemStatusEnum,
-  productsMaterialRequestTypeEnum,
-  productsNamingModeEnum,
-  productsPriceListApplicabilityEnum,
-  productsValuationMethodEnum,
-  productsVariantBasedOnEnum,
+	productsBarcodeTypeEnum,
+	productsItemPriceStatusEnum,
+	productsItemStatusEnum,
+	productsMaterialRequestTypeEnum,
+	productsNamingModeEnum,
+	productsPriceListApplicabilityEnum,
+	productsValuationMethodEnum,
+	productsVariantBasedOnEnum,
 } from "#/db-schemas/enums";
 export { productsItem } from "#/db-schemas/item";
 export { productsItemAlternative } from "#/db-schemas/item-alternative";
@@ -59,33 +59,33 @@ export { productsSetting } from "#/db-schemas/setting";
 export { productsTemplateAttribute } from "#/db-schemas/template-attribute";
 
 export const productsTables = {
-  productsAttribute,
-  productsAttributeValue,
-  productsBarcode,
-  productsBarcodeTypeEnum,
-  productsBrand,
-  productsItem,
-  productsItemAlternative,
-  productsItemCustomerCode,
-  productsItemGroup,
-  productsItemPrice,
-  productsItemPriceStatusEnum,
-  productsItemStatusEnum,
-  productsItemSupplierCode,
-  productsItemTax,
-  productsItemUom,
-  productsManufacturer,
-  productsManufacturerPart,
-  productsMaterialRequestTypeEnum,
-  productsNamingModeEnum,
-  productsPriceList,
-  productsPriceListApplicabilityEnum,
-  productsPricelistSetting,
-  productsReorderRule,
-  productsSetting,
-  productsTemplateAttribute,
-  productsValuationMethodEnum,
-  productsVariantBasedOnEnum,
+	productsAttribute,
+	productsAttributeValue,
+	productsBarcode,
+	productsBarcodeTypeEnum,
+	productsBrand,
+	productsItem,
+	productsItemAlternative,
+	productsItemCustomerCode,
+	productsItemGroup,
+	productsItemPrice,
+	productsItemPriceStatusEnum,
+	productsItemStatusEnum,
+	productsItemSupplierCode,
+	productsItemTax,
+	productsItemUom,
+	productsManufacturer,
+	productsManufacturerPart,
+	productsMaterialRequestTypeEnum,
+	productsNamingModeEnum,
+	productsPriceList,
+	productsPriceListApplicabilityEnum,
+	productsPricelistSetting,
+	productsReorderRule,
+	productsSetting,
+	productsTemplateAttribute,
+	productsValuationMethodEnum,
+	productsVariantBasedOnEnum,
 } as const;
 
 export const control_plane_schemas = {} as const;

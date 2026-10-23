@@ -10,8 +10,8 @@ The `KvStoreUnit` (`$name: "kvStore"`) provides a Redis-like API over a Postgres
 
 ```ts title="src/server/kv-store/types.ts"
 interface KvStoreConfig {
-  defaultTtl?: number; // default 3600 seconds
-  keyPrefix?: string; // default ""
+	defaultTtl?: number; // default 3600 seconds
+	keyPrefix?: string; // default ""
 }
 ```
 
@@ -40,16 +40,16 @@ await platform.kvStore.set("config:settings", config, 0); // never expires
 ```
 
 <Callout type="info">
-  Expired entries are lazily evicted on `get()` — deleted then `null` returned.
+	Expired entries are lazily evicted on `get()` — deleted then `null` returned.
 </Callout>
 
 ### Cache-aside
 
 ```ts
 const dashboard = await platform.kvStore.getOrSet(
-  "dashboard:org:123",
-  async () => computeExpensiveDashboard("org-123"),
-  3600,
+	"dashboard:org:123",
+	async () => computeExpensiveDashboard("org-123"),
+	3600,
 );
 ```
 

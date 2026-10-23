@@ -1,7 +1,7 @@
 {
-  "icon": "IconNumber123",
-  "pages": ["features", "reference"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Constants"
+	"icon": "IconNumber123",
+	"pages": ["features", "reference"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Constants"
 }

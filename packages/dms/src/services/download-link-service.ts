@@ -1,12 +1,12 @@
 export interface DownloadExpiryInput {
-  defaultExpiry: number;
-  maxExpiry: number;
-  requested?: number | null;
+	defaultExpiry: number;
+	maxExpiry: number;
+	requested?: number | null;
 }
 
 /**
  * Clamps a requested presigned-URL TTL to the configured ceiling.
  */
 export function resolveDownloadExpiry(input: DownloadExpiryInput): number {
-  return Math.min(input.requested ?? input.defaultExpiry, input.maxExpiry);
+	return Math.min(input.requested ?? input.defaultExpiry, input.maxExpiry);
 }

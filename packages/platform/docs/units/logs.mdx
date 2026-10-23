@@ -10,8 +10,8 @@ The `LogUnit` (`$name: "logs"`) buffers entries in memory and flushes to Postgre
 
 ```ts title="src/server/log/types.ts"
 interface LogConfig {
-  defaultLevel?: LogLevel; // default "info"
-  serviceName?: string; // default "app"
+	defaultLevel?: LogLevel; // default "info"
+	serviceName?: string; // default "app"
 }
 type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 ```
@@ -48,40 +48,40 @@ requestLogger.error("Validation failed", err);
 
 ```ts
 const entries = await platform.logs.query({
-  level: "error",
-  service: "recruiter-api",
-  startTime: new Date("2024-01-01"),
-  endTime: new Date(),
-  userId: "user-123",
-  search: "database",
-  limit: 50,
-  offset: 0,
+	level: "error",
+	service: "recruiter-api",
+	startTime: new Date("2024-01-01"),
+	endTime: new Date(),
+	userId: "user-123",
+	search: "database",
+	limit: 50,
+	offset: 0,
 });
 const stats = await platform.logs.getStats({ service: "recruiter-api", startTime, endTime });
 // { total, byLevel: { debug, info, ... }, errorRate }
 ```
 
 <Callout type="info">
-  `query()` and `getStats()` auto-scope to current `tenantId` from request context.
+	`query()` and `getStats()` auto-scope to current `tenantId` from request context.
 </Callout>
 
 ### Entry & Table
 
 ```ts title="src/server/log/types.ts"
 interface LogEntry {
-  id: string;
-  level: LogLevel;
-  message: string;
-  service: string;
-  timestamp: Date;
-  metadata?: Record<string, unknown>;
-  error?: { name; message; stack };
-  traceId?: string;
-  spanId?: string;
-  tenantId?: string;
-  userId?: string;
-  requestId?: string;
-  duration?: number;
+	id: string;
+	level: LogLevel;
+	message: string;
+	service: string;
+	timestamp: Date;
+	metadata?: Record<string, unknown>;
+	error?: { name; message; stack };
+	traceId?: string;
+	spanId?: string;
+	tenantId?: string;
+	userId?: string;
+	requestId?: string;
+	duration?: number;
 }
 ```
 

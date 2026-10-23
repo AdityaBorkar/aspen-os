@@ -18,25 +18,25 @@ Tenant BYOC channels (sender endpoints). `create` stores the credential in the t
 
 ```ts
 const channel = await p.comms.channels.create({
-  input: {
-    name: "SES Mail",
-    type: "email",
-    senderAddress: "noreply@acme.com",
-    entityType: "organization",
-    entityId,
-    credential: { apiKey: "..." },
-  },
+	input: {
+		name: "SES Mail",
+		type: "email",
+		senderAddress: "noreply@acme.com",
+		entityType: "organization",
+		entityId,
+		credential: { apiKey: "..." },
+	},
 });
 await p.comms.channels.test({ input: { id: channel.id, recipientAddress: "ops@acme.com" } });
 await p.comms.channels.activate({ input: { id: channel.id } });
 await p.comms.channels.setDefault({ input: { id: channel.id } }); // requires active + verifiedAt
 await p.comms.channels.rotateCredential({
-  input: { id: channel.id, credential: { apiKey: "..." } },
+	input: { id: channel.id, credential: { apiKey: "..." } },
 });
 
 await p.comms.channels.get({ input: { id: channel.id } });
 await p.comms.channels.list({
-  input: { filters: { type: "email", source: "tenant", status: "active" } },
+	input: { filters: { type: "email", source: "tenant", status: "active" } },
 });
 await p.comms.channels.update({ input: { id: channel.id, name: "Primary SES" } });
 await p.comms.channels.deactivate({ input: { id: channel.id } });
@@ -52,12 +52,12 @@ Host delivery capability registry (control-plane, host-admin). Runs in the globa
 
 ```ts
 const provider = await p.comms.providers.create({
-  input: {
-    name: "Host SES",
-    kind: "ses",
-    credential: { accessKeyId: "..." },
-    defaultSenderAddress: "noreply@aspenos.com",
-  },
+	input: {
+		name: "Host SES",
+		kind: "ses",
+		credential: { accessKeyId: "..." },
+		defaultSenderAddress: "noreply@aspenos.com",
+	},
 });
 await p.comms.providers.activate({ input: { id: provider.id } });
 await p.comms.providers.deactivate({ input: { id: provider.id } });
@@ -74,12 +74,12 @@ The in-app inbox + notification intent. `notify` is the single entry point for i
 
 ```ts
 await p.comms.notifications.notify({
-  input: {
-    recipient: { id: userId, type: "user" },
-    sourceModule: "compliance",
-    title: "Document expiring in 7 days",
-    type: "document_expiring",
-  },
+	input: {
+		recipient: { id: userId, type: "user" },
+		sourceModule: "compliance",
+		title: "Document expiring in 7 days",
+		type: "document_expiring",
+	},
 });
 await p.comms.notifications.getInbox({ input: { filters: { unreadOnly: true } } });
 await p.comms.notifications.markRead({ input: { id: notificationId } });
@@ -87,7 +87,7 @@ await p.comms.notifications.markUnread({ input: { id: notificationId } });
 await p.comms.notifications.dismiss({ input: { id: notificationId } });
 await p.comms.notifications.get({ input: { id: notificationId } });
 await p.comms.notifications.list({
-  input: { filters: { type: "document_expiring", status: "unread" } },
+	input: { filters: { type: "document_expiring", status: "unread" } },
 });
 await p.comms.notifications.unreadCount({});
 ```
@@ -102,10 +102,10 @@ Per-user routing + consent (DPDP/HIPAA opt-outs).
 
 ```ts
 await p.comms.preferences.set({
-  input: { userId, type: "document_expiring", channelType: "email", enabled: false },
+	input: { userId, type: "document_expiring", channelType: "email", enabled: false },
 });
 await p.comms.preferences.get({
-  input: { userId, type: "document_expiring", channelType: "email" },
+	input: { userId, type: "document_expiring", channelType: "email" },
 });
 await p.comms.preferences.list({ input: { filters: { userId } } });
 ```
@@ -120,12 +120,12 @@ Email/SMS/WhatsApp bodies with `{var}` placeholders. WhatsApp requires `provider
 
 ```ts
 await p.comms.templates.create({
-  input: {
-    name: "document-expiring",
-    channelType: "email",
-    subject: "Expiring: {name}",
-    body: "Hi {name}...",
-  },
+	input: {
+		name: "document-expiring",
+		channelType: "email",
+		subject: "Expiring: {name}",
+		body: "Hi {name}...",
+	},
 });
 await p.comms.templates.activate({ input: { id: templateId } });
 await p.comms.templates.deactivate({ input: { id: templateId } });

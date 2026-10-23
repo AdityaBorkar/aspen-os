@@ -1,7 +1,7 @@
 {
-  "icon": "IconUsers",
-  "pages": ["overview", "features", "workflows", "events", "db-schemas", "enums"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "HR Core"
+	"icon": "IconUsers",
+	"pages": ["overview", "features", "workflows", "events", "db-schemas", "enums"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "HR Core"
 }

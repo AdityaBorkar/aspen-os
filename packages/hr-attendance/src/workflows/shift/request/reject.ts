@@ -1,35 +1,35 @@
-import { shiftRequest } from "#/db-schemas";
-import { assertUpdated, fetchShiftRequest, requireStatus } from "#/workflows/utils";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import { minLength, object, pipe, string } from "valibot";
 
+import { shiftRequest } from "#/db-schemas";
+import { assertUpdated, fetchShiftRequest, requireStatus } from "#/workflows/utils";
+
 const InputSchema = object({
-  id: pipe(string(), minLength(1, "id is required")),
-  rejectedBy: pipe(string(), minLength(1, "rejectedBy is required")),
-  rejectionReason: pipe(string(), minLength(1, "rejectionReason is required")),
+	id: pipe(string(), minLength(1, "id is required")),
+	rejectedBy: pipe(string(), minLength(1, "rejectedBy is required")),
+	rejectionReason: pipe(string(), minLength(1, "rejectionReason is required")),
 });
 
 export const rejectShiftRequest = Workflow.name("hr.shift.request.reject")
-  .input(InputSchema)
-  .handler(async (input, ctx) => {
-    const { id, rejectedBy, rejectionReason } = input;
+	.input(InputSchema)
+	.handler(async (input, ctx) => {
+		const { id, rejectedBy, rejectionReason } = input;
 
-    const request = await fetchShiftRequest(ctx.db, id);
-    requireStatus(request, "pending", `Shift request "${id}"`);
+		const request = await fetchShiftRequest(ctx.db, id);
+		requireStatus(request, "pending", `Shift request "${id}"`);
 
-    const [updated] = await ctx.db
-      .update(shiftRequest)
-      .set({
-        rejected_at: new Date(),
-        rejected_by: rejectedBy,
-        rejection_reason: rejectionReason,
-        status: "rejected",
-        updated_at: new Date(),
-      })
-      .where(eq(shiftRequest.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(shiftRequest)
+			.set({
+				rejected_at: new Date(),
+				rejected_by: rejectedBy,
+				rejection_reason: rejectionReason,
+				status: "rejected",
+				updated_at: new Date(),
+			})
+			.where(eq(shiftRequest.id, id))
+			.returning();
 
-    return assertUpdated(updated, `Shift request "${id}"`);
-  });
+		return assertUpdated(updated, `Shift request "${id}"`);
+	});

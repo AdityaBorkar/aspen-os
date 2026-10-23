@@ -1,27 +1,27 @@
-import { leaveEncashment } from "#/db-schemas";
-import { UpdateLeaveEncashmentSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import { minLength, object, pipe, string } from "valibot";
 
+import { leaveEncashment } from "#/db-schemas";
+import { UpdateLeaveEncashmentSchema } from "#/types";
+
 const InputSchema = object({
-  id: pipe(string(), minLength(1, "id is required")),
-  patch: UpdateLeaveEncashmentSchema,
+	id: pipe(string(), minLength(1, "id is required")),
+	patch: UpdateLeaveEncashmentSchema,
 });
 
 export const updateLeaveEncashment = Workflow.name("hr.leave.encashment.update")
-  .input(InputSchema)
-  .handler(async (input, ctx) => {
-    const { id, patch } = input;
+	.input(InputSchema)
+	.handler(async (input, ctx) => {
+		const { id, patch } = input;
 
-    const parsed = patch;
+		const parsed = patch;
 
-    const [updated] = await ctx.db
-      .update(leaveEncashment)
-      .set({ ...parsed, updated_at: new Date() })
-      .where(eq(leaveEncashment.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(leaveEncashment)
+			.set({ ...parsed, updated_at: new Date() })
+			.where(eq(leaveEncashment.id, id))
+			.returning();
 
-    return updated;
-  });
+		return updated;
+	});

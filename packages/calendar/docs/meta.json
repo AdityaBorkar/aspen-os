@@ -1,7 +1,7 @@
 {
-  "icon": "IconCalendarClock",
-  "pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Calendar"
+	"icon": "IconCalendarClock",
+	"pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Calendar"
 }

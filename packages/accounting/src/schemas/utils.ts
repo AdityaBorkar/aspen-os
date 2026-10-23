@@ -13,6 +13,6 @@ export const PositiveMoneySchema = number();
 export const QuantitySchema = number();
 
 export const PaginationSchema = {
-  limit: optional(pipe(number(), integer(), minValue(1))),
-  offset: optional(pipe(number(), integer(), minValue(0))),
+	limit: optional(pipe(number(), integer(), minValue(1))),
+	offset: optional(pipe(number(), integer(), minValue(0))),
 };

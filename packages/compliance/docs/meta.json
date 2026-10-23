@@ -1,15 +1,15 @@
 {
-  "icon": "IconClipboardCheck",
-  "pages": [
-    "overview",
-    "features",
-    "workflows",
-    "services",
-    "access-control",
-    "events",
-    "db-schemas"
-  ],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Compliance"
+	"icon": "IconClipboardCheck",
+	"pages": [
+		"overview",
+		"features",
+		"workflows",
+		"services",
+		"access-control",
+		"events",
+		"db-schemas"
+	],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Compliance"
 }

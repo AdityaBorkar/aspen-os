@@ -3,12 +3,12 @@ import { attachment } from "#/db-schemas/attachment";
 import { automationRule } from "#/db-schemas/automation-rule";
 import { comment } from "#/db-schemas/comment";
 import {
-  automationTriggerEnum,
-  projectMemberRoleEnum,
-  projectStatusEnum,
-  statusCategoryEnum,
-  taskLinkTypeEnum,
-  taskPriorityEnum,
+	automationTriggerEnum,
+	projectMemberRoleEnum,
+	projectStatusEnum,
+	statusCategoryEnum,
+	taskLinkTypeEnum,
+	taskPriorityEnum,
 } from "#/db-schemas/enums";
 import { project } from "#/db-schemas/project";
 import { projectMember } from "#/db-schemas/project-member";
@@ -26,12 +26,12 @@ export { attachment } from "#/db-schemas/attachment";
 export { automationRule } from "#/db-schemas/automation-rule";
 export { comment } from "#/db-schemas/comment";
 export {
-  automationTriggerEnum,
-  projectMemberRoleEnum,
-  projectStatusEnum,
-  statusCategoryEnum,
-  taskLinkTypeEnum,
-  taskPriorityEnum,
+	automationTriggerEnum,
+	projectMemberRoleEnum,
+	projectStatusEnum,
+	statusCategoryEnum,
+	taskLinkTypeEnum,
+	taskPriorityEnum,
 } from "#/db-schemas/enums";
 export { project } from "#/db-schemas/project";
 export { projectMember } from "#/db-schemas/project-member";
@@ -48,27 +48,27 @@ export { watcher } from "#/db-schemas/watcher";
 // the schema map, so every enum used by the co-located tables is included
 // (same amendment as comms/announcement).
 export const control_plane_schemas = {
-  project,
-  projectMember,
-  projectMemberRoleEnum,
-  projectStatusEnum,
-  status,
-  statusCategoryEnum,
-  statusTransition,
-  taskType,
+	project,
+	projectMember,
+	projectMemberRoleEnum,
+	projectStatusEnum,
+	status,
+	statusCategoryEnum,
+	statusTransition,
+	taskType,
 } as const;
 
 export const tenant_schemas = {
-  activityLog,
-  attachment,
-  automationRule,
-  automationTriggerEnum,
-  comment,
-  task,
-  taskAssignee,
-  taskLink,
-  taskLinkTypeEnum,
-  taskPriorityEnum,
-  timeEntry,
-  watcher,
+	activityLog,
+	attachment,
+	automationRule,
+	automationTriggerEnum,
+	comment,
+	task,
+	taskAssignee,
+	taskLink,
+	taskLinkTypeEnum,
+	taskPriorityEnum,
+	timeEntry,
+	watcher,
 } as const;

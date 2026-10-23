@@ -1,27 +1,27 @@
-import { leaveType } from "#/db-schemas";
-import { UpdateLeaveTypeSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import { minLength, object, pipe, string } from "valibot";
 
+import { leaveType } from "#/db-schemas";
+import { UpdateLeaveTypeSchema } from "#/types";
+
 const InputSchema = object({
-  id: pipe(string(), minLength(1, "id is required")),
-  patch: UpdateLeaveTypeSchema,
+	id: pipe(string(), minLength(1, "id is required")),
+	patch: UpdateLeaveTypeSchema,
 });
 
 export const updateLeaveType = Workflow.name("hr.leave.type.update")
-  .input(InputSchema)
-  .handler(async (input, ctx) => {
-    const { id, patch } = input;
+	.input(InputSchema)
+	.handler(async (input, ctx) => {
+		const { id, patch } = input;
 
-    const parsed = patch;
+		const parsed = patch;
 
-    const [updated] = await ctx.db
-      .update(leaveType)
-      .set({ ...parsed, updated_at: new Date() })
-      .where(eq(leaveType.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(leaveType)
+			.set({ ...parsed, updated_at: new Date() })
+			.where(eq(leaveType.id, id))
+			.returning();
 
-    return updated;
-  });
+		return updated;
+	});

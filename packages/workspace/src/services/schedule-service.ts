@@ -1,112 +1,112 @@
-import { workspaceDashboard, workspaceDeliverySchedule } from "#/db-schemas";
-import { DELIVERY_SCHEDULE_EVENTS } from "#/pubsub";
-import {
-  AUDIT_ACTION,
-  AUDIT_ENTITY_TYPE,
-  DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX,
-} from "#/utils/constants";
-
 import type { AuditUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { workspaceDashboard, workspaceDeliverySchedule } from "#/db-schemas";
+import { DELIVERY_SCHEDULE_EVENTS } from "#/pubsub";
+import {
+	AUDIT_ACTION,
+	AUDIT_ENTITY_TYPE,
+	DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX,
+} from "#/utils/constants";
+
 export interface ScheduleDeps {
-  audit: AuditUnit;
-  db: PostgresJsDatabase;
-  pubsub: PubSubUnit;
+	audit: AuditUnit;
+	db: PostgresJsDatabase;
+	pubsub: PubSubUnit;
 }
 
 export function scheduleCronTopic(scheduleId: string): string {
-  return `${DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX}${scheduleId}`;
+	return `${DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX}${scheduleId}`;
 }
 
 export async function registerScheduleHandler(topic: string, deps: ScheduleDeps): Promise<void> {
-  await deps.pubsub.subscribe(topic, async () => {
-    if (!topic.startsWith(DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX)) {
-      return;
-    }
-    const scheduleId = topic.slice(DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX.length);
-    if (!scheduleId) {
-      return;
-    }
-    await deliverDueSchedule(deps, scheduleId);
-  });
+	await deps.pubsub.subscribe(topic, async () => {
+		if (!topic.startsWith(DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX)) {
+			return;
+		}
+		const scheduleId = topic.slice(DELIVERY_SCHEDULE_CRON_TOPIC_PREFIX.length);
+		if (!scheduleId) {
+			return;
+		}
+		await deliverDueSchedule(deps, scheduleId);
+	});
 }
 
 export async function unregisterScheduleHandler(
-  topic: string,
-  { pubsub }: { pubsub: PubSubUnit },
+	topic: string,
+	{ pubsub }: { pubsub: PubSubUnit },
 ): Promise<void> {
-  try {
-    await pubsub.unsubscribe(topic);
-    await pubsub.unschedule(topic);
-  } catch {
-    // Best-effort
-  }
+	try {
+		await pubsub.unsubscribe(topic);
+		await pubsub.unschedule(topic);
+	} catch {
+		// Best-effort
+	}
 }
 
 export async function registerScheduleDelivery(
-  deps: ScheduleDeps,
-  schedule: { cron: string; id: string },
+	deps: ScheduleDeps,
+	schedule: { cron: string; id: string },
 ): Promise<string> {
-  const topic = scheduleCronTopic(schedule.id);
-  await deps.pubsub.schedule({
-    cron: schedule.cron,
-    data: { scheduleId: schedule.id },
-    topic,
-  });
-  await registerScheduleHandler(topic, deps);
-  return topic;
+	const topic = scheduleCronTopic(schedule.id);
+	await deps.pubsub.schedule({
+		cron: schedule.cron,
+		data: { scheduleId: schedule.id },
+		topic,
+	});
+	await registerScheduleHandler(topic, deps);
+	return topic;
 }
 
 export async function registerScheduleRunner(deps: ScheduleDeps): Promise<string[]> {
-  const schedules = await deps.db
-    .select({ cron: workspaceDeliverySchedule.cron, id: workspaceDeliverySchedule.id })
-    .from(workspaceDeliverySchedule)
-    .where(eq(workspaceDeliverySchedule.is_active, true));
+	const schedules = await deps.db
+		.select({ cron: workspaceDeliverySchedule.cron, id: workspaceDeliverySchedule.id })
+		.from(workspaceDeliverySchedule)
+		.where(eq(workspaceDeliverySchedule.is_active, true));
 
-  return Promise.all(schedules.map((schedule) => registerScheduleDelivery(deps, schedule)));
+	return Promise.all(schedules.map((schedule) => registerScheduleDelivery(deps, schedule)));
 }
 
 export async function unregisterScheduleRunner(
-  topics: string[],
-  { pubsub }: { pubsub: PubSubUnit },
+	topics: string[],
+	{ pubsub }: { pubsub: PubSubUnit },
 ): Promise<void> {
-  await Promise.all(topics.map((topic) => unregisterScheduleHandler(topic, { pubsub })));
+	await Promise.all(topics.map((topic) => unregisterScheduleHandler(topic, { pubsub })));
 }
 
 export async function deliverDueSchedule(deps: ScheduleDeps, scheduleId: string): Promise<void> {
-  const [schedule] = await deps.db
-    .select()
-    .from(workspaceDeliverySchedule)
-    .where(eq(workspaceDeliverySchedule.id, scheduleId))
-    .limit(1);
+	const [schedule] = await deps.db
+		.select()
+		.from(workspaceDeliverySchedule)
+		.where(eq(workspaceDeliverySchedule.id, scheduleId))
+		.limit(1);
 
-  if (!schedule || !schedule.is_active) {
-    return;
-  }
+	if (!schedule || !schedule.is_active) {
+		return;
+	}
 
-  const [dashboard] = await deps.db
-    .select()
-    .from(workspaceDashboard)
-    .where(eq(workspaceDashboard.id, schedule.dashboard_id))
-    .limit(1);
+	const [dashboard] = await deps.db
+		.select()
+		.from(workspaceDashboard)
+		.where(eq(workspaceDashboard.id, schedule.dashboard_id))
+		.limit(1);
 
-  if (!dashboard) {
-    return;
-  }
+	if (!dashboard) {
+		return;
+	}
 
-  await deps.pubsub.publish(DELIVERY_SCHEDULE_EVENTS.DUE, {
-    at: new Date().toISOString(),
-    dashboard,
-    schedule,
-  });
+	await deps.pubsub.publish(DELIVERY_SCHEDULE_EVENTS.DUE, {
+		at: new Date().toISOString(),
+		dashboard,
+		schedule,
+	});
 
-  await deps.audit.write({
-    action: AUDIT_ACTION.DELIVERED,
-    crudAction: "update",
-    entityId: schedule.id,
-    entityType: AUDIT_ENTITY_TYPE.DELIVERY_SCHEDULE,
-    metadata: { dashboardId: schedule.dashboard_id },
-  });
+	await deps.audit.write({
+		action: AUDIT_ACTION.DELIVERED,
+		crudAction: "update",
+		entityId: schedule.id,
+		entityType: AUDIT_ENTITY_TYPE.DELIVERY_SCHEDULE,
+		metadata: { dashboardId: schedule.dashboard_id },
+	});
 }

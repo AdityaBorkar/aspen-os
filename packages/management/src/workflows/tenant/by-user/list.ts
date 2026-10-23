@@ -1,8 +1,8 @@
-import { TenantsByUserListInputSchema } from "#/schemas/tenant-member";
-
 import { Workflow } from "@aspen-os/platform/server";
-import { member, organization } from "@aspen-os/platform/server/db-schemas";
+import { members, organizations } from "@aspen-os/platform/server/db-schemas";
 import { asc, eq } from "drizzle-orm";
+
+import { TenantsByUserListInputSchema } from "#/schemas/tenant-member";
 
 /**
  * Branding list of workspaces a user belongs to, for the
@@ -10,19 +10,19 @@ import { asc, eq } from "drizzle-orm";
  * the session; no headers required.
  */
 export const listTenantsByUser = Workflow.name("tenant.list-by-user")
-  .input(TenantsByUserListInputSchema)
-  .handler(async (input, ctx) =>
-    ctx.step.run("query", async () =>
-      ctx.db
-        .select({
-          id: organization.id,
-          logo: organization.logo,
-          name: organization.name,
-          slug: organization.slug,
-        })
-        .from(member)
-        .innerJoin(organization, eq(member.organizationId, organization.id))
-        .where(eq(member.userId, input.userId))
-        .orderBy(asc(organization.name)),
-    ),
-  );
+	.input(TenantsByUserListInputSchema)
+	.handler(async (input, ctx) =>
+		ctx.step.run("query", async () =>
+			ctx.db
+				.select({
+					id: organizations.id,
+					logo: organizations.logo,
+					name: organizations.name,
+					slug: organizations.slug,
+				})
+				.from(members)
+				.innerJoin(organizations, eq(members.organizationId, organizations.id))
+				.where(eq(members.userId, input.userId))
+				.orderBy(asc(organizations.name)),
+		),
+	);

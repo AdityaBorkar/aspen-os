@@ -1,8 +1,8 @@
-import { OrgBranchTypeSchema } from "#/schemas/enums";
-import { GstinSchema, IdSchema, NameSchema, OrgBranchCodeSchema } from "#/schemas/utils";
-
 import { nullable, object, optional, string } from "valibot";
 import type { InferOutput } from "valibot";
+
+import { OrgBranchTypeSchema } from "#/schemas/enums";
+import { GstinSchema, IdSchema, NameSchema, OrgBranchCodeSchema } from "#/schemas/utils";
 
 /**
  * Org branch identity only. Postal addresses live in `master_address`
@@ -14,44 +14,44 @@ import type { InferOutput } from "valibot";
  * tenant; `null` clears the pointer.
  */
 export const CreateOrgBranchSchema = object({
-  billingAddressId: optional(nullable(IdSchema)),
-  billingContactId: optional(nullable(IdSchema)),
-  code: OrgBranchCodeSchema,
-  gstin: optional(nullable(GstinSchema)),
-  locationAddressId: optional(nullable(IdSchema)),
-  locationContactId: optional(nullable(IdSchema)),
-  metadata: optional(nullable(object({}))),
-  name: NameSchema,
-  parentOrgBranch: optional(nullable(string())),
-  type: OrgBranchTypeSchema,
+	billingAddressId: optional(nullable(IdSchema)),
+	billingContactId: optional(nullable(IdSchema)),
+	code: OrgBranchCodeSchema,
+	gstin: optional(nullable(GstinSchema)),
+	locationAddressId: optional(nullable(IdSchema)),
+	locationContactId: optional(nullable(IdSchema)),
+	metadata: optional(nullable(object({}))),
+	name: NameSchema,
+	parentOrgBranch: optional(nullable(string())),
+	type: OrgBranchTypeSchema,
 });
 
 export type CreateOrgBranchInput = InferOutput<typeof CreateOrgBranchSchema>;
 
 export const UpdateOrgBranchSchema = object({
-  billingAddressId: optional(nullable(IdSchema)),
-  billingContactId: optional(nullable(IdSchema)),
-  code: optional(OrgBranchCodeSchema),
-  gstin: optional(nullable(GstinSchema)),
-  locationAddressId: optional(nullable(IdSchema)),
-  locationContactId: optional(nullable(IdSchema)),
-  metadata: optional(nullable(object({}))),
-  name: optional(NameSchema),
-  parentOrgBranch: optional(nullable(string())),
-  type: optional(OrgBranchTypeSchema),
+	billingAddressId: optional(nullable(IdSchema)),
+	billingContactId: optional(nullable(IdSchema)),
+	code: optional(OrgBranchCodeSchema),
+	gstin: optional(nullable(GstinSchema)),
+	locationAddressId: optional(nullable(IdSchema)),
+	locationContactId: optional(nullable(IdSchema)),
+	metadata: optional(nullable(object({}))),
+	name: optional(NameSchema),
+	parentOrgBranch: optional(nullable(string())),
+	type: optional(OrgBranchTypeSchema),
 });
 
 export type UpdateOrgBranchInput = InferOutput<typeof UpdateOrgBranchSchema>;
 
 export const OrgBranchFiltersSchema = object({
-  parentOrgBranch: optional(string()),
-  type: optional(OrgBranchTypeSchema),
+	parentOrgBranch: optional(string()),
+	type: optional(OrgBranchTypeSchema),
 });
 
 export type OrgBranchFilters = InferOutput<typeof OrgBranchFiltersSchema>;
 
 export interface OrgBranchTreeNode {
-  children: OrgBranchTreeNode[];
-  id: string;
-  name: string;
+	children: OrgBranchTreeNode[];
+	id: string;
+	name: string;
 }

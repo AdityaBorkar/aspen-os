@@ -3,8 +3,8 @@
  * treats backslash as the default escape character.
  */
 export function escapeLike(value: string): string {
-  return value
-    .replaceAll("\\", String.raw`\\`)
-    .replaceAll("%", String.raw`\%`)
-    .replaceAll("_", String.raw`\_`);
+	return value
+		.replaceAll("\\", String.raw`\\`)
+		.replaceAll("%", String.raw`\%`)
+		.replaceAll("_", String.raw`\_`);
 }

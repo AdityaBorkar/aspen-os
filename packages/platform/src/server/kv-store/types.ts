@@ -1,4 +1,4 @@
 export interface KvStoreConfig {
-  defaultTtl?: number;
-  keyPrefix?: string;
+	defaultTtl?: number;
+	keyPrefix?: string;
 }

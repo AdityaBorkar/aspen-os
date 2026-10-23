@@ -4,6 +4,6 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareObservation: typeof dbSchema.healthcareObservation =
-  dbSchema.healthcareObservation;
+	dbSchema.healthcareObservation;
 export type HealthcareObservation = typeof dbSchema.healthcareObservation.$inferSelect;
 export type NewHealthcareObservation = typeof dbSchema.healthcareObservation.$inferInsert;

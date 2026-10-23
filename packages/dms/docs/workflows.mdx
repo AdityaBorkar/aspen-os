@@ -70,13 +70,13 @@ Class-first records system with file-naming schema applied as a metadata-only re
 ```ts
 const cls = await p.dms.classes.create({ input: { name: "Invoice", createdBy: adminId } });
 await p.dms.classes.addField({
-  input: {
-    classId: cls.id,
-    name: "invoiceNumber",
-    label: "Invoice Number",
-    type: "text",
-    isRequired: true,
-  },
+	input: {
+		classId: cls.id,
+		name: "invoiceNumber",
+		label: "Invoice Number",
+		type: "text",
+		isRequired: true,
+	},
 });
 await p.dms.classes.list({ filters: { activeOnly: true } });
 await p.dms.classes.get({ id: cls.id });
@@ -110,14 +110,14 @@ Grants to `user` | `group` | `contact` plus public links. Folder grants inherit 
 
 ```ts
 await p.dms.shares.create({
-  input: {
-    entityId,
-    entityType: "file",
-    granteeId,
-    granteeType: "user",
-    permission: "viewer",
-    sharedBy,
-  },
+	input: {
+		entityId,
+		entityType: "file",
+		granteeId,
+		granteeType: "user",
+		permission: "viewer",
+		sharedBy,
+	},
 });
 await p.dms.shares.update({ id, patch: { permission: "editor" } });
 await p.dms.shares.remove({ id });
@@ -128,7 +128,7 @@ await p.dms.shares.resolveToken({ input: { token } });
 await p.dms.shares.listSharedWithMe({ userId });
 
 await p.dms.shares.createPublicLink({
-  input: { entityId, entityType, permission: "view", createdBy },
+	input: { entityId, entityType, permission: "view", createdBy },
 });
 await p.dms.shares.updatePublicLink({ id, input: { maxViews, expiresAt } });
 await p.dms.shares.resolvePublicLink({ input: { token, password } });
@@ -239,10 +239,10 @@ await p.dms.access.checkPermission({ entityId, entityType, userId, required: "ed
 await p.dms.access.getEffectivePermission({ entityId, entityType, userId });
 await p.dms.access.isOwner({ entityId, entityType, userId });
 await p.dms.access.logAccess({
-  entityId,
-  entityType,
-  action: "public_link_accessed",
-  publicLinkId,
+	entityId,
+	entityType,
+	action: "public_link_accessed",
+	publicLinkId,
 });
 ```
 

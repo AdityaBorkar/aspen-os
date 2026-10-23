@@ -10,18 +10,18 @@ The Calendar module owns two time-domain surfaces for a single organization-wide
 
 ```ts title="src/module.ts"
 export class Calendar implements Module {
-  static create(config?: CalendarModuleConfig): Calendar;
-  readonly $name = "calendar"; // proxy key: p.calendar
-  readonly $dependencies: readonly string[] = [];
-  readonly $consumes: readonly string[] = [
-    "task.due_date_changed",
-    "task.deleted",
-    "task.status_changed",
-    "compliance.document_expiring",
-    "compliance.document_due",
-    "compliance.document_archived",
-    "compliance.document_deleted",
-  ];
+	static create(config?: CalendarModuleConfig): Calendar;
+	readonly $name = "calendar"; // proxy key: p.calendar
+	readonly $dependencies: readonly string[] = [];
+	readonly $consumes: readonly string[] = [
+		"task.due_date_changed",
+		"task.deleted",
+		"task.status_changed",
+		"compliance.document_expiring",
+		"compliance.document_due",
+		"compliance.document_archived",
+		"compliance.document_deleted",
+	];
 }
 ```
 
@@ -31,17 +31,17 @@ export class Calendar implements Module {
 
 ```ts title="src/types.ts"
 type CalendarModuleConfig = {
-  complianceEnabled?: boolean; // true — subscribe to compliance.document_* events
-  reminderScanCron?: string; // "* * * * *" — pg-boss cron for the reminder scan
-  tasksEnabled?: boolean; // true — subscribe to task.* events
+	complianceEnabled?: boolean; // true — subscribe to compliance.document_* events
+	reminderScanCron?: string; // "* * * * *" — pg-boss cron for the reminder scan
+	tasksEnabled?: boolean; // true — subscribe to task.* events
 };
 ```
 
 ```ts
 const calendar = Calendar.create({
-  reminderScanCron: "* * * * *",
-  tasksEnabled: true,
-  complianceEnabled: true,
+	reminderScanCron: "* * * * *",
+	tasksEnabled: true,
+	complianceEnabled: true,
 });
 const p = TenantPlatform.create(config, [calendar]);
 ```

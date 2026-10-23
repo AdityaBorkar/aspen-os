@@ -1,59 +1,60 @@
 #!/usr/bin/env bun
 
+import { $, build, file } from "bun";
 import { access, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { $, build, file } from "bun";
 import deepmerge from "deepmerge";
 
 interface Entry {
-  bin: boolean;
-  name: string;
-  outdir: string;
-  src: string;
-  target: "node" | "browser" | "bun";
+	bin: boolean;
+	name: string;
+	outdir: string;
+	src: string;
+	target: "node" | "browser" | "bun";
 }
 
 interface BuildConfig {
-  bin?: Record<string, string>;
-  exports?: Record<string, { path: string; target: Entry["target"] }>;
-  files?: string[];
+	bin?: Record<string, string>;
+	exports?: Record<string, { path: string; target: Entry["target"] }>;
+	files?: string[];
 }
 
 interface RevisedPkg {
-  bin?: Record<string, string>;
-  exports?: Record<string, { default: string; types: string } | string>;
-  files?: string[];
+	bin?: Record<string, string>;
+	exports?: Record<string, { default: string; types: string } | string>;
+	files?: string[];
 }
 
 type JsonValue = boolean | number | string | null | JsonValue[] | { [key: string]: JsonValue };
 
 interface PackageJson {
-  build?: BuildConfig;
-  dependencies?: Record<string, string>;
-  [key: string]: JsonValue | BuildConfig | Record<string, string> | undefined;
+	build?: BuildConfig;
+	dependencies?: Record<string, string>;
+	[key: string]: JsonValue | BuildConfig | Record<string, string> | undefined;
 }
 
 const $dev = process.argv.includes("--dev");
+const $typesOnly = process.argv.includes("--types-only");
 const OUTPUT_DIRNAME = ".output";
 const ROOT = resolve(process.cwd());
 const TSCONFIG_BUILD = {
-  compilerOptions: {
-    composite: false,
-    declaration: true,
-    declarationDir: OUTPUT_DIRNAME,
-    declarationMap: false,
-    emitDeclarationOnly: true,
-    incremental: false,
-    outDir: OUTPUT_DIRNAME,
-    paths: {
-      "#/*": ["./src/*"],
-    },
-    rootDir: "src",
-  },
-  exclude: ["node_modules", OUTPUT_DIRNAME],
-  extends: "./tsconfig.json",
-  include: ["src/**/*.ts", "src/**/*.tsx"],
+	compilerOptions: {
+		composite: false,
+		declaration: true,
+		declarationDir: OUTPUT_DIRNAME,
+		declarationMap: false,
+		emitDeclarationOnly: true,
+		incremental: false,
+		outDir: OUTPUT_DIRNAME,
+		paths: {
+			"#/*": ["./src/*"],
+		},
+		rootDir: "src",
+	},
+	exclude: ["node_modules", OUTPUT_DIRNAME],
+	extends: "./tsconfig.json",
+	include: ["src/**/*.ts", "src/**/*.tsx"],
 };
 const relToSrc = (srcPath: string) => srcPath.replace(/^\.\/src\//, "");
 const subdirFor = (srcPath: string) => dirname(relToSrc(srcPath));
@@ -64,23 +65,24 @@ const subdirFor = (srcPath: string) => dirname(relToSrc(srcPath));
  * build output. Returns the concrete `.d.ts` file when it exists, else null.
  */
 async function resolveModuleDeclaration(outputDir: string, rest: string): Promise<string | null> {
-  const base = join(outputDir, rest);
-  if (await pathExists(`${base}.d.ts`)) {
-    return `${base}.d.ts`;
-  }
-  if (await pathExists(join(base, "index.d.ts"))) {
-    return join(base, "index.d.ts");
-  }
-  return null;
+	const normalized = rest.replace(/\.(?:d\.ts|ts|tsx|js|jsx|mjs|cjs)$/, "");
+	const base = join(outputDir, normalized);
+	if (await pathExists(`${base}.d.ts`)) {
+		return `${base}.d.ts`;
+	}
+	if (await pathExists(join(base, "index.d.ts"))) {
+		return join(base, "index.d.ts");
+	}
+	return null;
 }
 
 async function pathExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
+	try {
+		await access(path);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -91,66 +93,70 @@ async function pathExists(path: string): Promise<boolean> {
  * unresolvable and typecheck as `any`.
  */
 async function rewriteDeclarationAliases(outputDir: string): Promise<void> {
-  const files = await collectFiles(outputDir, ".d.ts");
-  await Promise.all(files.map(async (filePath) => rewriteFile(filePath, outputDir)));
+	const files = await collectFiles(outputDir, ".d.ts");
+	await Promise.all(files.map(async (filePath) => rewriteFile(filePath, outputDir)));
 }
 
 async function collectFiles(dir: string, suffix: string): Promise<string[]> {
-  const entries = await readdir(dir);
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const full = join(dir, entry);
-      const entryStat = await stat(full);
-      if (entryStat.isDirectory()) {
-        return collectFiles(full, suffix);
-      }
-      return entry.endsWith(suffix) ? [full] : [];
-    }),
-  );
-  return nested.flat();
+	const entries = await readdir(dir);
+	const nested = await Promise.all(
+		entries.map(async (entry) => {
+			const full = join(dir, entry);
+			const entryStat = await stat(full);
+			if (entryStat.isDirectory()) {
+				return collectFiles(full, suffix);
+			}
+			return entry.endsWith(suffix) ? [full] : [];
+		}),
+	);
+	return nested.flat();
 }
 
 async function rewriteFile(filePath: string, outputDir: string): Promise<void> {
-  const source = await readFile(filePath, "utf8");
-  const pattern = /from\s+["']#\/(?<rest>[^"']+)["']/g;
-  const matches = [...source.matchAll(pattern)];
-  if (matches.length === 0) {
-    return;
-  }
-  const rests = [
-    ...new Set(matches.map((match) => match.groups?.rest).filter((rest) => rest !== undefined)),
-  ];
-  const replacements = await Promise.all(
-    rests.map(async (rest) => {
-      const target = await resolveModuleDeclaration(outputDir, rest);
-      if (!target) {
-        return null;
-      }
-      let specifier = relative(dirname(filePath), target).replace(/\.d\.ts$/, "");
-      if (!specifier.startsWith(".")) {
-        specifier = `./${specifier}`;
-      }
-      return { replacement: `from "${specifier}"`, rest };
-    }),
-  );
-  const replacementByRest = new Map<string, string>();
-  for (const entry of replacements) {
-    if (entry) {
-      replacementByRest.set(entry.rest, entry.replacement);
-    }
-  }
-  if (replacementByRest.size === 0) {
-    return;
-  }
-  const rewritten = source.replace(pattern, (match, ...args: unknown[]) => {
-    // SAFETY: String.replace passes captured groups as the last argument; the pattern defines a single named group `rest`, so the cast only narrows the runtime shape.
-    const groups = args.at(-1) as { rest?: string } | undefined;
-    const rest = groups?.rest;
-    return (rest && replacementByRest.get(rest)) ?? match;
-  });
-  if (rewritten !== source) {
-    await writeFile(filePath, rewritten);
-  }
+	const source = await readFile(filePath, "utf8");
+	const pattern = /(?<prefix>from\s+|import\s*\(\s*)["']#\/(?<rest>[^"']+)["']/g;
+	const matches = [...source.matchAll(pattern)];
+	if (matches.length === 0) {
+		return;
+	}
+	const rests = [
+		...new Set(matches.map((match) => match.groups?.rest).filter((rest) => rest !== undefined)),
+	];
+	const replacements = await Promise.all(
+		rests.map(async (rest) => {
+			const target = await resolveModuleDeclaration(outputDir, rest);
+			if (!target) {
+				return null;
+			}
+			let specifier = relative(dirname(filePath), target).replace(/\.d\.ts$/, "");
+			if (!specifier.startsWith(".")) {
+				specifier = `./${specifier}`;
+			}
+			return { rest, specifier };
+		}),
+	);
+	const specifierByRest = new Map<string, string>();
+	for (const entry of replacements) {
+		if (entry) {
+			specifierByRest.set(entry.rest, entry.specifier);
+		}
+	}
+	if (specifierByRest.size === 0) {
+		return;
+	}
+	const rewritten = source.replace(pattern, (...args: unknown[]) => {
+		// SAFETY: String.replace passes captured groups as the last argument; the pattern defines named groups `prefix` and `rest`, so the cast only narrows the runtime shape.
+		const groups = args.at(-1) as { prefix?: string; rest?: string } | undefined;
+		const specifier = groups?.rest ? specifierByRest.get(groups.rest) : undefined;
+		if (!specifier || !groups?.prefix) {
+			return args[0] as string;
+		}
+		const quote = (args[0] as string).includes('"') ? '"' : "'";
+		return `${groups.prefix}${quote}${specifier}${quote}`;
+	});
+	if (rewritten !== source) {
+		await writeFile(filePath, rewritten);
+	}
 }
 
 /**
@@ -161,138 +167,143 @@ async function rewriteFile(filePath: string, outputDir: string): Promise<void> {
  * keeping node-sqlite external at runtime.
  */
 async function fixNodeSqliteDynamicImports(outputDir: string): Promise<void> {
-  const files = await collectFiles(outputDir, ".js");
-  await Promise.all(
-    files.map(async (full) => {
-      const source = await readFile(full, "utf8");
-      if (!source.includes("import(nodeSqlite)")) {
-        return;
-      }
-      const fixed = source.replace(/import\(nodeSqlite\)/g, "import(/* @vite-ignore */nodeSqlite)");
-      if (fixed !== source) {
-        await writeFile(full, fixed);
-        console.log(`build: added @vite-ignore to nodeSqlite import in ${relative(ROOT, full)}`);
-      }
-    }),
-  );
+	const files = await collectFiles(outputDir, ".js");
+	await Promise.all(
+		files.map(async (full) => {
+			const source = await readFile(full, "utf8");
+			if (!source.includes("import(nodeSqlite)")) {
+				return;
+			}
+			const fixed = source.replace(/import\(nodeSqlite\)/g, "import(/* @vite-ignore */nodeSqlite)");
+			if (fixed !== source) {
+				await writeFile(full, fixed);
+				console.log(`build: added @vite-ignore to nodeSqlite import in ${relative(ROOT, full)}`);
+			}
+		}),
+	);
 }
 
 async function parsePackageJson() {
-  const outputDirname = $dev ? "src" : OUTPUT_DIRNAME;
-  const OUTPUT_DIR = join(ROOT, outputDirname);
-  const outputFile = (srcPath: string, ext: ".js" | ".d.ts") =>
-    `./${outputDirname}/${relToSrc(srcPath).replace(/(?:\.d\.ts|\.[^.]+)$/, ext)}`;
+	const outputDirname = $dev ? "src" : OUTPUT_DIRNAME;
+	const OUTPUT_DIR = join(ROOT, outputDirname);
+	const outputFile = (srcPath: string, ext: ".js" | ".d.ts") =>
+		`./${outputDirname}/${relToSrc(srcPath).replace(/(?:\.d\.ts|\.[^.]+)$/, ext)}`;
 
-  const pkg: PackageJson = JSON.parse(await file(join(ROOT, "package.json")).text());
+	const pkg: PackageJson = JSON.parse(await file(join(ROOT, "package.json")).text());
 
-  // SAFETY: the build field is optional in package.json; when absent, {} is a valid
-  // BuildConfig because every member of BuildConfig is optional.
-  const buildConfig = pkg.build ?? {};
-  const binConfig = buildConfig.bin ?? {};
-  const exportsConfig = buildConfig.exports ?? {};
-  const filesConfig = buildConfig.files ?? [];
+	// SAFETY: the build field is optional in package.json; when absent, {} is a valid
+	// BuildConfig because every member of BuildConfig is optional.
+	const buildConfig = pkg.build ?? {};
+	const binConfig = buildConfig.bin ?? {};
+	const exportsConfig = buildConfig.exports ?? {};
+	const filesConfig = buildConfig.files ?? [];
 
-  const entries: Entry[] = [];
-  const revisedPkg: RevisedPkg = {};
+	const entries: Entry[] = [];
+	const revisedPkg: RevisedPkg = {};
 
-  if (Object.keys(binConfig).length > 0) {
-    const binMap = Object.entries(binConfig);
-    revisedPkg.bin = Object.fromEntries(
-      binMap.map(([key, srcPath]) => [key, $dev ? srcPath : outputFile(srcPath, ".js")]),
-    );
-    for (const [name, srcPath] of binMap) {
-      const outdir = join(OUTPUT_DIR, subdirFor(srcPath));
-      const src = join(ROOT, srcPath);
-      entries.push({ bin: true, name, outdir, src, target: "bun" });
-    }
-  }
+	if (Object.keys(binConfig).length > 0) {
+		const binMap = Object.entries(binConfig);
+		revisedPkg.bin = Object.fromEntries(
+			binMap.map(([key, srcPath]) => [key, $dev ? srcPath : outputFile(srcPath, ".js")]),
+		);
+		for (const [name, srcPath] of binMap) {
+			const outdir = join(OUTPUT_DIR, subdirFor(srcPath));
+			const src = join(ROOT, srcPath);
+			entries.push({ bin: true, name, outdir, src, target: "bun" });
+		}
+	}
 
-  if (Object.keys(exportsConfig).length > 0) {
-    const exportsMap = Object.entries(exportsConfig);
-    revisedPkg.exports = Object.fromEntries(
-      exportsMap.map(([key, { path }]) => [
-        key,
-        $dev
-          ? path
-          : {
-              default: outputFile(path, ".js"),
-              types: outputFile(path, ".d.ts"),
-            },
-      ]),
-    );
-    for (const [name, { path: srcPath, target }] of exportsMap) {
-      const outdir = join(OUTPUT_DIR, subdirFor(srcPath));
-      const src = join(ROOT, srcPath);
-      entries.push({ bin: false, name, outdir, src, target });
-    }
-  }
+	if (Object.keys(exportsConfig).length > 0) {
+		const exportsMap = Object.entries(exportsConfig);
+		revisedPkg.exports = Object.fromEntries(
+			exportsMap.map(([key, { path }]) => [
+				key,
+				$dev
+					? path
+					: {
+							default: outputFile(path, ".js"),
+							types: outputFile(path, ".d.ts"),
+						},
+			]),
+		);
+		for (const [name, { path: srcPath, target }] of exportsMap) {
+			const outdir = join(OUTPUT_DIR, subdirFor(srcPath));
+			const src = join(ROOT, srcPath);
+			entries.push({ bin: false, name, outdir, src, target });
+		}
+	}
 
-  revisedPkg.files = [...filesConfig, `./${outputDirname}`];
+	revisedPkg.files = [...filesConfig, `./${outputDirname}`];
 
-  return { entries, pkg, revisedPkg };
+	return { entries, pkg, revisedPkg };
 }
 
 async function main() {
-  const { pkg, entries, revisedPkg } = await parsePackageJson();
+	const { pkg, entries, revisedPkg } = await parsePackageJson();
 
-  await rm(join(ROOT, OUTPUT_DIRNAME), { force: true, recursive: true });
-  await mkdir(join(ROOT, OUTPUT_DIRNAME), { recursive: true });
+	await rm(join(ROOT, OUTPUT_DIRNAME), { force: true, recursive: true });
+	await mkdir(join(ROOT, OUTPUT_DIRNAME), { recursive: true });
 
-  const packageJson = deepmerge(pkg, revisedPkg, { arrayMerge: (_destination, source) => source });
-  await file(join(ROOT, "package.json")).write(`${JSON.stringify(packageJson, null, 2)}\n`);
+	const packageJson = deepmerge(pkg, revisedPkg, { arrayMerge: (_destination, source) => source });
+	await file(join(ROOT, "package.json")).write(`${JSON.stringify(packageJson, null, 2)}\n`);
 
-  if ($dev) {
-    return;
-  }
+	if ($dev) {
+		return;
+	}
 
-  console.log("Building...");
-  // Workspace packages share runtime singletons (e.g. platform's AsyncLocalStorage
-  // execution context). Bundling `@aspen-os/*` into a domain package's `.output`
-  // creates a second copy of the platform runtime, so `Platform.run()` context set
-  // via `@aspen-os/platform` is invisible to workflows running from the bundled
-  // copy and every call fails with "Context was not initialized". Keep workspace
-  // deps external so all packages resolve the same platform instance at runtime.
-  const dependencyNames = Object.keys(pkg.dependencies ?? {});
-  const workspaceExternals = dependencyNames
-    .filter((dep) => dep.startsWith("@aspen-os/"))
-    .flatMap((dep) => [dep, `${dep}/*`]);
-  const external = [...new Set([...workspaceExternals, "@aspen-os/*"])];
-  await Promise.all(
-    entries.map(async ({ name, src, outdir, target }) => {
-      const result = await build({
-        entrypoints: [src],
-        external,
-        format: "esm",
-        // metafile: true,
-        minify: false, // True,
-        outdir,
-        sourcemap: "external", // "none",
-        splitting: false, // "true",
-        target,
-      });
-      if (!result.success) {
-        for (const log of result.logs) {
-          console.error(log);
-        }
-        throw new Error(`Build failed for ${name}`);
-      }
-      // await Bun.write(`./meta-${name.replace(/\//g, "-")}.json`, JSON.stringify(result.metafile));
-    }),
-  );
-  console.log("Build Successful");
+	// Regenerate `.output/*.d.ts` without bundling JS. Used when native
+	// dependencies (e.g. duckdb bindings) cannot be bundled in this environment
+	// but downstream typechecking needs fresh declarations.
+	if (!$typesOnly) {
+		console.log("Building...");
+		// Workspace packages share runtime singletons (e.g. platform's AsyncLocalStorage
+		// execution context). Bundling `@aspen-os/*` into a domain package's `.output`
+		// creates a second copy of the platform runtime, so `Platform.run()` context set
+		// via `@aspen-os/platform` is invisible to workflows running from the bundled
+		// copy and every call fails with "Context was not initialized". Keep workspace
+		// deps external so all packages resolve the same platform instance at runtime.
+		const dependencyNames = Object.keys(pkg.dependencies ?? {});
+		const workspaceExternals = dependencyNames
+			.filter((dep) => dep.startsWith("@aspen-os/"))
+			.flatMap((dep) => [dep, `${dep}/*`]);
+		const external = [...new Set([...workspaceExternals, "@aspen-os/*"])];
+		await Promise.all(
+			entries.map(async ({ name, src, outdir, target }) => {
+				const result = await build({
+					entrypoints: [src],
+					external,
+					format: "esm",
+					// metafile: true,
+					minify: false, // True,
+					outdir,
+					sourcemap: "external", // "none",
+					splitting: false, // "true",
+					target,
+				});
+				if (!result.success) {
+					for (const log of result.logs) {
+						console.error(log);
+					}
+					throw new Error(`Build failed for ${name}`);
+				}
+				// await Bun.write(`./meta-${name.replace(/\//g, "-")}.json`, JSON.stringify(result.metafile));
+			}),
+		);
+		console.log("Build Successful");
 
-  await fixNodeSqliteDynamicImports(join(ROOT, OUTPUT_DIRNAME));
+		await fixNodeSqliteDynamicImports(join(ROOT, OUTPUT_DIRNAME));
+	}
 
-  console.log("Generating types...");
-  const tsconfigPath = join(ROOT, "tsconfig.build.json");
-  try {
-    await file(tsconfigPath).write(`${JSON.stringify(TSCONFIG_BUILD, null, 2)}\n`);
-    await $`bun tsc -p ${tsconfigPath}`.cwd(ROOT);
-  } finally {
-    await rm(tsconfigPath, { force: true });
-  }
-  await rewriteDeclarationAliases(join(ROOT, OUTPUT_DIRNAME));
-  console.log("Type Generation Successful");
+	console.log("Generating types...");
+	const tsconfigPath = join(ROOT, "tsconfig.build.json");
+	try {
+		await file(tsconfigPath).write(`${JSON.stringify(TSCONFIG_BUILD, null, 2)}\n`);
+		await $`bun tsc -p ${tsconfigPath}`.cwd(ROOT);
+	} finally {
+		await rm(tsconfigPath, { force: true });
+	}
+	await rewriteDeclarationAliases(join(ROOT, OUTPUT_DIRNAME));
+	console.log("Type Generation Successful");
 }
 
 await main();

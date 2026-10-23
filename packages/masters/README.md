@@ -40,31 +40,31 @@ await platform.prepare();
 
 // Org-scoped insurer contact
 await platform.masters.contacts.create({
-  input: {
-    entityType: "organization",
-    entityId: orgId,
-    name: "ICICI Lombard",
-    type: "insurer",
-    email: "claims@icicilombard.com",
-  },
+	input: {
+		entityType: "organization",
+		entityId: orgId,
+		name: "ICICI Lombard",
+		type: "insurer",
+		email: "claims@icicilombard.com",
+	},
 });
 
 // Integration connection (credential stored in kvStore)
 await platform.masters.connections.create({
-  input: {
-    entityType: "organization",
-    entityId: orgId,
-    name: "SeaweedFS Admin API",
-    type: "api_key",
-    baseUrl: "https://storage.example.com",
-    credential: { apiKey: "..." },
-  },
+	input: {
+		entityType: "organization",
+		entityId: orgId,
+		name: "SeaweedFS Admin API",
+		type: "api_key",
+		baseUrl: "https://storage.example.com",
+		credential: { apiKey: "..." },
+	},
 });
 
 await platform.masters.connections.check({ id: connectionId });
 await platform.masters.connections.rotateCredential({
-  id: connectionId,
-  credential: { apiKey: "..." },
+	id: connectionId,
+	credential: { apiKey: "..." },
 });
 ```
 

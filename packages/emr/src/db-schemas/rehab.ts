@@ -4,19 +4,19 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareRehabEpisode: typeof dbSchema.healthcareRehabEpisode =
-  dbSchema.healthcareRehabEpisode;
+	dbSchema.healthcareRehabEpisode;
 export const healthcareRehabAssessment: typeof dbSchema.healthcareRehabAssessment =
-  dbSchema.healthcareRehabAssessment;
+	dbSchema.healthcareRehabAssessment;
 export const healthcareRehabGoal: typeof dbSchema.healthcareRehabGoal =
-  dbSchema.healthcareRehabGoal;
+	dbSchema.healthcareRehabGoal;
 export const healthcareRehabSitting: typeof dbSchema.healthcareRehabSitting =
-  dbSchema.healthcareRehabSitting;
+	dbSchema.healthcareRehabSitting;
 export const healthcareExerciseSheet: typeof dbSchema.healthcareExerciseSheet =
-  dbSchema.healthcareExerciseSheet;
+	dbSchema.healthcareExerciseSheet;
 export const healthcareOutcomeScore: typeof dbSchema.healthcareOutcomeScore =
-  dbSchema.healthcareOutcomeScore;
+	dbSchema.healthcareOutcomeScore;
 export const healthcareRehabDischarge: typeof dbSchema.healthcareRehabDischarge =
-  dbSchema.healthcareRehabDischarge;
+	dbSchema.healthcareRehabDischarge;
 export type HealthcareRehabEpisode = typeof dbSchema.healthcareRehabEpisode.$inferSelect;
 export type NewHealthcareRehabEpisode = typeof dbSchema.healthcareRehabEpisode.$inferInsert;
 export type HealthcareRehabAssessment = typeof dbSchema.healthcareRehabAssessment.$inferSelect;

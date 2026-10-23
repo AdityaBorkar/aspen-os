@@ -28,12 +28,12 @@ The `db` config is the **control-plane** database (auth + platform tables); per-
 ```ts
 // Control-plane work
 await p.run("$global", async () => {
-  const { db } = getContext(); // control-plane drizzle instance
+	const { db } = getContext(); // control-plane drizzle instance
 });
 
 // Tenant work
 await p.run(tenantId, async () => {
-  const { db, tenantId } = getContext(); // per-tenant drizzle instance
+	const { db, tenantId } = getContext(); // per-tenant drizzle instance
 });
 ```
 
@@ -70,8 +70,8 @@ p.db.seedTenantDb(dbConfig, async (db) => {}); // run a seed fn against a tenant
 `TenantPlatform.$prepareInfra()` also calls each module's `$prepareTenant(tenantId)` for every tenant returned by the resolver.
 
 <Callout type="info">
-  The `TenantDatabaseConfig.resolver` described in older docs does not exist as a config field. A
-  dummy resolver is constructed internally in `TenantPlatform.create()`.
+	The `TenantDatabaseConfig.resolver` described in older docs does not exist as a config field. A
+	dummy resolver is constructed internally in `TenantPlatform.create()`.
 </Callout>
 
 ### `tenant_id` Column
@@ -80,8 +80,8 @@ Tables (except auth tables) gain a `tenant_id` column:
 
 ```ts
 tenantId: text("tenant_id")
-  .notNull()
-  .default(sql`COALESCE(current_setting('app.tenant_id', true), 'default')`);
+	.notNull()
+	.default(sql`COALESCE(current_setting('app.tenant_id', true), 'default')`);
 ```
 
 It defaults to `"default"` — redundant but harmless, since isolation is physical.
@@ -91,8 +91,8 @@ It defaults to `"default"` — redundant but harmless, since isolation is physic
 There is exactly **one** pg-boss — the control-plane boss. `publish`/`subscribe`/`schedule` always target it. A subscribing handler's `ctx.db` is the tenant DB (per-tenant subscription), but the boss itself is shared.
 
 <Callout type="warn">
-  There is no `publishControlPlane()` method — with a single boss, `publish()` covers both
-  control-plane and tenant topics.
+	There is no `publishControlPlane()` method — with a single boss, `publish()` covers both
+	control-plane and tenant topics.
 </Callout>
 
 ### `$prepareTenant()` Lifecycle

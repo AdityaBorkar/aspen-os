@@ -1,9 +1,9 @@
 {
-  "compilerOptions": {
-    "declarationDir": "../../.local/types/inventory",
-    "paths": {
-      "#/*": ["./src/*"]
-    }
-  },
-  "extends": "../../tsconfig.json"
+	"compilerOptions": {
+		"declarationDir": "../../.local/types/inventory",
+		"paths": {
+			"#/*": ["./src/*"]
+		}
+	},
+	"extends": "../../tsconfig.json"
 }

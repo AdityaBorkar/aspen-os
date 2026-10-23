@@ -1,26 +1,26 @@
-import { dmsClassField } from "#/db-schemas";
-import { toText } from "#/utils/to-text";
-
 import type { JsonValue } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { dmsClassField } from "#/db-schemas";
+import { toText } from "#/utils/to-text";
+
 export type ClassFieldRow = typeof dmsClassField.$inferSelect;
 
 export interface FieldValidationResult {
-  errors: { message: string; name: string }[];
-  missing: string[];
+	errors: { message: string; name: string }[];
+	missing: string[];
 }
 
 export async function getActiveFields(
-  db: PostgresJsDatabase,
-  classId: string,
+	db: PostgresJsDatabase,
+	classId: string,
 ): Promise<ClassFieldRow[]> {
-  const rows = await db
-    .select()
-    .from(dmsClassField)
-    .where(and(eq(dmsClassField.class_id, classId), eq(dmsClassField.is_active, true)));
-  return rows;
+	const rows = await db
+		.select()
+		.from(dmsClassField)
+		.where(and(eq(dmsClassField.class_id, classId), eq(dmsClassField.is_active, true)));
+	return rows;
 }
 
 /**
@@ -29,86 +29,86 @@ export async function getActiveFields(
  * must be within the allowed options.
  */
 export function validateFieldValues(
-  fields: ClassFieldRow[],
-  fieldValues: Record<string, JsonValue> | undefined,
+	fields: ClassFieldRow[],
+	fieldValues: Record<string, JsonValue> | undefined,
 ): FieldValidationResult {
-  const missing: string[] = [];
-  const errors: { message: string; name: string }[] = [];
-  const values = fieldValues ?? {};
+	const missing: string[] = [];
+	const errors: { message: string; name: string }[] = [];
+	const values = fieldValues ?? {};
 
-  for (const field of fields) {
-    let value = values[field.name];
-    if (value === undefined && field.default_value != null) {
-      value = field.default_value;
-    }
+	for (const field of fields) {
+		let value = values[field.name];
+		if (value === undefined && field.default_value != null) {
+			value = field.default_value;
+		}
 
-    const isEmpty = value === undefined || value === null || value === "";
-    if (field.is_required && isEmpty) {
-      missing.push(field.name);
-      errors.push({
-        message: `Field "${field.label}" is required.`,
-        name: field.name,
-      });
-      continue;
-    }
+		const isEmpty = value === undefined || value === null || value === "";
+		if (field.is_required && isEmpty) {
+			missing.push(field.name);
+			errors.push({
+				message: `Field "${field.label}" is required.`,
+				name: field.name,
+			});
+			continue;
+		}
 
-    if (isEmpty) {
-      continue;
-    }
+		if (isEmpty) {
+			continue;
+		}
 
-    if ((field.type === "select" || field.type === "multi-select") && field.options != null) {
-      const optionList = optionKeys(field.options);
-      if (optionList.length === 0) {
-        continue;
-      }
-      const allowed = new Set(optionList.map(String));
-      const selected = field.type === "multi-select" && Array.isArray(value) ? value : [value];
-      for (const item of selected) {
-        if (item !== null && item !== undefined && !allowed.has(toText(item))) {
-          errors.push({
-            message: `"${toText(item)}" is not an allowed option for "${field.label}".`,
-            name: field.name,
-          });
-        }
-      }
-    }
-  }
+		if ((field.type === "select" || field.type === "multi-select") && field.options != null) {
+			const optionList = optionKeys(field.options);
+			if (optionList.length === 0) {
+				continue;
+			}
+			const allowed = new Set(optionList.map(String));
+			const selected = field.type === "multi-select" && Array.isArray(value) ? value : [value];
+			for (const item of selected) {
+				if (item !== null && item !== undefined && !allowed.has(toText(item))) {
+					errors.push({
+						message: `"${toText(item)}" is not an allowed option for "${field.label}".`,
+						name: field.name,
+					});
+				}
+			}
+		}
+	}
 
-  return { errors, missing };
+	return { errors, missing };
 }
 
 function optionKeys(options: JsonValue): string[] {
-  if (Array.isArray(options)) {
-    return options.map(String);
-  }
-  if (options instanceof Object) {
-    return Object.keys(options);
-  }
-  return [];
+	if (Array.isArray(options)) {
+		return options.map(String);
+	}
+	if (options instanceof Object) {
+		return Object.keys(options);
+	}
+	return [];
 }
 
 const PLACEHOLDER_REGEX = /\{(?<key>[^}]+)\}/g;
 
 function padZero(value: number | string, width: number): string {
-  return String(value).padStart(width, "0");
+	return String(value).padStart(width, "0");
 }
 
 function formatDateToken(token: string, date: Date): string {
-  switch (token) {
-    case "MM": {
-      return padZero(date.getMonth() + 1, 2);
-    }
-    case "dd": {
-      return padZero(date.getDate(), 2);
-    }
-    case "yyyy": {
-      return String(date.getFullYear());
-    }
-    default: {
-      // Unknown date tokens resolve to empty so forward-compatible templates degrade visibly.
-      return "";
-    }
-  }
+	switch (token) {
+		case "MM": {
+			return padZero(date.getMonth() + 1, 2);
+		}
+		case "dd": {
+			return padZero(date.getDate(), 2);
+		}
+		case "yyyy": {
+			return String(date.getFullYear());
+		}
+		default: {
+			// Unknown date tokens resolve to empty so forward-compatible templates degrade visibly.
+			return "";
+		}
+	}
 }
 
 /**
@@ -121,51 +121,51 @@ function formatDateToken(token: string, date: Date): string {
  * `{date}`, `{date:yyyy}`, `{date:MM}`, `{seq}`.
  */
 export function renderFileNamingSchema(input: {
-  className: string | null;
-  date?: Date;
-  docNumber: string;
-  fieldValues?: Record<string, JsonValue> | null;
-  originalName: string;
-  schema: string | null;
-  seq?: number;
+	className: string | null;
+	date?: Date;
+	docNumber: string;
+	fieldValues?: Record<string, JsonValue> | null;
+	originalName: string;
+	schema: string | null;
+	seq?: number;
 }): string | null {
-  if (!input.schema) {
-    return null;
-  }
+	if (!input.schema) {
+		return null;
+	}
 
-  const date = input.date ?? new Date();
+	const date = input.date ?? new Date();
 
-  const rendered = input.schema.replace(PLACEHOLDER_REGEX, (_raw, key: string) => {
-    if (key.startsWith("field:")) {
-      const fieldName = key.slice("field:".length);
-      const value = input.fieldValues?.[fieldName];
-      return value === undefined || value === null || value === "" ? "_" : toText(value);
-    }
-    switch (key) {
-      case "class": {
-        return input.className ?? "_";
-      }
-      case "docNumber": {
-        return input.docNumber;
-      }
-      case "date": {
-        return date.toISOString().slice(0, 10);
-      }
-      case "seq": {
-        return padZero(input.seq ?? 0, 4);
-      }
-      default: {
-        if (key.startsWith("date:")) {
-          return formatDateToken(key.slice("date:".length), date);
-        }
-        return "_";
-      }
-    }
-  });
+	const rendered = input.schema.replace(PLACEHOLDER_REGEX, (_raw, key: string) => {
+		if (key.startsWith("field:")) {
+			const fieldName = key.slice("field:".length);
+			const value = input.fieldValues?.[fieldName];
+			return value === undefined || value === null || value === "" ? "_" : toText(value);
+		}
+		switch (key) {
+			case "class": {
+				return input.className ?? "_";
+			}
+			case "docNumber": {
+				return input.docNumber;
+			}
+			case "date": {
+				return date.toISOString().slice(0, 10);
+			}
+			case "seq": {
+				return padZero(input.seq ?? 0, 4);
+			}
+			default: {
+				if (key.startsWith("date:")) {
+					return formatDateToken(key.slice("date:".length), date);
+				}
+				return "_";
+			}
+		}
+	});
 
-  const cleaned = rendered
-    .replaceAll(/[\\/]+/g, "_")
-    .replaceAll("\0", "")
-    .trim();
-  return cleaned.length > 0 ? cleaned : input.originalName;
+	const cleaned = rendered
+		.replaceAll(/[\\/]+/g, "_")
+		.replaceAll("\0", "")
+		.trim();
+	return cleaned.length > 0 ? cleaned : input.originalName;
 }

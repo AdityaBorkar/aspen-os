@@ -4,7 +4,7 @@ import { UNIT_OF_MEASURE_SOURCE } from "#/query/units-of-measure";
 import { QueryUnitsOfMeasureSchema } from "#/schemas/query";
 
 export const queryUnitsOfMeasure = defineFacetedQueryWorkflow({
-  schema: QueryUnitsOfMeasureSchema,
-  source: UNIT_OF_MEASURE_SOURCE,
-  table: masterUnitOfMeasure,
+	schema: QueryUnitsOfMeasureSchema,
+	source: UNIT_OF_MEASURE_SOURCE,
+	table: masterUnitOfMeasure,
 });

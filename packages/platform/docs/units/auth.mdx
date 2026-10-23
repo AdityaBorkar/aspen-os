@@ -16,10 +16,10 @@ No custom wrapper fields — module ACL is declared via `defineAcl()` and applie
 
 ```ts
 const authConfig: AuthConfig = {
-  baseURL: "http://localhost:3000",
-  secret: process.env.AUTH_SECRET!,
-  session: { expiresIn: 604800 },
-  socialProviders: { google: { clientId: "...", clientSecret: "..." } },
+	baseURL: "http://localhost:3000",
+	secret: process.env.AUTH_SECRET!,
+	session: { expiresIn: 604800 },
+	socialProviders: { google: { clientId: "...", clientSecret: "..." } },
 };
 ```
 
@@ -62,7 +62,7 @@ const acl = defineAcl({ connection: ["create", "update", "archive", "restore"] }
 ```
 
 <Callout type="info">
-  `defineAcl` declares permissions only; enforcement is application-layer (e.g. RPC middleware).
+	`defineAcl` declares permissions only; enforcement is application-layer (e.g. RPC middleware).
 </Callout>
 
 ### Schema & ID convention

@@ -14,14 +14,14 @@ Scoped groups (`addresses`, `contacts`, `connections`, `paymentMethods`) require
 
 ```ts
 await p.masters.addresses.create({
-  entityType: "organization",
-  entityId,
-  line1,
-  city,
-  state,
-  postalCode,
-  country,
-  label,
+	entityType: "organization",
+	entityId,
+	line1,
+	city,
+	state,
+	postalCode,
+	country,
+	label,
 });
 await p.masters.addresses.get({ id });
 await p.masters.addresses.update({ id, patch: { city, state } });
@@ -35,11 +35,11 @@ Country is ISO 3166-1 alpha-2, normalized uppercase.
 
 ```ts
 await p.masters.contacts.create({
-  entityType: "organization",
-  entityId,
-  name,
-  type: "insurer",
-  email,
+	entityType: "organization",
+	entityId,
+	name,
+	type: "insurer",
+	email,
 });
 await p.masters.contacts.create({ input: { firstName, lastName, email, phone, company, title } }); // global when entityType/entityId omitted
 await p.masters.contacts.get({ id });
@@ -55,11 +55,11 @@ Global contacts have `entity_type` / `entity_id` null.
 
 ```ts
 await p.masters.entities.create({
-  name,
-  type: "hospital",
-  industry: "Healthcare",
-  taxId,
-  timezone: "Asia/Kolkata",
+	name,
+	type: "hospital",
+	industry: "Healthcare",
+	taxId,
+	timezone: "Asia/Kolkata",
 });
 await p.masters.entities.get({ id });
 await p.masters.entities.update({ id, patch: { status: "archived" } });
@@ -73,15 +73,15 @@ await p.masters.entities.list({ filters: { type, status, search } });
 
 ```ts
 await p.masters.orgBranches.create({
-  name,
-  code: "HQ-001",
-  type: "headquarters",
-  parentOrgBranch: parentId,
-  gstin: "29ABCDE1234F1Z5",
-  billingAddressId: addressId,
-  locationAddressId: addressId,
-  billingContactId: contactId,
-  locationContactId: contactId,
+	name,
+	code: "HQ-001",
+	type: "headquarters",
+	parentOrgBranch: parentId,
+	gstin: "29ABCDE1234F1Z5",
+	billingAddressId: addressId,
+	locationAddressId: addressId,
+	billingContactId: contactId,
+	locationContactId: contactId,
 });
 await p.masters.orgBranches.get({ id });
 await p.masters.orgBranches.list({ filters: { type, parentOrgBranch } });
@@ -97,12 +97,12 @@ tenant; `null` clears them.
 
 ```ts
 await p.masters.paymentMethods.create({
-  entityType: "entity",
-  entityId,
-  name: "Business UPI",
-  type: "upi",
-  upiId: "business@okhdfcbank",
-  direction: "both",
+	entityType: "entity",
+	entityId,
+	name: "Business UPI",
+	type: "upi",
+	upiId: "business@okhdfcbank",
+	direction: "both",
 });
 await p.masters.paymentMethods.get({ id });
 await p.masters.paymentMethods.update({ id, patch: { name } });
@@ -129,19 +129,19 @@ await p.masters.settings.get({ key: "org.branding" });
 
 ```ts
 await p.masters.unitsOfMeasure.create({
-  name: "Kilogram",
-  code: "kg",
-  category: "mass",
-  symbol: "kg",
-  isBaseUnit: true,
+	name: "Kilogram",
+	code: "kg",
+	category: "mass",
+	symbol: "kg",
+	isBaseUnit: true,
 });
 await p.masters.unitsOfMeasure.create({
-  name: "Gram",
-  code: "g",
-  category: "mass",
-  isBaseUnit: false,
-  baseUnitId: kgId,
-  conversionFactor: 0.001,
+	name: "Gram",
+	code: "g",
+	category: "mass",
+	isBaseUnit: false,
+	baseUnitId: kgId,
+	conversionFactor: 0.001,
 });
 await p.masters.unitsOfMeasure.get({ id });
 await p.masters.unitsOfMeasure.update({ id, patch: { symbol } });
@@ -155,10 +155,10 @@ One base unit per category; invariant enforced by workflow step.
 
 ```ts
 await p.masters.labels.create({
-  name: "priority",
-  color: "#EF4444",
-  scopeType: "task",
-  scopeId: projectId,
+	name: "priority",
+	color: "#EF4444",
+	scopeType: "task",
+	scopeId: projectId,
 });
 await p.masters.labels.get({ id });
 await p.masters.labels.update({ id, patch: { color } });
@@ -175,12 +175,12 @@ Scoped labels: `scopeType` / `scopeId` nullable; global when both null. `apply` 
 
 ```ts
 await p.masters.connections.create({
-  entityType,
-  entityId,
-  name,
-  type: "api_key",
-  baseUrl: "https://api.example.com",
-  credential: { apiKey: "..." },
+	entityType,
+	entityId,
+	name,
+	type: "api_key",
+	baseUrl: "https://api.example.com",
+	credential: { apiKey: "..." },
 });
 await p.masters.connections.get({ id });
 await p.masters.connections.update({ id, patch: { name, status: "inactive" } });
@@ -198,11 +198,11 @@ Every resource also exposes `query` alongside `list` (`addresses.query`, `contac
 
 ```ts
 await p.masters.contacts.query({
-  entityType: "organization",
-  entityId,
-  search: "acme",
-  sort: [{ columnId: "name", direction: "asc" }],
-  page: { limit: 50, offset: 0 },
+	entityType: "organization",
+	entityId,
+	search: "acme",
+	sort: [{ columnId: "name", direction: "asc" }],
+	page: { limit: 50, offset: 0 },
 });
 ```
 

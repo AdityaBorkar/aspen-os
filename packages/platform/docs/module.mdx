@@ -10,14 +10,14 @@ A **Module** is a package of domain business logic. Modules are optional, plugga
 
 ```ts title="src/server/index.ts"
 interface Module<N extends string = string> {
-  readonly $name: N;
-  readonly $dependencies: readonly string[];
-  readonly $consumes?: readonly string[];
-  $initialize(units: Record<string, Unit>): void;
-  $prepareInfra(): ModuleInfra;
-  $prepareRuntime(): void | Promise<void>;
-  $prepareTenant?(tenantId: string): Promise<void>;
-  $cleanup(): void | Promise<void>;
+	readonly $name: N;
+	readonly $dependencies: readonly string[];
+	readonly $consumes?: readonly string[];
+	$initialize(units: Record<string, Unit>): void;
+	$prepareInfra(): ModuleInfra;
+	$prepareRuntime(): void | Promise<void>;
+	$prepareTenant?(tenantId: string): Promise<void>;
+	$cleanup(): void | Promise<void>;
 }
 ```
 
@@ -25,12 +25,12 @@ interface Module<N extends string = string> {
 
 ```ts
 type ModuleInfra = {
-  auth: { acl: Record<string, readonly string[]> };
-  db: {
-    control_plane_schemas: Record<string, unknown>;
-    tenant_schemas: Record<string, unknown>;
-  };
-  events: Record<string, Record<string, string>>;
+	auth: { acl: Record<string, readonly string[]> };
+	db: {
+		control_plane_schemas: Record<string, unknown>;
+		tenant_schemas: Record<string, unknown>;
+	};
+	events: Record<string, Record<string, string>>;
 };
 ```
 
@@ -45,8 +45,8 @@ type ModuleInfra = {
 | `$cleanup()`               | During `$cleanup()`, before units are destroyed     | Releases resources                                |
 
 <Callout type="warn">
-  Required methods on `Module`: `$name`, `$dependencies`, `$initialize`, `$prepareInfra`,
-  `$prepareRuntime`, `$cleanup`. Only `$consumes` and `$prepareTenant` are optional.
+	Required methods on `Module`: `$name`, `$dependencies`, `$initialize`, `$prepareInfra`,
+	`$prepareRuntime`, `$cleanup`. Only `$consumes` and `$prepareTenant` are optional.
 </Callout>
 
 ## How Modules Are Created
@@ -88,10 +88,10 @@ Never use `new` directly. Expose a static factory:
 
 ```ts title="src/index.ts"
 export class MyModule {
-  static create(config: MyModuleConfig): MyModule {
-    return new MyModule(config);
-  }
-  private constructor(private config: MyModuleConfig) {}
+	static create(config: MyModuleConfig): MyModule {
+		return new MyModule(config);
+	}
+	private constructor(private config: MyModuleConfig) {}
 }
 ```
 
@@ -161,8 +161,8 @@ Use **Valibot** for input validation;
 import { type InferOutput, object, pipe, string, minLength } from "valibot";
 
 export const CreateBranchSchema = object({
-  name: pipe(string(), minLength(1, "Name is required")),
-  code: pipe(string(), minLength(1, "Code is required")),
+	name: pipe(string(), minLength(1, "Name is required")),
+	code: pipe(string(), minLength(1, "Code is required")),
 });
 
 export type CreateBranchInput = InferOutput<typeof CreateBranchSchema>;
@@ -174,12 +174,12 @@ Modules define events in the `"domain.event_name"` format, typed via an `EventMa
 
 ```ts title="src/pubsub.ts"
 export const ORG_EVENTS = {
-  BRANCH_CREATED: "organization.branch_created",
-  BRANCH_UPDATED: "organization.branch_updated",
+	BRANCH_CREATED: "organization.branch_created",
+	BRANCH_UPDATED: "organization.branch_updated",
 } as const;
 
 export type OrganizationEventMap = {
-  [ORG_EVENTS.BRANCH_CREATED]: { branch: { id: string; name: string } };
+	[ORG_EVENTS.BRANCH_CREATED]: { branch: { id: string; name: string } };
 };
 ```
 
@@ -188,8 +188,8 @@ await this.pubsub.publish("organization.branch_created", { branch });
 ```
 
 <Callout type="info">
-  The event map is a type-level contract only. PubSub accepts plain strings — the `EventMap` type
-  ensures type safety at the call site but does not constrain runtime publishing.
+	The event map is a type-level contract only. PubSub accepts plain strings — the `EventMap` type
+	ensures type safety at the call site but does not constrain runtime publishing.
 </Callout>
 
 ## Modules vs Units

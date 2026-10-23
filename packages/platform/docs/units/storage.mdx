@@ -10,30 +10,30 @@ The `StorageUnit` (`$name: "storage"`) provides file operations via an S3 adapte
 
 ```ts title="src/server/storage/types.ts"
 interface StorageConfig {
-  bucket: string;
-  prefix?: string;
-  provider: StorageProvider;
+	bucket: string;
+	prefix?: string;
+	provider: StorageProvider;
 }
 interface StorageProvider {
-  type: "s3";
-  endpoint: string;
-  region: string;
-  credentials: { accessKeyId: string; secretAccessKey: string };
-  forcePathStyle: boolean;
+	type: "s3";
+	endpoint: string;
+	region: string;
+	credentials: { accessKeyId: string; secretAccessKey: string };
+	forcePathStyle: boolean;
 }
 ```
 
 ```ts
 const storageConfig: StorageConfig = {
-  bucket: "recruiter",
-  prefix: "uploads",
-  provider: {
-    type: "s3",
-    endpoint: "http://localhost:8333",
-    region: "us-east-1",
-    credentials: { accessKeyId: "...", secretAccessKey: "..." },
-    forcePathStyle: true,
-  },
+	bucket: "recruiter",
+	prefix: "uploads",
+	provider: {
+		type: "s3",
+		endpoint: "http://localhost:8333",
+		region: "us-east-1",
+		credentials: { accessKeyId: "...", secretAccessKey: "..." },
+		forcePathStyle: true,
+	},
 };
 ```
 
@@ -43,10 +43,10 @@ const storageConfig: StorageConfig = {
 
 ```ts
 const file = await platform.storage.upload({
-  key: "documents/report.pdf",
-  body: buffer,
-  contentType: "application/pdf",
-  metadata: { uploadedBy: userId },
+	key: "documents/report.pdf",
+	body: buffer,
+	contentType: "application/pdf",
+	metadata: { uploadedBy: userId },
 });
 // file = { key, etag, size, contentType, lastModified, metadata }
 const buffer = await platform.storage.get("documents/report.pdf");
@@ -55,19 +55,19 @@ const metadata = await platform.storage.getMetadata("documents/report.pdf");
 
 ```ts title="src/server/storage/types.ts"
 interface FileUploadInput {
-  key: string;
-  body: Buffer | ReadableStream | string;
-  contentType?: string;
-  cacheControl?: string;
-  metadata?: Record<string, string>;
+	key: string;
+	body: Buffer | ReadableStream | string;
+	contentType?: string;
+	cacheControl?: string;
+	metadata?: Record<string, string>;
 }
 interface FileObject {
-  key: string;
-  etag: string;
-  size: number;
-  contentType?: string;
-  lastModified: Date;
-  metadata?: Record<string, string>;
+	key: string;
+	etag: string;
+	size: number;
+	contentType?: string;
+	lastModified: Date;
+	metadata?: Record<string, string>;
 }
 ```
 
@@ -75,25 +75,25 @@ interface FileObject {
 
 ```ts
 const downloadUrl = await platform.storage.getSignedGetUrl("documents/report.pdf", {
-  expiresIn: 3600,
-  responseContentDisposition: 'attachment; filename="report.pdf"',
+	expiresIn: 3600,
+	responseContentDisposition: 'attachment; filename="report.pdf"',
 });
 const uploadUrl = await platform.storage.getSignedPutUrl("uploads/user-avatar.jpg", {
-  expiresIn: 1800,
-  contentType: "image/jpeg",
+	expiresIn: 1800,
+	contentType: "image/jpeg",
 });
 ```
 
 ```ts title="src/server/storage/types.ts"
 interface SignedUrlOptions {
-  expiresIn?: number;
-  responseContentDisposition?: string;
-  responseContentType?: string;
+	expiresIn?: number;
+	responseContentDisposition?: string;
+	responseContentType?: string;
 }
 interface SignedPutUrlOptions {
-  expiresIn?: number;
-  contentType?: string;
-  cacheControl?: string;
+	expiresIn?: number;
+	contentType?: string;
+	cacheControl?: string;
 }
 ```
 
@@ -111,10 +111,10 @@ await platform.storage.move("temp/upload.pdf", "documents/final.pdf");
 ```ts
 const { files, nextContinuationToken } = await platform.storage.list("documents/", { maxKeys: 50 });
 if (nextContinuationToken) {
-  await platform.storage.list("documents/", {
-    continuationToken: nextContinuationToken,
-    maxKeys: 50,
-  });
+	await platform.storage.list("documents/", {
+		continuationToken: nextContinuationToken,
+		maxKeys: 50,
+	});
 }
 ```
 

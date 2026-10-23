@@ -10,9 +10,9 @@ The Management Plane is the control-plane module managing tenants, service provi
 
 ```ts title="src/module.ts"
 export class ManagementPlane implements Module {
-  static create(config: ManagementPlaneConfig): ManagementPlane;
-  readonly $name = "management"; // proxy key: p.management
-  readonly $dependencies: readonly string[] = [];
+	static create(config: ManagementPlaneConfig): ManagementPlane;
+	readonly $name = "management"; // proxy key: p.management
+	readonly $dependencies: readonly string[] = [];
 }
 ```
 
@@ -94,7 +94,7 @@ flowchart LR
 Soft logical links; uniqueness on `service_provider_user (service_provider_id, user_id)` and `(user_id)` enforces 1:1 user→SP.
 
 <Callout type="info">
-  `tenants.onboard` creates the better-auth `organization` via `AuthUnit`, deletes it if
-  `provisionTenant` fails, then inserts the `managed_organization` companion. `update` cannot change
-  `tenant.status` — use lifecycle transitions.
+	`tenants.onboard` creates the better-auth `organization` via `AuthUnit`, deletes it if
+	`provisionTenant` fails, then inserts the `managed_organization` companion. `update` cannot change
+	`tenant.status` — use lifecycle transitions.
 </Callout>

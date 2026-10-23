@@ -1,25 +1,25 @@
-import { IdSchema } from "#/schemas/utils";
-
 import {
-  integer,
-  maxLength,
-  minLength,
-  nullable,
-  number,
-  object,
-  optional,
-  picklist,
-  pipe,
-  regex,
-  string,
-  unknown,
+	integer,
+	maxLength,
+	minLength,
+	nullable,
+	number,
+	object,
+	optional,
+	picklist,
+	pipe,
+	regex,
+	string,
+	unknown,
 } from "valibot";
 import type { InferOutput } from "valibot";
 
+import { IdSchema } from "#/schemas/utils";
+
 export const LOGO_OWNER_TYPE = {
-  ORGANIZATION: "organization",
-  SERVICE_PROVIDER: "service-provider",
-  TENANT: "tenant",
+	ORGANIZATION: "organization",
+	SERVICE_PROVIDER: "service-provider",
+	TENANT: "tenant",
 } as const;
 
 export type LogoOwnerType = (typeof LOGO_OWNER_TYPE)[keyof typeof LOGO_OWNER_TYPE];
@@ -27,12 +27,12 @@ export type LogoOwnerType = (typeof LOGO_OWNER_TYPE)[keyof typeof LOGO_OWNER_TYP
 export const LogoOwnerTypeSchema = picklist(Object.values(LOGO_OWNER_TYPE));
 
 export const LOGO_ALLOWED_CONTENT_TYPES = [
-  "image/avif",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/svg+xml",
-  "image/webp",
+	"image/avif",
+	"image/gif",
+	"image/jpeg",
+	"image/png",
+	"image/svg+xml",
+	"image/webp",
 ] as const;
 
 export type LogoContentType = (typeof LOGO_ALLOWED_CONTENT_TYPES)[number];
@@ -53,58 +53,58 @@ export const LOGO_KEY_PREFIX = "logos/";
  * key. Resolve a display URL with the logo download-url workflows.
  */
 export const LogoStorageKeySchema = pipe(
-  string(),
-  minLength(1, "Logo storage key is required"),
-  maxLength(1024, "Logo storage key must be at most 1024 characters"),
-  regex(
-    /^logos\//,
-    "Logo must be a Storage key starting with logos/ — upload via the logo upload workflow",
-  ),
+	string(),
+	minLength(1, "Logo storage key is required"),
+	maxLength(1024, "Logo storage key must be at most 1024 characters"),
+	regex(
+		/^logos\//,
+		"Logo must be a Storage key starting with logos/ — upload via the logo upload workflow",
+	),
 );
 
 export type LogoStorageKey = InferOutput<typeof LogoStorageKeySchema>;
 
 export const LogoFileNameSchema = pipe(
-  string(),
-  minLength(1, "File name is required"),
-  maxLength(255, "File name must be at most 255 characters"),
-  regex(/^[^/\\]+$/, "File name must not contain path separators"),
+	string(),
+	minLength(1, "File name is required"),
+	maxLength(255, "File name must be at most 255 characters"),
+	regex(/^[^/\\]+$/, "File name must not contain path separators"),
 );
 
 export const UploadLogoSchema = object({
-  body: unknown(),
-  contentType: LogoContentTypeSchema,
-  fileName: LogoFileNameSchema,
-  id: IdSchema,
+	body: unknown(),
+	contentType: LogoContentTypeSchema,
+	fileName: LogoFileNameSchema,
+	id: IdSchema,
 });
 
 export type UploadLogoInput = InferOutput<typeof UploadLogoSchema>;
 
 export const RemoveLogoSchema = object({
-  id: IdSchema,
+	id: IdSchema,
 });
 
 export type RemoveLogoInput = InferOutput<typeof RemoveLogoSchema>;
 
 export const LogoUrlSchema = object({
-  expiresIn: optional(pipe(number(), integer())),
-  id: IdSchema,
+	expiresIn: optional(pipe(number(), integer())),
+	id: IdSchema,
 });
 
 export type LogoUrlInput = InferOutput<typeof LogoUrlSchema>;
 
 export const IssueLogoUploadUrlSchema = object({
-  contentType: LogoContentTypeSchema,
-  expiresIn: optional(pipe(number(), integer())),
-  fileName: LogoFileNameSchema,
-  id: IdSchema,
+	contentType: LogoContentTypeSchema,
+	expiresIn: optional(pipe(number(), integer())),
+	fileName: LogoFileNameSchema,
+	id: IdSchema,
 });
 
 export type IssueLogoUploadUrlInput = InferOutput<typeof IssueLogoUploadUrlSchema>;
 
 export const AttachLogoSchema = object({
-  id: IdSchema,
-  storageKey: LogoStorageKeySchema,
+	id: IdSchema,
+	storageKey: LogoStorageKeySchema,
 });
 
 export type AttachLogoInput = InferOutput<typeof AttachLogoSchema>;

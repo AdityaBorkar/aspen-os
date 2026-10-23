@@ -10,13 +10,13 @@ The `DatabaseUnit` (`$name: "db"`) owns a control-plane `postgres-js` pool and D
 
 ```ts title="src/server/db/types.ts"
 type DatabaseConfig = {
-  database: string;
-  host: string;
-  password: string;
-  port: number;
-  ssl?: boolean;
-  user: string;
-  maxConnections?: number;
+	database: string;
+	host: string;
+	password: string;
+	port: number;
+	ssl?: boolean;
+	user: string;
+	maxConnections?: number;
 };
 ```
 
@@ -57,7 +57,7 @@ Lazily create and cache a per-tenant `postgres-js` pool.
 await p.db.getTenantDb("tenant_123");
 await p.db.pushSchemasToTenant("tenant_123", tenantSchemas);
 await p.db.seedTenantDb(dbConfig, async (db) => {
-  await db.insert(table).values(row);
+	await db.insert(table).values(row);
 });
 ```
 
@@ -75,9 +75,9 @@ const result = await p.db.provisionTenant("tenant_123");
 ```ts
 import { getContext } from "@aspen-os/platform/server";
 await p.run("$global", async () => {
-  const { db } = getContext(); // controlPlaneDb or tenant db
+	const { db } = getContext(); // controlPlaneDb or tenant db
 });
 await p.run(tenantId, async () => {
-  const { db, tenantId } = getContext();
+	const { db, tenantId } = getContext();
 });
 ```

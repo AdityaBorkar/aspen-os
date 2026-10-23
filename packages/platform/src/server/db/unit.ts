@@ -1,19 +1,19 @@
-import * as db_schemas from "#/server/db/schema";
-import type {
-  DatabaseConfig,
-  TenantDbConfig,
-  TenantProvisioningResult,
-  TenantConnectionOverrides,
-} from "#/server/db/types";
-import { resolveTenantConnection } from "#/server/db/types";
-import type { TenantResolver, SchemaMap } from "#/server/types";
-import { context } from "#/server/utils";
-
 import { pushSchema } from "drizzle-kit/api-postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import type { Sql } from "postgres";
+
+import * as db_schemas from "#/server/db/schema";
+import type {
+	DatabaseConfig,
+	TenantDbConfig,
+	TenantProvisioningResult,
+	TenantConnectionOverrides,
+} from "#/server/db/types";
+import { resolveTenantConnection } from "#/server/db/types";
+import type { TenantResolver, SchemaMap } from "#/server/types";
+import { context } from "#/server/utils";
 
 export type DrizzleDB = PostgresJsDatabase;
 
@@ -21,270 +21,270 @@ export type DrizzleDB = PostgresJsDatabase;
 const MAX_TENANT_POOLS = 50;
 
 function toPostgresOptions(connection: TenantDbConfig & { maxConnections?: number }) {
-  return {
-    database: connection.database,
-    host: connection.host,
-    max: connection.maxConnections ?? 20,
-    password: connection.password,
-    port: connection.port,
-    ssl: connection.ssl ? { rejectUnauthorized: false } : false,
-    username: connection.user,
-  };
+	return {
+		database: connection.database,
+		host: connection.host,
+		max: connection.maxConnections ?? 20,
+		password: connection.password,
+		port: connection.port,
+		ssl: connection.ssl ? { rejectUnauthorized: false } : false,
+		username: connection.user,
+	};
 }
 
 export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
-  readonly $name = "db";
-  readonly config: DatabaseConfig;
-  readonly resolver: TenantResolver | undefined;
-  readonly tenantDbPrefix: string | undefined;
-  readonly controlPlaneDbName: string | undefined;
-  readonly tenantDbDefaults: DatabaseConfig["tenantDbDefaults"];
+	readonly $name = "db";
+	readonly config: DatabaseConfig;
+	readonly resolver: TenantResolver | undefined;
+	readonly tenantDbPrefix: string | undefined;
+	readonly controlPlaneDbName: string | undefined;
+	readonly tenantDbDefaults: DatabaseConfig["tenantDbDefaults"];
 
-  protected controlPlanePool: Sql;
-  protected controlPlaneDbInstance: DrizzleDB;
-  protected storedControlPlaneSchemas: SchemaMap = {};
-  protected storedTenantSchemas: SchemaMap = {};
+	protected controlPlanePool: Sql;
+	protected controlPlaneDbInstance: DrizzleDB;
+	protected storedControlPlaneSchemas: SchemaMap = {};
+	protected storedTenantSchemas: SchemaMap = {};
 
-  private readonly tenantPools = new Map<string, { db: DrizzleDB; pool: Sql }>();
-  private readonly dbWrapper: DrizzleDB;
+	private readonly tenantPools = new Map<string, { db: DrizzleDB; pool: Sql }>();
+	private readonly dbWrapper: DrizzleDB;
 
-  constructor(config: DatabaseConfig) {
-    this.config = config;
-    this.resolver = config.resolver;
-    this.controlPlaneDbName = config.controlPlaneDbName;
-    this.tenantDbPrefix = config.tenantDbPrefix;
-    this.tenantDbDefaults = config.tenantDbDefaults;
+	constructor(config: DatabaseConfig) {
+		this.config = config;
+		this.resolver = config.resolver;
+		this.controlPlaneDbName = config.controlPlaneDbName;
+		this.tenantDbPrefix = config.tenantDbPrefix;
+		this.tenantDbDefaults = config.tenantDbDefaults;
 
-    this.controlPlanePool = postgres(
-      toPostgresOptions({
-        database: config.database,
-        host: config.host,
-        maxConnections: config.maxConnections,
-        password: config.password,
-        port: config.port,
-        ssl: config.ssl ?? false,
-        user: config.user,
-      }),
-    );
-    this.controlPlaneDbInstance = drizzle({
-      client: this.controlPlanePool,
-      jit: true,
-    });
+		this.controlPlanePool = postgres(
+			toPostgresOptions({
+				database: config.database,
+				host: config.host,
+				maxConnections: config.maxConnections,
+				password: config.password,
+				port: config.port,
+				ssl: config.ssl ?? false,
+				user: config.user,
+			}),
+		);
+		this.controlPlaneDbInstance = drizzle({
+			client: this.controlPlanePool,
+			jit: true,
+		});
 
-    this.dbWrapper = this.createDbWrapper();
-  }
+		this.dbWrapper = this.createDbWrapper();
+	}
 
-  get db(): DrizzleDB {
-    return this.dbWrapper;
-  }
+	get db(): DrizzleDB {
+		return this.dbWrapper;
+	}
 
-  get controlPlaneDb(): DrizzleDB {
-    return this.controlPlaneDbInstance;
-  }
+	get controlPlaneDb(): DrizzleDB {
+		return this.controlPlaneDbInstance;
+	}
 
-  get pool(): Sql {
-    return this.controlPlanePool;
-  }
+	get pool(): Sql {
+		return this.controlPlanePool;
+	}
 
-  /**
-   * Record the aggregated module schemas for later tenant provisioning.
-   * Called eagerly at platform construction (so `provisionTenant` works in
-   * any process) and again by `$prepareInfra`. Both call sites pass the full
-   * aggregation; there are no partial updates.
-   */
-  setStoredSchemas(controlPlaneSchemas: SchemaMap, tenantSchemas: SchemaMap): void {
-    this.storedControlPlaneSchemas = controlPlaneSchemas;
-    this.storedTenantSchemas = tenantSchemas;
-  }
+	/**
+	 * Record the aggregated module schemas for later tenant provisioning.
+	 * Called eagerly at platform construction (so `provisionTenant` works in
+	 * any process) and again by `$prepareInfra`. Both call sites pass the full
+	 * aggregation; there are no partial updates.
+	 */
+	setStoredSchemas(controlPlaneSchemas: SchemaMap, tenantSchemas: SchemaMap): void {
+		this.storedControlPlaneSchemas = controlPlaneSchemas;
+		this.storedTenantSchemas = tenantSchemas;
+	}
 
-  /**
-   * Push control-plane schemas. Existing tenant databases are not
-   * auto-migrated here; provision new tenants via `provisionTenant` (which
-   * uses the stored schemas) and migrate existing ones via
-   * `pushSchemasToTenant`.
-   */
-  async $prepareInfra(controlPlaneSchemas: SchemaMap = {}, tenantSchemas: SchemaMap = {}) {
-    this.setStoredSchemas(controlPlaneSchemas, tenantSchemas);
-    const schemas = { ...this.getSchemas(), ...controlPlaneSchemas };
-    await this.pushSchemasTo(this.controlPlaneDbInstance, schemas);
-  }
+	/**
+	 * Push control-plane schemas. Existing tenant databases are not
+	 * auto-migrated here; provision new tenants via `provisionTenant` (which
+	 * uses the stored schemas) and migrate existing ones via
+	 * `pushSchemasToTenant`.
+	 */
+	async $prepareInfra(controlPlaneSchemas: SchemaMap = {}, tenantSchemas: SchemaMap = {}) {
+		this.setStoredSchemas(controlPlaneSchemas, tenantSchemas);
+		const schemas = { ...this.getSchemas(), ...controlPlaneSchemas };
+		await this.pushSchemasTo(this.controlPlaneDbInstance, schemas);
+	}
 
-  async $cleanup() {
-    await this.controlPlanePool.end();
-    await Promise.all(
-      [...this.tenantPools.values()].map(async ({ pool }) => {
-        await pool.end();
-      }),
-    );
-    this.tenantPools.clear();
-  }
+	async $cleanup() {
+		await this.controlPlanePool.end();
+		await Promise.all(
+			[...this.tenantPools.values()].map(async ({ pool }) => {
+				await pool.end();
+			}),
+		);
+		this.tenantPools.clear();
+	}
 
-  async getTenantDb(tenantId: string): Promise<DrizzleDB> {
-    const database = await this.resolveDatabaseName(tenantId);
-    const cached = this.tenantPools.get(database);
-    if (cached) {
-      this.tenantPools.delete(database);
-      this.tenantPools.set(database, cached);
-      return cached.db;
-    }
-    const connection = resolveTenantConnection(this.config, database);
-    const pool = postgres(toPostgresOptions(connection));
-    const db = drizzle({
-      client: pool,
-      jit: true,
-    });
-    if (this.tenantPools.size >= MAX_TENANT_POOLS) {
-      const oldest = this.tenantPools.keys().next().value;
-      if (oldest !== undefined) {
-        const evicted = this.tenantPools.get(oldest);
-        this.tenantPools.delete(oldest);
-        await evicted?.pool.end().catch(() => {});
-      }
-    }
-    this.tenantPools.set(database, { db, pool });
-    return db;
-  }
+	async getTenantDb(tenantId: string): Promise<DrizzleDB> {
+		const database = await this.resolveDatabaseName(tenantId);
+		const cached = this.tenantPools.get(database);
+		if (cached) {
+			this.tenantPools.delete(database);
+			this.tenantPools.set(database, cached);
+			return cached.db;
+		}
+		const connection = resolveTenantConnection(this.config, database);
+		const pool = postgres(toPostgresOptions(connection));
+		const db = drizzle({
+			client: pool,
+			jit: true,
+		});
+		if (this.tenantPools.size >= MAX_TENANT_POOLS) {
+			const oldest = this.tenantPools.keys().next().value;
+			if (oldest !== undefined) {
+				const evicted = this.tenantPools.get(oldest);
+				this.tenantPools.delete(oldest);
+				await evicted?.pool.end().catch(() => {});
+			}
+		}
+		this.tenantPools.set(database, { db, pool });
+		return db;
+	}
 
-  /**
-   * Single source of truth for isolated tenant database names.
-   *
-   * Accepts either a tenant id or an already-resolved database name
-   * (idempotent: a `tenantDbPrefix_` input is returned as-is so callers
-   * passing a `resolveDatabase` result into `pm.run`/`getTenantDb` never
-   * double-apply the prefix). Otherwise the configured resolver wins when
-   * it returns a non-empty name, falling back to the
-   * `tenantDbPrefix_tenantId` convention — the same derivation
-   * `provisionTenant` uses. Resolver failures are logged and fall back so a
-   * misconfigured resolver degrades visibly instead of silently misrouting.
-   */
-  async resolveDatabaseName(tenantId: string): Promise<string> {
-    if (this.tenantDbPrefix && tenantId.startsWith(`${this.tenantDbPrefix}_`)) {
-      return tenantId;
-    }
-    try {
-      const resolved = await this.resolver?.resolve(tenantId);
-      if (resolved) {
-        return resolved;
-      }
-    } catch (error) {
-      console.warn(
-        `Tenant database resolution failed for "${tenantId}", falling back to naming convention (${error instanceof Error ? error.message : String(error)})`,
-      );
-    }
-    return this.tenantDbPrefix ? `${this.tenantDbPrefix}_${tenantId}` : tenantId;
-  }
+	/**
+	 * Single source of truth for isolated tenant database names.
+	 *
+	 * Accepts either a tenant id or an already-resolved database name
+	 * (idempotent: a `tenantDbPrefix_` input is returned as-is so callers
+	 * passing a `resolveDatabase` result into `pm.run`/`getTenantDb` never
+	 * double-apply the prefix). Otherwise the configured resolver wins when
+	 * it returns a non-empty name, falling back to the
+	 * `tenantDbPrefix_tenantId` convention — the same derivation
+	 * `provisionTenant` uses. Resolver failures are logged and fall back so a
+	 * misconfigured resolver degrades visibly instead of silently misrouting.
+	 */
+	async resolveDatabaseName(tenantId: string): Promise<string> {
+		if (this.tenantDbPrefix && tenantId.startsWith(`${this.tenantDbPrefix}_`)) {
+			return tenantId;
+		}
+		try {
+			const resolved = await this.resolver?.resolve(tenantId);
+			if (resolved) {
+				return resolved;
+			}
+		} catch (error) {
+			console.warn(
+				`Tenant database resolution failed for "${tenantId}", falling back to naming convention (${error instanceof Error ? error.message : String(error)})`,
+			);
+		}
+		return this.tenantDbPrefix ? `${this.tenantDbPrefix}_${tenantId}` : tenantId;
+	}
 
-  async pushSchemasToTenant(tenantId: string, tenantSchemas: SchemaMap): Promise<void> {
-    const db = await this.getTenantDb(tenantId);
-    const allTenantSchemas = { ...this.getSchemas(), ...tenantSchemas };
-    await this.pushSchemasTo(db, allTenantSchemas);
-  }
+	async pushSchemasToTenant(tenantId: string, tenantSchemas: SchemaMap): Promise<void> {
+		const db = await this.getTenantDb(tenantId);
+		const allTenantSchemas = { ...this.getSchemas(), ...tenantSchemas };
+		await this.pushSchemasTo(db, allTenantSchemas);
+	}
 
-  async provisionTenant(
-    tenantId: string,
-    options?: TenantConnectionOverrides,
-  ): Promise<TenantProvisioningResult> {
-    const database = options?.databaseName ?? (await this.resolveDatabaseName(tenantId));
-    const dbConfig = resolveTenantConnection(this.config, database, options);
+	async provisionTenant(
+		tenantId: string,
+		options?: TenantConnectionOverrides,
+	): Promise<TenantProvisioningResult> {
+		const database = options?.databaseName ?? (await this.resolveDatabaseName(tenantId));
+		const dbConfig = resolveTenantConnection(this.config, database, options);
 
-    await this.createTenantDatabase(dbConfig);
+		await this.createTenantDatabase(dbConfig);
 
-    const pool = postgres(toPostgresOptions(dbConfig));
-    const tenantDb = drizzle({
-      client: pool,
-      jit: true,
-    });
-    try {
-      const allTenantSchemas = {
-        ...this.getSchemas(),
-        ...this.storedTenantSchemas,
-      };
-      await this.pushSchemasTo(tenantDb, allTenantSchemas);
-    } finally {
-      await pool.end();
-    }
+		const pool = postgres(toPostgresOptions(dbConfig));
+		const tenantDb = drizzle({
+			client: pool,
+			jit: true,
+		});
+		try {
+			const allTenantSchemas = {
+				...this.getSchemas(),
+				...this.storedTenantSchemas,
+			};
+			await this.pushSchemasTo(tenantDb, allTenantSchemas);
+		} finally {
+			await pool.end();
+		}
 
-    return {
-      tenancyMode: "isolated",
-      ...dbConfig,
-    } satisfies TenantProvisioningResult;
-  }
+		return {
+			tenancyMode: "isolated",
+			...dbConfig,
+		} satisfies TenantProvisioningResult;
+	}
 
-  async seedTenantDb(
-    dbConfig: TenantDbConfig,
-    fn: (db: DrizzleDB) => Promise<void>,
-  ): Promise<void> {
-    const pool = postgres(toPostgresOptions(dbConfig));
-    try {
-      const db = drizzle({
-        client: pool,
-        jit: true,
-      });
-      await fn(db);
-    } finally {
-      await pool.end();
-    }
-  }
+	async seedTenantDb(
+		dbConfig: TenantDbConfig,
+		fn: (db: DrizzleDB) => Promise<void>,
+	): Promise<void> {
+		const pool = postgres(toPostgresOptions(dbConfig));
+		try {
+			const db = drizzle({
+				client: pool,
+				jit: true,
+			});
+			await fn(db);
+		} finally {
+			await pool.end();
+		}
+	}
 
-  getSchemas() {
-    return db_schemas;
-  }
+	getSchemas() {
+		return db_schemas;
+	}
 
-  protected async pushSchemasTo(db: DrizzleDB, schemas: SchemaMap): Promise<void> {
-    const adapter = {
-      execute: async (query: Parameters<DrizzleDB["execute"]>[0]) => ({
-        // SAFETY: postgres-js resolves execute() to a rows array; the cast only
-        rows: (await db.execute(query)) as unknown[],
-      }),
-    };
+	protected async pushSchemasTo(db: DrizzleDB, schemas: SchemaMap): Promise<void> {
+		const adapter = {
+			execute: async (query: Parameters<DrizzleDB["execute"]>[0]) => ({
+				// SAFETY: postgres-js resolves execute() to a rows array; the cast only
+				rows: (await db.execute(query)) as unknown[],
+			}),
+		};
 
-    // SAFETY: pushSchema's schema type is structural (drizzle table definitions);
-    // @ts-expect-error DB Type Mismatch
-    const result = await pushSchema(schemas, adapter);
-    if (result.sqlStatements.length > 0) {
-      console.log(`Applying ${result.sqlStatements.length} Statements`);
-      if (result.hints.length > 0) {
-        console.warn("Schema push hints:", result.hints);
-      }
-      await result.apply();
-    }
-  }
+		// SAFETY: pushSchema's schema type is structural (drizzle table definitions);
+		// @ts-expect-error DB Type Mismatch
+		const result = await pushSchema(schemas, adapter);
+		if (result.sqlStatements.length > 0) {
+			console.log(`Applying ${result.sqlStatements.length} Statements`);
+			if (result.hints.length > 0) {
+				console.warn("Schema push hints:", result.hints);
+			}
+			await result.apply();
+		}
+	}
 
-  private async createTenantDatabase(dbConfig: TenantDbConfig): Promise<void> {
-    const admin = postgres(
-      toPostgresOptions({
-        database: this.controlPlaneDbName ?? "postgres",
-        host: this.config.host,
-        password: this.config.password,
-        port: this.config.port,
-        ssl: this.config.ssl ?? false,
-        user: this.config.user,
-      }),
-    );
+	private async createTenantDatabase(dbConfig: TenantDbConfig): Promise<void> {
+		const admin = postgres(
+			toPostgresOptions({
+				database: this.controlPlaneDbName ?? "postgres",
+				host: this.config.host,
+				password: this.config.password,
+				port: this.config.port,
+				ssl: this.config.ssl ?? false,
+				user: this.config.user,
+			}),
+		);
 
-    try {
-      const escapedName = `"${dbConfig.database.replaceAll('"', '""')}"`;
-      await admin.unsafe(`CREATE DATABASE ${escapedName}`);
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("already exists")) {
-        return;
-      }
-      throw error;
-    } finally {
-      await admin.end();
-    }
-  }
+		try {
+			const escapedName = `"${dbConfig.database.replaceAll('"', '""')}"`;
+			await admin.unsafe(`CREATE DATABASE ${escapedName}`);
+		} catch (error) {
+			if (error instanceof Error && error.message.includes("already exists")) {
+				return;
+			}
+			throw error;
+		} finally {
+			await admin.end();
+		}
+	}
 
-  private createDbWrapper(): DrizzleDB {
-    const handler: ProxyHandler<DrizzleDB> = {
-      get: (_target, prop) => {
-        const ctx = context.getStore();
-        const realDb = ctx?.db ?? this.controlPlaneDbInstance;
-        // SAFETY: proxy trap keys resolve to members of the wrapped db instance.
-        const value = realDb[prop as keyof typeof realDb];
-        return value instanceof Function ? value.bind(realDb) : value;
-      },
-    };
-    return new Proxy(this.controlPlaneDbInstance, handler);
-  }
+	private createDbWrapper(): DrizzleDB {
+		const handler: ProxyHandler<DrizzleDB> = {
+			get: (_target, prop) => {
+				const ctx = context.getStore();
+				const realDb = ctx?.db ?? this.controlPlaneDbInstance;
+				// SAFETY: proxy trap keys resolve to members of the wrapped db instance.
+				const value = realDb[prop as keyof typeof realDb];
+				return value instanceof Function ? value.bind(realDb) : value;
+			},
+		};
+		return new Proxy(this.controlPlaneDbInstance, handler);
+	}
 }

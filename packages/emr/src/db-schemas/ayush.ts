@@ -4,18 +4,18 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareAyushCaseSheet: typeof dbSchema.healthcareAyushCaseSheet =
-  dbSchema.healthcareAyushCaseSheet;
+	dbSchema.healthcareAyushCaseSheet;
 export const healthcareRepertorization: typeof dbSchema.healthcareRepertorization =
-  dbSchema.healthcareRepertorization;
+	dbSchema.healthcareRepertorization;
 export const healthcareTherapyPackage: typeof dbSchema.healthcareTherapyPackage =
-  dbSchema.healthcareTherapyPackage;
+	dbSchema.healthcareTherapyPackage;
 export const healthcareTherapySitting: typeof dbSchema.healthcareTherapySitting =
-  dbSchema.healthcareTherapySitting;
+	dbSchema.healthcareTherapySitting;
 export const healthcareDietPlan: typeof dbSchema.healthcareDietPlan = dbSchema.healthcareDietPlan;
 export const healthcareYogaBatch: typeof dbSchema.healthcareYogaBatch =
-  dbSchema.healthcareYogaBatch;
+	dbSchema.healthcareYogaBatch;
 export const healthcareYogaEnrollment: typeof dbSchema.healthcareYogaEnrollment =
-  dbSchema.healthcareYogaEnrollment;
+	dbSchema.healthcareYogaEnrollment;
 export type HealthcareAyushCaseSheet = typeof dbSchema.healthcareAyushCaseSheet.$inferSelect;
 export type NewHealthcareAyushCaseSheet = typeof dbSchema.healthcareAyushCaseSheet.$inferInsert;
 export type HealthcareRepertorization = typeof dbSchema.healthcareRepertorization.$inferSelect;

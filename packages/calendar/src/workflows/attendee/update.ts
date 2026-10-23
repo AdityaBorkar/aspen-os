@@ -1,3 +1,7 @@
+import { Workflow } from "@aspen-os/platform/server";
+import { eq } from "drizzle-orm";
+import { object, parse } from "valibot";
+
 import { calendarAttendee } from "#/db-schemas";
 import { ATTENDEE_EVENTS } from "#/pubsub";
 import { IdSchema, UpdateAttendeeSchema } from "#/types";
@@ -7,57 +11,53 @@ import { assertCanMutateEvent } from "#/workflow-steps/access-service";
 import { fetchAttendeeStep, fetchEventStep } from "#/workflow-steps/fetch";
 import { toAttendeePayload } from "#/workflow-steps/payloads";
 
-import { Workflow } from "@aspen-os/platform/server";
-import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
-
 const UpdateInputSchema = object({ id: IdSchema, input: UpdateAttendeeSchema });
 
 export const updateAttendee = Workflow.name("calendar.attendee.update")
-  .input(UpdateInputSchema)
-  .handler(async ({ id, input }, ctx) => {
-    const parsed = parse(UpdateAttendeeSchema, input);
+	.input(UpdateInputSchema)
+	.handler(async ({ id, input }, ctx) => {
+		const parsed = parse(UpdateAttendeeSchema, input);
 
-    const existing = await ctx.step.run(fetchAttendeeStep, { id });
-    const event = await ctx.step.run(fetchEventStep, { id: existing.event_id });
+		const existing = await ctx.step.run(fetchAttendeeStep, { id });
+		const event = await ctx.step.run(fetchEventStep, { id: existing.event_id });
 
-    await assertCanMutateEvent(event, ctx.actorId, ctx.db);
+		await assertCanMutateEvent(event, ctx.actorId, ctx.db);
 
-    const updates = stripUndefined({
-      attendeeId: parsed.attendeeId,
-      attendeeType: parsed.attendeeType,
-      email: parsed.email,
-      name: parsed.name,
-      optional: parsed.optional,
-      status: parsed.status,
-    });
+		const updates = stripUndefined({
+			attendeeId: parsed.attendeeId,
+			attendeeType: parsed.attendeeType,
+			email: parsed.email,
+			name: parsed.name,
+			optional: parsed.optional,
+			status: parsed.status,
+		});
 
-    const [updated] = await ctx.db
-      .update(calendarAttendee)
-      .set(updates)
-      .where(eq(calendarAttendee.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(calendarAttendee)
+			.set(updates)
+			.where(eq(calendarAttendee.id, id))
+			.returning();
 
-    if (!updated) {
-      throw new Error(`Attendee with id "${id}" not found.`);
-    }
+		if (!updated) {
+			throw new Error(`Attendee with id "${id}" not found.`);
+		}
 
-    await ctx.step.run("audit-and-notify", async () => {
-      await ctx.audit.write({
-        action: AUDIT_ACTION.UPDATED,
-        changes: parsed,
-        crudAction: "update",
-        entityId: updated.id,
-        entityType: AUDIT_ENTITY_TYPE.ATTENDEE,
-        newState: { email: updated.email, status: updated.status },
-        previousState: { email: existing.email, status: existing.status },
-      });
+		await ctx.step.run("audit-and-notify", async () => {
+			await ctx.audit.write({
+				action: AUDIT_ACTION.UPDATED,
+				changes: parsed,
+				crudAction: "update",
+				entityId: updated.id,
+				entityType: AUDIT_ENTITY_TYPE.ATTENDEE,
+				newState: { email: updated.email, status: updated.status },
+				previousState: { email: existing.email, status: existing.status },
+			});
 
-      await ctx.pubsub.publish(ATTENDEE_EVENTS.UPDATED, {
-        attendee: toAttendeePayload(updated),
-        eventId: updated.event_id,
-      });
-    });
+			await ctx.pubsub.publish(ATTENDEE_EVENTS.UPDATED, {
+				attendee: toAttendeePayload(updated),
+				eventId: updated.event_id,
+			});
+		});
 
-    return updated;
-  });
+		return updated;
+	});

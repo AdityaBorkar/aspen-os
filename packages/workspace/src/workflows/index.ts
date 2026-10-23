@@ -53,78 +53,78 @@ import { updateSchedule } from "#/workflows/schedule/update";
 import { quickSearch } from "#/workflows/search/quick";
 
 export const dashboards = {
-  create: createDashboard,
-  delete: deleteDashboard,
-  duplicate: duplicateDashboard,
-  export: exportDashboard,
-  get: getDashboard,
-  import: importDashboard,
-  list: listDashboards,
-  update: updateDashboard,
+	create: createDashboard,
+	delete: deleteDashboard,
+	duplicate: duplicateDashboard,
+	export: exportDashboard,
+	get: getDashboard,
+	import: importDashboard,
+	list: listDashboards,
+	update: updateDashboard,
 } as const;
 
 export const drafts = {
-  addComment: addDraftComment,
-  approve: approveDraft,
-  create: createDraft,
-  delete: deleteDraft,
-  duplicate: duplicateDraft,
-  get: getDraft,
-  list: listDrafts,
-  listComments: listDraftComments,
-  publish: publishDraft,
-  reject: rejectDraft,
-  removeComment: removeDraftComment,
-  reopen: reopenDraft,
-  restore: restoreDraft,
-  submit: submitDraft,
-  trash: trashDraft,
-  update: updateDraft,
+	addComment: addDraftComment,
+	approve: approveDraft,
+	create: createDraft,
+	delete: deleteDraft,
+	duplicate: duplicateDraft,
+	get: getDraft,
+	list: listDrafts,
+	listComments: listDraftComments,
+	publish: publishDraft,
+	reject: rejectDraft,
+	removeComment: removeDraftComment,
+	reopen: reopenDraft,
+	restore: restoreDraft,
+	submit: submitDraft,
+	trash: trashDraft,
+	update: updateDraft,
 } as const;
 
 export const pins = {
-  create: pinItem,
-  delete: unpinItem,
-  list: listPins,
+	create: pinItem,
+	delete: unpinItem,
+	list: listPins,
 } as const;
 
 export const recent = {
-  list: listRecent,
-  touch: touchRecent,
+	list: listRecent,
+	touch: touchRecent,
 } as const;
 
 export const schedules = {
-  create: createSchedule,
-  delete: deleteSchedule,
-  get: getSchedule,
-  list: listSchedules,
-  markRun: markRunSchedule,
-  pause: pauseSchedule,
-  resume: resumeSchedule,
-  update: updateSchedule,
+	create: createSchedule,
+	delete: deleteSchedule,
+	get: getSchedule,
+	list: listSchedules,
+	markRun: markRunSchedule,
+	pause: pauseSchedule,
+	resume: resumeSchedule,
+	update: updateSchedule,
 } as const;
 
 export const filterViews = {
-  create: createFilterView,
-  delete: deleteFilterView,
-  duplicate: duplicateFilterView,
-  get: getFilterView,
-  getDefault: getDefaultFilterView,
-  list: listFilterViews,
-  setDefault: setDefaultFilterView,
-  update: updateFilterView,
+	create: createFilterView,
+	delete: deleteFilterView,
+	duplicate: duplicateFilterView,
+	get: getFilterView,
+	getDefault: getDefaultFilterView,
+	list: listFilterViews,
+	setDefault: setDefaultFilterView,
+	update: updateFilterView,
 } as const;
 
 export const search = {
-  quick: quickSearch,
+	quick: quickSearch,
 } as const;
 
 export const widgets = {
-  add: addWidget,
-  get: getWidget,
-  list: listWidgets,
-  move: moveWidget,
-  refresh: refreshWidget,
-  remove: removeWidget,
-  update: updateWidget,
+	add: addWidget,
+	get: getWidget,
+	list: listWidgets,
+	move: moveWidget,
+	refresh: refreshWidget,
+	remove: removeWidget,
+	update: updateWidget,
 } as const;

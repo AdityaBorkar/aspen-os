@@ -26,16 +26,16 @@ const organization = Organization.create({ country: "INDIA" });
 const compliance = Compliance.create({ country: "INDIA" });
 
 const p = TenantPlatform.create(
-  {
-    auth: authConfig,
-    db: dbConfig,
-    kvStore: kvConfig,
-    logs: logConfig,
-    pubsub: pubsubConfig,
-    rpc: rpcConfig,
-    storage: storageConfig,
-  },
-  [organization, compliance],
+	{
+		auth: authConfig,
+		db: dbConfig,
+		kvStore: kvConfig,
+		logs: logConfig,
+		pubsub: pubsubConfig,
+		rpc: rpcConfig,
+		storage: storageConfig,
+	},
+	[organization, compliance],
 );
 ```
 
@@ -59,9 +59,9 @@ Runs `db.$prepareInfra()` + `auth.$prepareInfra()` first (failures are fatal), t
 import { getContext } from "@aspen-os/platform/server";
 
 await p.run("$global", async () => {
-  const { audit, auth, db, log, pubsub } = getContext();
-  const result = await db.select().from(organizations);
-  await pubsub.publish("organization.created", { organization });
+	const { audit, auth, db, log, pubsub } = getContext();
+	const result = await db.select().from(organizations);
+	await pubsub.publish("organization.created", { organization });
 });
 ```
 
@@ -73,36 +73,36 @@ Call unit APIs inside `run()` or via the proxy `p.*`.
 
 ```ts
 await p.run("$global", async () => {
-  // Auth
-  await p.auth.rest.user.create({ email: "user@example.com", password: "...", name: "John Doe" });
-  await p.auth.rest.session.validate({ token });
-  await p.auth.rest.user.role.assign({ userId, roleName: "admin" });
+	// Auth
+	await p.auth.rest.user.create({ email: "user@example.com", password: "...", name: "John Doe" });
+	await p.auth.rest.session.validate({ token });
+	await p.auth.rest.user.role.assign({ userId, roleName: "admin" });
 
-  // Storage + KV
-  const file = await p.storage.upload({
-    key: "documents/report.pdf",
-    body: buffer,
-    contentType: "application/pdf",
-  });
-  const url = await p.storage.getSignedGetUrl("documents/report.pdf", { expiresIn: 3600 });
-  await p.kvStore.getOrSet("expensive:query", async () => runExpensiveQuery(), 3600);
+	// Storage + KV
+	const file = await p.storage.upload({
+		key: "documents/report.pdf",
+		body: buffer,
+		contentType: "application/pdf",
+	});
+	const url = await p.storage.getSignedGetUrl("documents/report.pdf", { expiresIn: 3600 });
+	await p.kvStore.getOrSet("expensive:query", async () => runExpensiveQuery(), 3600);
 
-  // PubSub (always subscribe before publish)
-  await p.pubsub.subscribe("organization.created", async (message) => console.log(message.data));
-  await p.pubsub.publish("organization.created", { organization });
-  await p.pubsub.schedule({
-    topic: "compliance.weekly-summary",
-    cron: "0 9 * * 1",
-    data: {},
-    options: { tz: "Asia/Kolkata" },
-  });
+	// PubSub (always subscribe before publish)
+	await p.pubsub.subscribe("organization.created", async (message) => console.log(message.data));
+	await p.pubsub.publish("organization.created", { organization });
+	await p.pubsub.schedule({
+		topic: "compliance.weekly-summary",
+		cron: "0 9 * * 1",
+		data: {},
+		options: { tz: "Asia/Kolkata" },
+	});
 });
 ```
 
 <Callout type="info">
-  `publish()` auto-creates the queue on first use and retries, so publishing without a `subscribe()`
-  consumer queues durably instead of throwing. Use `p.pubsub.getUnsubscribedProducedTopics()` to
-  surface topics with no consumer.
+	`publish()` auto-creates the queue on first use and retries, so publishing without a `subscribe()`
+	consumer queues durably instead of throwing. Use `p.pubsub.getUnsubscribedProducedTopics()` to
+	surface topics with no consumer.
 </Callout>
 
 ## Step 5: Check Health & Clean Up
@@ -126,8 +126,8 @@ await p.$cleanup(); // Promise.allSettled → AggregateError if any fail
 const p = TenantPlatform.create(config, [Organization.create({ country: "INDIA" })]);
 await p.$prepareInfra();
 await p.run("$global", async () => {
-  const { db } = getContext();
-  await db.insert(organizations).values({ name: "Acme" });
+	const { db } = getContext();
+	await db.insert(organizations).values({ name: "Acme" });
 });
 await p.$cleanup();
 ```

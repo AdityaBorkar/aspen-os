@@ -4,20 +4,20 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcarePharmacyItem: typeof dbSchema.healthcarePharmacyItem =
-  dbSchema.healthcarePharmacyItem;
+	dbSchema.healthcarePharmacyItem;
 export const healthcarePharmacyBatch: typeof dbSchema.healthcarePharmacyBatch =
-  dbSchema.healthcarePharmacyBatch;
+	dbSchema.healthcarePharmacyBatch;
 export const healthcarePharmacySale: typeof dbSchema.healthcarePharmacySale =
-  dbSchema.healthcarePharmacySale;
+	dbSchema.healthcarePharmacySale;
 export const healthcarePharmacyReturn: typeof dbSchema.healthcarePharmacyReturn =
-  dbSchema.healthcarePharmacyReturn;
+	dbSchema.healthcarePharmacyReturn;
 export const healthcarePurchaseOrder: typeof dbSchema.healthcarePurchaseOrder =
-  dbSchema.healthcarePurchaseOrder;
+	dbSchema.healthcarePurchaseOrder;
 export const healthcareGrn: typeof dbSchema.healthcareGrn = dbSchema.healthcareGrn;
 export const healthcarePurchaseInvoice: typeof dbSchema.healthcarePurchaseInvoice =
-  dbSchema.healthcarePurchaseInvoice;
+	dbSchema.healthcarePurchaseInvoice;
 export const healthcareStockTransfer: typeof dbSchema.healthcareStockTransfer =
-  dbSchema.healthcareStockTransfer;
+	dbSchema.healthcareStockTransfer;
 export type HealthcarePharmacyItem = typeof dbSchema.healthcarePharmacyItem.$inferSelect;
 export type NewHealthcarePharmacyItem = typeof dbSchema.healthcarePharmacyItem.$inferInsert;
 export type HealthcarePharmacyBatch = typeof dbSchema.healthcarePharmacyBatch.$inferSelect;

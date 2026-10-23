@@ -1,16 +1,16 @@
 export type {
-  HrPermission,
-  HrRole,
-  HrRolePermission,
-  HrUser,
-  HrUserBranchAccess,
-  HrUserRole,
-  NewHrPermission,
-  NewHrRole,
-  NewHrRolePermission,
-  NewHrUser,
-  NewHrUserBranchAccess,
-  NewHrUserRole,
+	HrPermission,
+	HrRole,
+	HrRolePermission,
+	HrUser,
+	HrUserBranchAccess,
+	HrUserRole,
+	NewHrPermission,
+	NewHrRole,
+	NewHrRolePermission,
+	NewHrUser,
+	NewHrUserBranchAccess,
+	NewHrUserRole,
 } from "#/db-schemas";
 export { dbSchema as db_schema, dbSchema } from "#/db-schemas";
 export { HrCore, type HrCoreModuleConfig } from "#/module";

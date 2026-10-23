@@ -17,8 +17,8 @@ Lifecycle, SP assignment, reads and profile updates.
 ```ts
 // Provision
 await p.management.tenants.onboard({
-  tenant: { name: "Acme", slug: "acme", plan: "pro", serviceProviderId: "sp-1" },
-  userId: "user-1",
+	tenant: { name: "Acme", slug: "acme", plan: "pro", serviceProviderId: "sp-1" },
+	userId: "user-1",
 });
 
 // Lifecycle
@@ -34,7 +34,7 @@ await p.management.tenants.unassignServiceProvider({ tenantId });
 // Reads & updates
 const tenant = await p.management.tenants.get({ id: tenantId });
 const tenants = await p.management.tenants.list({
-  filters: { status: "active", plan, serviceProviderId, search, limit: 50, offset: 0 },
+	filters: { status: "active", plan, serviceProviderId, search, limit: 50, offset: 0 },
 });
 await p.management.tenants.update({ id: tenantId, profile: { name, slug }, companion: { plan } });
 
@@ -51,29 +51,29 @@ Logo bytes always go through the Storage unit (`logos/<owner>/<id>/<file>`, imag
 ```ts
 // Server-side upload (bytes in workflow, Storage upload + DB reference in one call)
 await p.management.tenants.uploadLogo({
-  id: tenantId,
-  fileName: "logo.png",
-  contentType: "image/png",
-  body: buffer,
+	id: tenantId,
+	fileName: "logo.png",
+	contentType: "image/png",
+	body: buffer,
 });
 await p.management.organizations.uploadLogo({
-  id: orgId,
-  fileName: "logo.png",
-  contentType: "image/png",
-  body: buffer,
+	id: orgId,
+	fileName: "logo.png",
+	contentType: "image/png",
+	body: buffer,
 });
 await p.management.serviceProviders.uploadLogo({
-  id: spId,
-  fileName: "logo.png",
-  contentType: "image/png",
-  body: buffer,
+	id: spId,
+	fileName: "logo.png",
+	contentType: "image/png",
+	body: buffer,
 });
 
 // Direct-to-Storage upload (client PUTs bytes, then attaches the key)
 const { key, uploadUrl } = await p.management.tenants.issueLogoUploadUrl({
-  id: tenantId,
-  fileName: "logo.png",
-  contentType: "image/png",
+	id: tenantId,
+	fileName: "logo.png",
+	contentType: "image/png",
 });
 await fetch(uploadUrl, { method: "PUT", body: buffer, headers: { "Content-Type": "image/png" } });
 await p.management.tenants.attachLogo({ id: tenantId, storageKey: key });
@@ -84,8 +84,8 @@ await p.management.tenants.removeLogo({ id: tenantId });
 ```
 
 <Callout type="warn">
-  Status changes only via lifecycle transitions; `update` cannot change `status`. Tenant transitions
-  throw on wrong source status; SP transitions are idempotent.
+	Status changes only via lifecycle transitions; `update` cannot change `status`. Tenant transitions
+	throw on wrong source status; SP transitions are idempotent.
 </Callout>
 
 ### Service Providers
@@ -94,21 +94,21 @@ Create, read, update, lifecycle, and assigned-entity listings.
 
 ```ts
 const sp = await p.management.serviceProviders.create({
-  name: "Acme Integrators",
-  slug: "acme-integrators",
-  email: "ops@acme.com",
+	name: "Acme Integrators",
+	slug: "acme-integrators",
+	email: "ops@acme.com",
 });
 const sps = await p.management.serviceProviders.list({
-  filters: { status: "active", search, limit: 50, offset: 0 },
+	filters: { status: "active", search, limit: 50, offset: 0 },
 });
 const one = await p.management.serviceProviders.get({ id: spId });
 await p.management.serviceProviders.update({ id: spId, patch: { phone: "+91-9999999999" } });
 await p.management.serviceProviders.deactivate({ id: spId });
 await p.management.serviceProviders.activate({ id: spId });
 const tenants = await p.management.serviceProviders.listAssignedTenants({
-  spId,
-  limit: 50,
-  offset: 0,
+	spId,
+	limit: 50,
+	offset: 0,
 });
 const users = await p.management.serviceProviders.listUsers({ spId, limit: 50, offset: 0 });
 ```
@@ -129,20 +129,20 @@ Create, read, update, delete, and role/SP assignment.
 
 ```ts
 await p.management.users.create({
-  email: "admin@aspen-os.com",
-  name: "Admin",
-  password: "secret",
-  role: "platform_admin",
+	email: "admin@aspen-os.com",
+	name: "Admin",
+	password: "secret",
+	role: "platform_admin",
 });
 await p.management.users.create({
-  email: "field@acme.com",
-  name: "Field",
-  password: "secret",
-  role: "sp_user",
-  spId: "sp-1",
+	email: "field@acme.com",
+	name: "Field",
+	password: "secret",
+	role: "sp_user",
+	spId: "sp-1",
 });
 const users = await p.management.users.list({
-  filters: { role: "sp_user", spId: "sp-1", search, limit: 50, offset: 0 },
+	filters: { role: "sp_user", spId: "sp-1", search, limit: 50, offset: 0 },
 });
 const user = await p.management.users.get({ id: userId });
 await p.management.users.update({ id: userId, patch: { name, role, spId } });
@@ -152,8 +152,8 @@ await p.management.users.assignToServiceProvider({ id: userId, spId: "sp-2" });
 ```
 
 <Callout type="warn">
-  `spId` required when the resulting role is `sp_user` and must be absent otherwise; both verify the
-  SP exists.
+	`spId` required when the resulting role is `sp_user` and must be absent otherwise; both verify the
+	SP exists.
 </Callout>
 
 Links: [Events](/docs/management/events) · [DB Schemas](/docs/management/db-schemas)

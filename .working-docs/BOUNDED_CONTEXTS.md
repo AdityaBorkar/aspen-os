@@ -162,8 +162,8 @@ All units created + wired inside `Platform.create()`:
 import { TenantPlatform } from "@aspen-os/platform/server";
 
 const p = TenantPlatform.create(
-  { auth, db, kvStore, logs, pubsub, rpc, storage }, // TenantConfig
-  [organization, tasks], // modules array
+	{ auth, db, kvStore, logs, pubsub, rpc, storage }, // TenantConfig
+	[organization, tasks], // modules array
 );
 ```
 
@@ -181,7 +181,7 @@ This:
 
 ```typescript
 await p.run(tenantId, async () => {
-  const { audit, auth, db, pubsub, tenantId } = getContext();
+	const { audit, auth, db, pubsub, tenantId } = getContext();
 });
 ```
 

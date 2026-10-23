@@ -10,39 +10,39 @@ import { inventoryWarehouseType } from "#/db-schemas/warehouse-type";
 import { makeFetchStep } from "#/workflow-steps/fetch-entity";
 
 export const fetchWarehouseStep = makeFetchStep(
-  "inventory-fetch-warehouse",
-  inventoryWarehouse,
-  "Warehouse",
+	"inventory-fetch-warehouse",
+	inventoryWarehouse,
+	"Warehouse",
 );
 export const fetchWarehouseTypeStep = makeFetchStep(
-  "inventory-fetch-warehouse-type",
-  inventoryWarehouseType,
-  "Warehouse type",
+	"inventory-fetch-warehouse-type",
+	inventoryWarehouseType,
+	"Warehouse type",
 );
 export const fetchStockEntryStep = makeFetchStep(
-  "inventory-fetch-stock-entry",
-  inventoryStockEntry,
-  "Stock entry",
+	"inventory-fetch-stock-entry",
+	inventoryStockEntry,
+	"Stock entry",
 );
 export const fetchReconciliationStep = makeFetchStep(
-  "inventory-fetch-reconciliation",
-  inventoryReconciliation,
-  "Reconciliation",
+	"inventory-fetch-reconciliation",
+	inventoryReconciliation,
+	"Reconciliation",
 );
 export const fetchReservationStep = makeFetchStep(
-  "inventory-fetch-reservation",
-  inventoryReservationEntry,
-  "Reservation",
+	"inventory-fetch-reservation",
+	inventoryReservationEntry,
+	"Reservation",
 );
 export const fetchPickListStep = makeFetchStep(
-  "inventory-fetch-pick-list",
-  inventoryPickList,
-  "Pick list",
+	"inventory-fetch-pick-list",
+	inventoryPickList,
+	"Pick list",
 );
 export const fetchPutawayRuleStep = makeFetchStep(
-  "inventory-fetch-putaway-rule",
-  inventoryPutawayRule,
-  "Putaway rule",
+	"inventory-fetch-putaway-rule",
+	inventoryPutawayRule,
+	"Putaway rule",
 );
 export const fetchSerialStep = makeFetchStep("inventory-fetch-serial", inventorySerial, "Serial");
 export const fetchBatchStep = makeFetchStep("inventory-fetch-batch", inventoryBatch, "Batch");

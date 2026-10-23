@@ -10,9 +10,9 @@ The Healthcare module is the OPD clinic backend: registration, masters, appointm
 
 ```ts title="src/module.ts"
 export class Healthcare implements Module {
-  static create(config?: HealthcareConfig): Healthcare;
-  readonly $name = "healthcare"; // proxy key: p.healthcare
-  readonly $dependencies: readonly string[] = ["masters"];
+	static create(config?: HealthcareConfig): Healthcare;
+	readonly $name = "healthcare"; // proxy key: p.healthcare
+	readonly $dependencies: readonly string[] = ["masters"];
 }
 ```
 
@@ -22,7 +22,7 @@ export class Healthcare implements Module {
 
 ```ts title="src/types.ts"
 type HealthcareConfig = {
-  tenantCodePrefix?: string; // "HC"
+	tenantCodePrefix?: string; // "HC"
 };
 ```
 

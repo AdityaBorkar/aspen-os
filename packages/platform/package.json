@@ -1,113 +1,113 @@
 {
-  "name": "@aspen-os/platform",
-  "version": "0.1.0",
-  "bin": {
-    "aspen": "./.output/cli/index.js"
-  },
-  "files": [
-    "./docs",
-    "package.json",
-    "README.md",
-    "./.output"
-  ],
-  "type": "module",
-  "imports": {
-    "#/*": "./src/*"
-  },
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    },
-    "./server/db-schemas": {
-      "default": "./.output/server/db/schema/index.js",
-      "types": "./.output/server/db/schema/index.d.ts"
-    }
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "scripts": {
-    "build": "bun run ../../scripts/build.ts",
-    "check:lint": "oxlint --fix . ; oxfmt .",
-    "check:types": "tsc -b",
-    "gen:auth-schema": "bunx auth generate --config ./src/server/auth/~config.ts --output ./src/server/db/schema/auth.gen.ts",
-    "publish": "bun run build && bun publish"
-  },
-  "dependencies": {
-    "@aws-sdk/client-rds-data": "^3.1146.0",
-    "@aws-sdk/client-s3": "^3.1146.0",
-    "@aws-sdk/s3-request-presigner": "^3.1146.0",
-    "@better-auth/api-key": "^1.7.7",
-    "@better-auth/core": "^1.7.7",
-    "@better-auth/drizzle-adapter": "^1.7.7",
-    "@better-auth/passkey": "^1.7.7",
-    "@duckdb/node-api": "^1.5.6-r.1",
-    "@duckdb/node-bindings-darwin-arm64": "^1.5.6-r.1",
-    "@duckdb/node-bindings-darwin-x64": "^1.5.6-r.1",
-    "@duckdb/node-bindings-linux-arm64": "^1.5.6-r.1",
-    "@duckdb/node-bindings-linux-arm64-musl": "^1.5.6-r.1",
-    "@duckdb/node-bindings-win32-arm64": "^1.5.6-r.1",
-    "@duckdb/node-bindings-win32-x64": "^1.5.6-r.1",
-    "@electric-sql/pglite": "^0.5.8",
-    "@libsql/client": "^0.17.4",
-    "@neondatabase/serverless": "^1.2.0",
-    "@opentelemetry/api": "^1.9.1",
-    "@orpc/server": "^1.15.4",
-    "@planetscale/database": "^1.20.2",
-    "@sqlitecloud/drivers": "^1.0.982",
-    "@standard-schema/spec": "^1.1.0",
-    "@standard-schema/utils": "^0.3.0",
-    "@tursodatabase/database": "^0.8.1",
-    "@tursodatabase/serverless": "^1.4.0",
-    "@vercel/postgres": "^0.10.0",
-    "better-auth": "^1.7.7",
-    "better-sqlite3": "^13.0.3",
-    "bun": "catalog:",
-    "commander": "^15.0.0",
-    "drizzle-kit": "catalog:",
-    "drizzle-orm": "catalog:",
-    "mssql": "^12.7.4",
-    "mysql2": "^3.24.5",
-    "pg-boss": "^12.36.0",
-    "pino": "^10.4.0",
-    "pino-pretty": "^13.2.0",
-    "postgres": "^3.4.9",
-    "valibot": "catalog:",
-    "ws": "^8.22.0",
-    "zod": "^4.6.5"
-  },
-  "devDependencies": {
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
-  },
-  "build": {
-    "bin": {
-      "aspen": "./src/cli/index.ts"
-    },
-    "exports": {
-      "./client": {
-        "path": "./src/client/index.ts",
-        "target": "browser"
-      },
-      "./server": {
-        "path": "./src/server/index.ts",
-        "target": "node"
-      },
-      "./server/db-schemas": {
-        "path": "./src/server/db/schema/index.ts",
-        "target": "node"
-      }
-    },
-    "files": [
-      "./docs",
-      "package.json",
-      "README.md"
-    ]
-  }
+	"name": "@aspen-os/platform",
+	"version": "0.1.0",
+	"bin": {
+		"aspen": "./.output/cli/index.js"
+	},
+	"files": [
+		"./docs",
+		"package.json",
+		"README.md",
+		"./.output"
+	],
+	"type": "module",
+	"imports": {
+		"#/*": "./src/*"
+	},
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		},
+		"./server/db-schemas": {
+			"default": "./.output/server/db/schema/index.js",
+			"types": "./.output/server/db/schema/index.d.ts"
+		}
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"scripts": {
+		"build": "bun run ../../scripts/build.ts",
+		"check:lint": "oxlint --fix . ; oxfmt .",
+		"check:types": "tsc -b",
+		"gen:auth-schema": "bunx auth generate --config ./src/server/auth/~config.ts --output ./src/server/db/schema/auth.gen.ts",
+		"publish": "bun run build && bun publish"
+	},
+	"dependencies": {
+		"@aws-sdk/client-rds-data": "^3.1156.0",
+		"@aws-sdk/client-s3": "^3.1156.0",
+		"@aws-sdk/s3-request-presigner": "^3.1156.0",
+		"@better-auth/api-key": "^1.7.12",
+		"@better-auth/core": "^1.7.12",
+		"@better-auth/drizzle-adapter": "^1.7.12",
+		"@better-auth/passkey": "^1.7.12",
+		"@duckdb/node-api": "^1.5.6-r.2",
+		"@duckdb/node-bindings-darwin-arm64": "^1.5.6-r.2",
+		"@duckdb/node-bindings-darwin-x64": "^1.5.6-r.2",
+		"@duckdb/node-bindings-linux-arm64": "^1.5.6-r.2",
+		"@duckdb/node-bindings-linux-arm64-musl": "^1.5.6-r.2",
+		"@duckdb/node-bindings-win32-arm64": "^1.5.6-r.2",
+		"@duckdb/node-bindings-win32-x64": "^1.5.6-r.2",
+		"@electric-sql/pglite": "^0.5.11",
+		"@libsql/client": "^0.17.4",
+		"@neondatabase/serverless": "^1.2.0",
+		"@opentelemetry/api": "^1.10.0",
+		"@orpc/server": "^1.16.1",
+		"@planetscale/database": "^1.20.2",
+		"@sqlitecloud/drivers": "^1.0.982",
+		"@standard-schema/spec": "^1.1.0",
+		"@standard-schema/utils": "^0.3.0",
+		"@tursodatabase/database": "^0.8.3",
+		"@tursodatabase/serverless": "^1.4.1",
+		"@vercel/postgres": "^0.10.0",
+		"better-auth": "^1.7.12",
+		"better-sqlite3": "^13.0.3",
+		"bun": "catalog:",
+		"commander": "^15.0.0",
+		"drizzle-kit": "catalog:",
+		"drizzle-orm": "catalog:",
+		"mssql": "^12.7.11",
+		"mysql2": "^3.24.6",
+		"pg-boss": "^12.38.0",
+		"pino": "^10.4.0",
+		"pino-pretty": "^13.2.0",
+		"postgres": "^3.4.9",
+		"valibot": "catalog:",
+		"ws": "^8.22.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	},
+	"build": {
+		"bin": {
+			"aspen": "./src/cli/index.ts"
+		},
+		"exports": {
+			"./client": {
+				"path": "./src/client/index.ts",
+				"target": "browser"
+			},
+			"./server": {
+				"path": "./src/server/index.ts",
+				"target": "node"
+			},
+			"./server/db-schemas": {
+				"path": "./src/server/db/schema/index.ts",
+				"target": "node"
+			}
+		},
+		"files": [
+			"./docs",
+			"package.json",
+			"README.md"
+		]
+	}
 }

@@ -1,9 +1,9 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
 import type { LogUnit } from "#/server/log";
 import type { PubSubUnit } from "#/server/pubsub";
-import { AsyncLocalStorage } from "node:async_hooks";
-
 import type { DrizzleDB } from "./db";
 
 /**
@@ -14,15 +14,15 @@ import type { DrizzleDB } from "./db";
  * be absent (background jobs, system-initiated work, etc.).
  */
 export interface Context {
-  db: DrizzleDB;
-  audit: AuditUnit;
-  auth: AuthUnit;
-  pubsub: PubSubUnit;
-  log: LogUnit;
-  actorId?: string;
-  tenantId?: string;
-  requestId?: string;
-  traceId?: string;
+	db: DrizzleDB;
+	audit: AuditUnit;
+	auth: AuthUnit;
+	pubsub: PubSubUnit;
+	log: LogUnit;
+	actorId?: string;
+	tenantId?: string;
+	requestId?: string;
+	traceId?: string;
 }
 
 export const context = new AsyncLocalStorage<Context>();
@@ -34,15 +34,15 @@ export const context = new AsyncLocalStorage<Context>();
  * ambient scope (e.g. calling a workflow outside `Platform.run()`).
  */
 export interface ContextOverrides {
-  actorId?: string;
-  audit?: AuditUnit;
-  auth?: AuthUnit;
-  db?: DrizzleDB;
-  log?: LogUnit;
-  pubsub?: PubSubUnit;
-  requestId?: string;
-  tenantId?: string;
-  traceId?: string;
+	actorId?: string;
+	audit?: AuditUnit;
+	auth?: AuthUnit;
+	db?: DrizzleDB;
+	log?: LogUnit;
+	pubsub?: PubSubUnit;
+	requestId?: string;
+	tenantId?: string;
+	traceId?: string;
 }
 
 /**
@@ -54,42 +54,42 @@ export interface ContextOverrides {
  * overrides.
  */
 export function getContext(overrides?: ContextOverrides): Context {
-  const ctx = context.getStore();
-  if (!overrides) {
-    if (!ctx) {
-      const caller =
-        new Error("capture context caller").stack?.split("\n")[1]?.trim() ?? "unknown caller";
-      throw new Error(
-        `Context was not initialized; ${caller} ran outside an execution scope. ` +
-          `Ensure the call happens inside Platform.run().`,
-      );
-    }
-    return ctx;
-  }
-  const audit = overrides.audit ?? ctx?.audit;
-  const auth = overrides.auth ?? ctx?.auth;
-  // SAFETY: overrides.db and Context.db share the same postgres-js drizzle instance type.
-  const db = overrides.db ?? ctx?.db;
-  const log = overrides.log ?? ctx?.log;
-  const pubsub = overrides.pubsub ?? ctx?.pubsub;
-  if (!audit || !auth || !db || !log || !pubsub) {
-    throw new Error(
-      "Incomplete execution context; provide audit, auth, db, log, and pubsub in overrides or call inside Platform.run().",
-    );
-  }
-  return {
-    actorId: overrides.actorId ?? ctx?.actorId,
-    audit,
-    auth,
-    db,
-    log,
-    pubsub,
-    requestId: overrides.requestId ?? ctx?.requestId,
-    tenantId: overrides.tenantId ?? ctx?.tenantId,
-    traceId: overrides.traceId ?? ctx?.traceId,
-  };
+	const ctx = context.getStore();
+	if (!overrides) {
+		if (!ctx) {
+			const caller =
+				new Error("capture context caller").stack?.split("\n")[1]?.trim() ?? "unknown caller";
+			throw new Error(
+				`Context was not initialized; ${caller} ran outside an execution scope. ` +
+					`Ensure the call happens inside Platform.run().`,
+			);
+		}
+		return ctx;
+	}
+	const audit = overrides.audit ?? ctx?.audit;
+	const auth = overrides.auth ?? ctx?.auth;
+	// SAFETY: overrides.db and Context.db share the same postgres-js drizzle instance type.
+	const db = overrides.db ?? ctx?.db;
+	const log = overrides.log ?? ctx?.log;
+	const pubsub = overrides.pubsub ?? ctx?.pubsub;
+	if (!audit || !auth || !db || !log || !pubsub) {
+		throw new Error(
+			"Incomplete execution context; provide audit, auth, db, log, and pubsub in overrides or call inside Platform.run().",
+		);
+	}
+	return {
+		actorId: overrides.actorId ?? ctx?.actorId,
+		audit,
+		auth,
+		db,
+		log,
+		pubsub,
+		requestId: overrides.requestId ?? ctx?.requestId,
+		tenantId: overrides.tenantId ?? ctx?.tenantId,
+		traceId: overrides.traceId ?? ctx?.traceId,
+	};
 }
 
 export function isGlobalTenantId(tenantId: string | undefined) {
-  return tenantId === "$global";
+	return tenantId === "$global";
 }

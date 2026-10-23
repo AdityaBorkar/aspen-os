@@ -1,7 +1,7 @@
 {
-  "icon": "IconLayoutDashboard",
-  "pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Workspace"
+	"icon": "IconLayoutDashboard",
+	"pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Workspace"
 }

@@ -1,33 +1,33 @@
-import type { AuditAction, AuditEntityType } from "#/utils/constants";
-
 import type { JsonValue, WorkflowContext } from "@aspen-os/platform/server";
+
+import type { AuditAction, AuditEntityType } from "#/utils/constants";
 
 export type AuditCrudAction = "create" | "update" | "delete";
 
 export interface AuditEvent {
-  payload: Record<string, JsonValue>;
-  topic: string;
+	payload: Record<string, JsonValue>;
+	topic: string;
 }
 
 export interface AuditAndPublishInput {
-  action: AuditAction;
-  changes?: Record<string, JsonValue>;
-  crudAction?: AuditCrudAction;
-  entityId: string;
-  entityType: AuditEntityType;
-  event?: AuditEvent | null;
-  metadata?: Record<string, JsonValue>;
-  newState?: Record<string, JsonValue>;
+	action: AuditAction;
+	changes?: Record<string, JsonValue>;
+	crudAction?: AuditCrudAction;
+	entityId: string;
+	entityType: AuditEntityType;
+	event?: AuditEvent | null;
+	metadata?: Record<string, JsonValue>;
+	newState?: Record<string, JsonValue>;
 }
 
 interface AuditWriteEntry {
-  action: string;
-  changes?: Record<string, JsonValue>;
-  crudAction?: AuditCrudAction;
-  entityId: string;
-  entityType: string;
-  metadata?: Record<string, JsonValue>;
-  newState?: Record<string, JsonValue>;
+	action: string;
+	changes?: Record<string, JsonValue>;
+	crudAction?: AuditCrudAction;
+	entityId: string;
+	entityType: string;
+	metadata?: Record<string, JsonValue>;
+	newState?: Record<string, JsonValue>;
 }
 
 /**
@@ -36,30 +36,30 @@ interface AuditWriteEntry {
  * the few audit-only call sites become explicit instead of silent drift.
  */
 export async function auditAndPublish(
-  ctx: WorkflowContext,
-  input: AuditAndPublishInput,
+	ctx: WorkflowContext,
+	input: AuditAndPublishInput,
 ): Promise<void> {
-  await ctx.step.run("audit-and-notify", async () => {
-    const entry: AuditWriteEntry = {
-      action: input.action,
-      entityId: input.entityId,
-      entityType: input.entityType,
-    };
-    if (input.changes !== undefined) {
-      entry.changes = input.changes;
-    }
-    if (input.crudAction !== undefined) {
-      entry.crudAction = input.crudAction;
-    }
-    if (input.metadata !== undefined) {
-      entry.metadata = input.metadata;
-    }
-    if (input.newState !== undefined) {
-      entry.newState = input.newState;
-    }
-    await ctx.audit.write(entry);
-    if (input.event) {
-      await ctx.pubsub.publish(input.event.topic, input.event.payload);
-    }
-  });
+	await ctx.step.run("audit-and-notify", async () => {
+		const entry: AuditWriteEntry = {
+			action: input.action,
+			entityId: input.entityId,
+			entityType: input.entityType,
+		};
+		if (input.changes !== undefined) {
+			entry.changes = input.changes;
+		}
+		if (input.crudAction !== undefined) {
+			entry.crudAction = input.crudAction;
+		}
+		if (input.metadata !== undefined) {
+			entry.metadata = input.metadata;
+		}
+		if (input.newState !== undefined) {
+			entry.newState = input.newState;
+		}
+		await ctx.audit.write(entry);
+		if (input.event) {
+			await ctx.pubsub.publish(input.event.topic, input.event.payload);
+		}
+	});
 }

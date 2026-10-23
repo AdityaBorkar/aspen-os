@@ -16,7 +16,7 @@ Lifecycle with approval, trash, and threaded comments.
 
 ```ts
 await p.workspace.drafts.create({
-  input: { title: "Q3 offer", body: "...", targetDomain: "dms:file" },
+	input: { title: "Q3 offer", body: "...", targetDomain: "dms:file" },
 });
 await p.workspace.drafts.update({ id, patch: { title: "Q3 offer v2" } });
 await p.workspace.drafts.submit({ id });
@@ -41,7 +41,7 @@ Named collections of widgets over a grid layout.
 
 ```ts
 const dash = await p.workspace.dashboards.create({
-  input: { name: "Pipeline", layout: [{ widgetId, x: 0, y: 0, w: 6, h: 2 }] },
+	input: { name: "Pipeline", layout: [{ widgetId, x: 0, y: 0, w: 6, h: 2 }] },
 });
 await p.workspace.dashboards.update({ id: dash.id, patch: { name: "Pipeline v2" } });
 await p.workspace.dashboards.get({ id: dash.id });
@@ -58,14 +58,14 @@ Declarative widgets on a dashboard; inherit dashboard access.
 
 ```ts
 await p.workspace.widgets.add({
-  input: {
-    dashboardId,
-    title: "Revenue",
-    type: "metric",
-    domain: "dms:file",
-    config: { aggregation: "count" },
-    filter: [],
-  },
+	input: {
+		dashboardId,
+		title: "Revenue",
+		type: "metric",
+		domain: "dms:file",
+		config: { aggregation: "count" },
+		filter: [],
+	},
 });
 await p.workspace.widgets.update({ id: widgetId, patch: { title: "Revenue v2" } });
 await p.workspace.widgets.move({ id: widgetId, input: { layout: { x: 1, y: 0 } } });
@@ -81,7 +81,7 @@ Per-dashboard cron delivery.
 
 ```ts
 const sched = await p.workspace.schedules.create({
-  input: { dashboardId, cron: "0 8 * * *", config: { recipients: ["a@b.com"], format: "pdf" } },
+	input: { dashboardId, cron: "0 8 * * *", config: { recipients: ["a@b.com"], format: "pdf" } },
 });
 await p.workspace.schedules.update({ id: sched.id, patch: { cron: "0 9 * * *" } });
 await p.workspace.schedules.pause({ id: sched.id });
@@ -100,7 +100,7 @@ Saved filter/sort/group configurations.
 
 ```ts
 const view = await p.workspace.filterViews.create({
-  input: { name: "My invoices", domain: "dms:file", conditions: [], sort: [] },
+	input: { name: "My invoices", domain: "dms:file", conditions: [], sort: [] },
 });
 await p.workspace.filterViews.update({ id: view.id, patch: { name: "My invoices v2" } });
 await p.workspace.filterViews.get({ id: view.id });

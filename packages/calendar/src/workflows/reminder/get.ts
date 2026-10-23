@@ -1,15 +1,15 @@
+import { Workflow } from "@aspen-os/platform/server";
+
 import { WithIdSchema } from "#/types";
 import { assertCanAccessReminder } from "#/workflow-steps/access-service";
 import { fetchReminderStep } from "#/workflow-steps/fetch";
 
-import { Workflow } from "@aspen-os/platform/server";
-
 export const getReminder = Workflow.name("calendar.reminder.get")
-  .input(WithIdSchema)
-  .handler(async ({ id }, ctx) => {
-    const found = await ctx.step.run(fetchReminderStep, { id });
+	.input(WithIdSchema)
+	.handler(async ({ id }, ctx) => {
+		const found = await ctx.step.run(fetchReminderStep, { id });
 
-    await assertCanAccessReminder(found, ctx.actorId, ctx.db);
+		await assertCanAccessReminder(found, ctx.actorId, ctx.db);
 
-    return found;
-  });
+		return found;
+	});

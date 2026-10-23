@@ -1,6 +1,6 @@
-import { toCamelKeys } from "#/utils/case";
-
 import type { AuditUnit, JsonValue, WorkflowContext } from "@aspen-os/platform/server";
+
+import { toCamelKeys } from "#/utils/case";
 
 type AuditEntry = Parameters<AuditUnit["write"]>[0];
 
@@ -10,9 +10,9 @@ type AuditEntry = Parameters<AuditUnit["write"]>[0];
  * for hard deletes, which have no follow-up subscribers by design.
  */
 export async function runAuditStep(ctx: WorkflowContext, entry: AuditEntry): Promise<void> {
-  await ctx.step.run("audit", async () => {
-    await ctx.audit.write(entry);
-  });
+	await ctx.step.run("audit", async () => {
+		await ctx.audit.write(entry);
+	});
 }
 
 /**
@@ -22,15 +22,15 @@ export async function runAuditStep(ctx: WorkflowContext, entry: AuditEntry): Pro
  */
 // oxlint-disable eslint/max-params
 export async function runAuditNotifyStep(
-  ctx: WorkflowContext,
-  entry: AuditEntry,
-  topic: string,
-  payload: Record<string, JsonValue>,
+	ctx: WorkflowContext,
+	entry: AuditEntry,
+	topic: string,
+	payload: Record<string, JsonValue>,
 ): Promise<void> {
-  await ctx.step.run("audit-and-notify", async () => {
-    await ctx.audit.write(entry);
-    await ctx.pubsub.publish(topic, payload);
-  });
+	await ctx.step.run("audit-and-notify", async () => {
+		await ctx.audit.write(entry);
+		await ctx.pubsub.publish(topic, payload);
+	});
 }
 // oxlint-enable eslint/max-params
 
@@ -39,5 +39,5 @@ export async function runAuditNotifyStep(
  * publish boundary. Audit keeps the DB-shaped keys; events speak camelCase.
  */
 export function eventChanges(updates: Record<string, JsonValue>): Record<string, JsonValue> {
-  return toCamelKeys(updates);
+	return toCamelKeys(updates);
 }

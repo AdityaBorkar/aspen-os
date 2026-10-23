@@ -24,9 +24,9 @@ A **Unit** is an infrastructure service. There are exactly 8 on the server, all 
 
 ```ts title="src/server/index.ts"
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepareInfra?(...args: unknown[]): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepareInfra?(...args: unknown[]): Promise<void>;
 }
 ```
 
@@ -46,14 +46,14 @@ A **Module** is a package of domain logic. Modules are optional, pluggable, and 
 
 ```ts title="src/server/index.ts"
 interface Module<N extends string = string> {
-  readonly $name: N;
-  readonly $dependencies: readonly string[];
-  readonly $consumes?: readonly string[];
-  $initialize(units: Record<string, Unit>): void;
-  $prepareInfra(): ModuleInfra;
-  $prepareRuntime(): void | Promise<void>;
-  $prepareTenant?(tenantId: string): Promise<void>;
-  $cleanup(): void | Promise<void>;
+	readonly $name: N;
+	readonly $dependencies: readonly string[];
+	readonly $consumes?: readonly string[];
+	$initialize(units: Record<string, Unit>): void;
+	$prepareInfra(): ModuleInfra;
+	$prepareRuntime(): void | Promise<void>;
+	$prepareTenant?(tenantId: string): Promise<void>;
+	$cleanup(): void | Promise<void>;
 }
 ```
 
@@ -72,11 +72,11 @@ interface Module<N extends string = string> {
 ```ts
 // Created by createCore() — you provide config, not an instance
 const p = TenantPlatform.create(
-  {
-    db: { host: "localhost", port: 5432, user: "app", password: "secret", database: "app" },
-    // ... other 6 configs + audit (no config)
-  },
-  [orgModule],
+	{
+		db: { host: "localhost", port: 5432, user: "app", password: "secret", database: "app" },
+		// ... other 6 configs + audit (no config)
+	},
+	[orgModule],
 );
 
 // Access via proxy

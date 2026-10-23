@@ -1,14 +1,14 @@
 import { commsChannel } from "#/db-schemas/channel";
 import {
-  commsChannelSourceEnum,
-  commsChannelStatusEnum,
-  commsChannelTypeEnum,
-  commsMessageStatusEnum,
-  commsNotificationSeverityEnum,
-  commsNotificationStatusEnum,
-  commsPreferenceChannelTypeEnum,
-  commsProviderKindEnum,
-  commsRecipientTypeEnum,
+	commsChannelSourceEnum,
+	commsChannelStatusEnum,
+	commsChannelTypeEnum,
+	commsMessageStatusEnum,
+	commsNotificationSeverityEnum,
+	commsNotificationStatusEnum,
+	commsPreferenceChannelTypeEnum,
+	commsProviderKindEnum,
+	commsRecipientTypeEnum,
 } from "#/db-schemas/enums";
 import { commsMessage } from "#/db-schemas/message";
 import { commsNotification } from "#/db-schemas/notification";
@@ -20,15 +20,15 @@ import { commsTemplate } from "#/db-schemas/template";
 
 export { commsChannel } from "#/db-schemas/channel";
 export {
-  commsChannelSourceEnum,
-  commsChannelStatusEnum,
-  commsChannelTypeEnum,
-  commsMessageStatusEnum,
-  commsNotificationSeverityEnum,
-  commsNotificationStatusEnum,
-  commsPreferenceChannelTypeEnum,
-  commsProviderKindEnum,
-  commsRecipientTypeEnum,
+	commsChannelSourceEnum,
+	commsChannelStatusEnum,
+	commsChannelTypeEnum,
+	commsMessageStatusEnum,
+	commsNotificationSeverityEnum,
+	commsNotificationStatusEnum,
+	commsPreferenceChannelTypeEnum,
+	commsProviderKindEnum,
+	commsRecipientTypeEnum,
 } from "#/db-schemas/enums";
 export { commsMessage } from "#/db-schemas/message";
 export { commsNotification } from "#/db-schemas/notification";
@@ -39,12 +39,12 @@ export { commsSetting } from "#/db-schemas/setting";
 export { commsTemplate } from "#/db-schemas/template";
 
 export const commsTables = {
-  commsChannel,
-  commsMessage,
-  commsNotification,
-  commsPreference,
-  commsSetting,
-  commsTemplate,
+	commsChannel,
+	commsMessage,
+	commsNotification,
+	commsPreference,
+	commsSetting,
+	commsTemplate,
 } as const;
 
 /**
@@ -57,24 +57,24 @@ export const commsTables = {
  * the schema map, so every enum used by the co-located tables is included.
  */
 export const control_plane_schemas = {
-  commsProvider,
-  commsProviderKindEnum,
-  commsPushSubscription,
+	commsProvider,
+	commsProviderKindEnum,
+	commsPushSubscription,
 } as const;
 
 export const tenant_schemas = {
-  commsChannel,
-  commsChannelSourceEnum,
-  commsChannelStatusEnum,
-  commsChannelTypeEnum,
-  commsMessage,
-  commsMessageStatusEnum,
-  commsNotification,
-  commsNotificationSeverityEnum,
-  commsNotificationStatusEnum,
-  commsPreference,
-  commsPreferenceChannelTypeEnum,
-  commsRecipientTypeEnum,
-  commsSetting,
-  commsTemplate,
+	commsChannel,
+	commsChannelSourceEnum,
+	commsChannelStatusEnum,
+	commsChannelTypeEnum,
+	commsMessage,
+	commsMessageStatusEnum,
+	commsNotification,
+	commsNotificationSeverityEnum,
+	commsNotificationStatusEnum,
+	commsPreference,
+	commsPreferenceChannelTypeEnum,
+	commsRecipientTypeEnum,
+	commsSetting,
+	commsTemplate,
 } as const;

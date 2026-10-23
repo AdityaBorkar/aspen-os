@@ -1,8 +1,8 @@
-import { IdSchema } from "#/types";
-import { generateTaskNumber } from "#/workflows/utils";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { object } from "valibot";
+
+import { IdSchema } from "#/types";
+import { generateTaskNumber } from "#/workflows/utils";
 
 /**
  * Atomically increments `task_project.task_counter` and returns the next
@@ -11,5 +11,5 @@ import { object } from "valibot";
  * because the tenant database cannot see `task_project`.
  */
 export const reserveTaskNumber = Workflow.name("project.reserve-task-number")
-  .input(object({ projectId: IdSchema }))
-  .handler(async ({ projectId }, ctx) => generateTaskNumber(ctx.db, projectId));
+	.input(object({ projectId: IdSchema }))
+	.handler(async ({ projectId }, ctx) => generateTaskNumber(ctx.db, projectId));

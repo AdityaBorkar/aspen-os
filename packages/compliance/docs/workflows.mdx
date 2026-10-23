@@ -15,14 +15,14 @@ Workflows are tenant-scoped; create takes Valibot input, update takes `{ id, pat
 ```ts
 // create: input validated by Valibot, publishes document_created
 const doc = await p.compliance.documents.create({
-  name: "GST Registration Certificate",
-  category: "tax",
-  sourceModule: "organization",
-  createdBy: "user-1",
-  expiryDate: new Date("2025-03-31"),
-  renewalFrequency: "annual",
-  expiryPolicyDays: [90, 60, 30, 7],
-  escalationDays: [1, 7, 30],
+	name: "GST Registration Certificate",
+	category: "tax",
+	sourceModule: "organization",
+	createdBy: "user-1",
+	expiryDate: new Date("2025-03-31"),
+	renewalFrequency: "annual",
+	expiryPolicyDays: [90, 60, 30, 7],
+	escalationDays: [1, 7, 30],
 });
 
 await p.compliance.documents.submit({ id });
@@ -59,18 +59,18 @@ const overdue = await p.compliance.documents.getOverdueDocuments();
 
 ```ts
 const obligation = await p.compliance.obligations.create({
-  name: "Annual GST Return",
-  category: "tax",
-  frequency: "annual",
-  sourceModule: "organization",
-  createdBy: "user-1",
-  startDate: new Date("2024-04-01"),
-  periodBased: true,
-  dueDay: 31,
-  dueMonthOffset: 0,
-  autoGenerate: true,
-  defaultExpiryPolicyDays: [30, 15, 7, 1],
-  defaultEscalationDays: [1, 7, 30],
+	name: "Annual GST Return",
+	category: "tax",
+	frequency: "annual",
+	sourceModule: "organization",
+	createdBy: "user-1",
+	startDate: new Date("2024-04-01"),
+	periodBased: true,
+	dueDay: 31,
+	dueMonthOffset: 0,
+	autoGenerate: true,
+	defaultExpiryPolicyDays: [30, 15, 7, 1],
+	defaultEscalationDays: [1, 7, 30],
 });
 
 await p.compliance.obligations.update({ id, patch });
@@ -89,13 +89,13 @@ Frequencies: `monthly`, `quarterly`, `semi_annual`, `annual`, `biennial`, `trien
 
 ```ts
 const rule = await p.compliance.verification.create({
-  name: "Tax documents require finance reviewer",
-  category: "tax",
-  sourceModule: "organization",
-  assignedReviewer: "user-finance-1",
-  requiredReviewerRole: "finance_manager",
-  priority: 1,
-  isActive: true,
+	name: "Tax documents require finance reviewer",
+	category: "tax",
+	sourceModule: "organization",
+	assignedReviewer: "user-finance-1",
+	requiredReviewerRole: "finance_manager",
+	priority: 1,
+	isActive: true,
 });
 
 await p.compliance.verification.update({ id, patch });

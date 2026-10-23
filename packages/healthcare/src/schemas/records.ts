@@ -1,162 +1,162 @@
-import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
-
 import {
-  array,
-  maxLength,
-  minLength,
-  minValue,
-  number,
-  object,
-  optional,
-  picklist,
-  pipe,
-  string,
+	array,
+	maxLength,
+	minLength,
+	minValue,
+	number,
+	object,
+	optional,
+	picklist,
+	pipe,
+	string,
 } from "valibot";
 import type { InferOutput } from "valibot";
+
+import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
 const Id = pipe(string(), minLength(1, "ID is required"));
 
 const AttachDocumentSchema = object({
-  branchId: BranchIdSchema,
-  dmsFileId: pipe(string(), minLength(1, "dms.file id is required")),
-  encounterId: optional(string()),
-  fileType: pipe(string(), minLength(1, "File type is required")),
-  label: optional(string()),
-  patientId: Id,
-  uploadedBy: Id,
+	branchId: BranchIdSchema,
+	dmsFileId: pipe(string(), minLength(1, "dms.file id is required")),
+	encounterId: optional(string()),
+	fileType: pipe(string(), minLength(1, "File type is required")),
+	label: optional(string()),
+	patientId: Id,
+	uploadedBy: Id,
 });
 
 const UpdateDocumentSchema = object({
-  docId: Id,
-  label: optional(string()),
+	docId: Id,
+	label: optional(string()),
 });
 
 const DocumentFiltersSchema = object({
-  ...PaginationSchema.entries,
-  branchId: BranchIdSchema,
-  encounterId: optional(string()),
-  patientId: optional(string()),
+	...PaginationSchema.entries,
+	branchId: BranchIdSchema,
+	encounterId: optional(string()),
+	patientId: optional(string()),
 });
 
 const ShareRecordSchema = object({
-  branchId: BranchIdSchema,
-  channel: picklist(["email", "print", "whatsapp"]),
-  docId: optional(string()),
-  patientId: optional(string()),
-  recipient: pipe(string(), minLength(1, "Recipient is required")),
-  recipientConfirm: picklist(["no", "yes"]),
-  sharedBy: Id,
+	branchId: BranchIdSchema,
+	channel: picklist(["email", "print", "whatsapp"]),
+	docId: optional(string()),
+	patientId: optional(string()),
+	recipient: pipe(string(), minLength(1, "Recipient is required")),
+	recipientConfirm: picklist(["no", "yes"]),
+	sharedBy: Id,
 });
 
 const ShareLogFiltersSchema = object({
-  ...PaginationSchema.entries,
-  branchId: BranchIdSchema,
-  patientId: optional(string()),
+	...PaginationSchema.entries,
+	branchId: BranchIdSchema,
+	patientId: optional(string()),
 });
 
 const AppendAddendumSchema = object({
-  authorId: Id,
-  branchId: BranchIdSchema,
-  encounterId: Id,
-  note: pipe(string(), minLength(1, "Addendum note is required")),
+	authorId: Id,
+	branchId: BranchIdSchema,
+	encounterId: Id,
+	note: pipe(string(), minLength(1, "Addendum note is required")),
 });
 
 const AddendumFiltersSchema = object({
-  ...PaginationSchema.entries,
-  branchId: BranchIdSchema,
-  encounterId: optional(string()),
+	...PaginationSchema.entries,
+	branchId: BranchIdSchema,
+	encounterId: optional(string()),
 });
 
 const AppendRegisterSchema = object({
-  branchId: BranchIdSchema,
-  certifierId: optional(Id),
-  details: pipe(string(), minLength(1, "Entry details are required")),
-  encounterId: optional(string()),
-  enteredBy: Id,
-  occurredAt: optional(pipe(string(), minLength(1))),
-  register: picklist(["birth", "death", "lab", "mlc", "opd", "pharmacy", "radio", "referral"]),
+	branchId: BranchIdSchema,
+	certifierId: optional(Id),
+	details: pipe(string(), minLength(1, "Entry details are required")),
+	encounterId: optional(string()),
+	enteredBy: Id,
+	occurredAt: optional(pipe(string(), minLength(1))),
+	register: picklist(["birth", "death", "lab", "mlc", "opd", "pharmacy", "radio", "referral"]),
 });
 
 const VoidRegisterSchema = object({
-  branchId: BranchIdSchema,
-  entryId: Id,
-  reason: pipe(string(), minLength(1, "Void reason is required")),
-  voidedBy: Id,
+	branchId: BranchIdSchema,
+	entryId: Id,
+	reason: pipe(string(), minLength(1, "Void reason is required")),
+	voidedBy: Id,
 });
 
 const RegisterFiltersSchema = object({
-  ...PaginationSchema.entries,
-  branchId: BranchIdSchema,
-  register: optional(string()),
+	...PaginationSchema.entries,
+	branchId: BranchIdSchema,
+	register: optional(string()),
 });
 
 const MergeRecordsSchema = object({
-  branchId: BranchIdSchema,
-  duplicateId: Id,
-  mergedBy: Id,
-  primaryId: Id,
+	branchId: BranchIdSchema,
+	duplicateId: Id,
+	mergedBy: Id,
+	primaryId: Id,
 });
 
 const CheckRetentionSchema = object({
-  branchId: BranchIdSchema,
-  patientId: optional(string()),
-  recordClass: optional(picklist(["ipd", "mlc", "opd"])),
+	branchId: BranchIdSchema,
+	patientId: optional(string()),
+	recordClass: optional(picklist(["ipd", "mlc", "opd"])),
 });
 
 const DischargePendingFiltersSchema = object({
-  branchId: BranchIdSchema,
-  patientId: optional(string()),
-  ward: optional(string()),
+	branchId: BranchIdSchema,
+	patientId: optional(string()),
+	ward: optional(string()),
 });
 
 const RecentRxQuerySchema = object({
-  branchId: BranchIdSchema,
-  limit: optional(pipe(number(), minValue(1))),
-  patientId: Id,
+	branchId: BranchIdSchema,
+	limit: optional(pipe(number(), minValue(1))),
+	patientId: Id,
 });
 
 const TimelineQuerySchema = object({
-  branchId: BranchIdSchema,
-  patientId: Id,
+	branchId: BranchIdSchema,
+	patientId: Id,
 });
 
 const FamilySummaryMultiSchema = object({
-  branchId: BranchIdSchema,
-  patientIds: pipe(
-    array(pipe(string(), minLength(1))),
-    minLength(1, "Select at least one resident"),
-    maxLength(200, "Too many residents in one summary"),
-  ),
+	branchId: BranchIdSchema,
+	patientIds: pipe(
+		array(pipe(string(), minLength(1))),
+		minLength(1, "Select at least one resident"),
+		maxLength(200, "Too many residents in one summary"),
+	),
 });
 
 const EncounterGetSchema = object({
-  branchId: BranchIdSchema,
-  encounterId: Id,
+	branchId: BranchIdSchema,
+	encounterId: Id,
 });
 
 const SearchRecordsSchema = object({
-  branchId: BranchIdSchema,
-  // oxlint-disable eslint/id-length
-  q: pipe(string(), minLength(1, "Search text is required")),
-  // oxlint-enable eslint/id-length
+	branchId: BranchIdSchema,
+	// oxlint-disable eslint/id-length
+	q: pipe(string(), minLength(1, "Search text is required")),
+	// oxlint-enable eslint/id-length
 });
 
 const IssueDischargeSchema = object({
-  branchId: BranchIdSchema,
-  encounterId: Id,
-  issuedBy: Id,
-  summary: pipe(string(), minLength(1, "Discharge summary is required")),
+	branchId: BranchIdSchema,
+	encounterId: Id,
+	issuedBy: Id,
+	summary: pipe(string(), minLength(1, "Discharge summary is required")),
 });
 
 const DischargeFiltersSchema = object({
-  ...PaginationSchema.entries,
-  branchId: BranchIdSchema,
-  encounterId: optional(string()),
+	...PaginationSchema.entries,
+	branchId: BranchIdSchema,
+	encounterId: optional(string()),
 });
 
 const RecordsIdSchema = object({
-  branchId: BranchIdSchema,
-  id: Id,
+	branchId: BranchIdSchema,
+	id: Id,
 });
 
 type AttachDocumentInput = InferOutput<typeof AttachDocumentSchema>;
@@ -182,49 +182,49 @@ type DischargeFilters = InferOutput<typeof DischargeFiltersSchema>;
 type RecordsIdInput = InferOutput<typeof RecordsIdSchema>;
 
 export {
-  AddendumFiltersSchema,
-  AppendAddendumSchema,
-  AppendRegisterSchema,
-  AttachDocumentSchema,
-  CheckRetentionSchema,
-  DischargeFiltersSchema,
-  DischargePendingFiltersSchema,
-  DocumentFiltersSchema,
-  EncounterGetSchema,
-  FamilySummaryMultiSchema,
-  IssueDischargeSchema,
-  MergeRecordsSchema,
-  RecentRxQuerySchema,
-  RecordsIdSchema,
-  RegisterFiltersSchema,
-  SearchRecordsSchema,
-  ShareLogFiltersSchema,
-  ShareRecordSchema,
-  TimelineQuerySchema,
-  UpdateDocumentSchema,
-  VoidRegisterSchema,
+	AddendumFiltersSchema,
+	AppendAddendumSchema,
+	AppendRegisterSchema,
+	AttachDocumentSchema,
+	CheckRetentionSchema,
+	DischargeFiltersSchema,
+	DischargePendingFiltersSchema,
+	DocumentFiltersSchema,
+	EncounterGetSchema,
+	FamilySummaryMultiSchema,
+	IssueDischargeSchema,
+	MergeRecordsSchema,
+	RecentRxQuerySchema,
+	RecordsIdSchema,
+	RegisterFiltersSchema,
+	SearchRecordsSchema,
+	ShareLogFiltersSchema,
+	ShareRecordSchema,
+	TimelineQuerySchema,
+	UpdateDocumentSchema,
+	VoidRegisterSchema,
 };
 
 export type {
-  AddendumFilters,
-  AppendAddendumInput,
-  AppendRegisterInput,
-  AttachDocumentInput,
-  CheckRetentionInput,
-  DischargeFilters,
-  DischargePendingFilters,
-  DocumentFilters,
-  EncounterGetInput,
-  FamilySummaryMultiInput,
-  IssueDischargeInput,
-  MergeRecordsInput,
-  RecentRxQueryInput,
-  RecordsIdInput,
-  RegisterFilters,
-  SearchRecordsInput,
-  ShareLogFilters,
-  ShareRecordInput,
-  TimelineQueryInput,
-  UpdateDocumentInput,
-  VoidRegisterInput,
+	AddendumFilters,
+	AppendAddendumInput,
+	AppendRegisterInput,
+	AttachDocumentInput,
+	CheckRetentionInput,
+	DischargeFilters,
+	DischargePendingFilters,
+	DocumentFilters,
+	EncounterGetInput,
+	FamilySummaryMultiInput,
+	IssueDischargeInput,
+	MergeRecordsInput,
+	RecentRxQueryInput,
+	RecordsIdInput,
+	RegisterFilters,
+	SearchRecordsInput,
+	ShareLogFilters,
+	ShareRecordInput,
+	TimelineQueryInput,
+	UpdateDocumentInput,
+	VoidRegisterInput,
 };

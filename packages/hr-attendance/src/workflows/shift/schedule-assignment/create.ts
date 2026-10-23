@@ -1,32 +1,32 @@
+import { Workflow } from "@aspen-os/platform/server";
+import { object } from "valibot";
+
 import { shiftScheduleAssignment } from "#/db-schemas";
 import { CreateShiftScheduleAssignmentSchema } from "#/types";
 import { fetchShiftSchedule } from "#/workflows/utils";
 
-import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
-
 const InputSchema = object({
-  input: CreateShiftScheduleAssignmentSchema,
+	input: CreateShiftScheduleAssignmentSchema,
 });
 
 export const createShiftScheduleAssignment = Workflow.name("hr.shift.schedule-assignment.create")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    // Verify shift schedule exists
-    await fetchShiftSchedule(ctx.db, parsed.shiftSchedule);
+		// Verify shift schedule exists
+		await fetchShiftSchedule(ctx.db, parsed.shiftSchedule);
 
-    const [result] = await ctx.db
-      .insert(shiftScheduleAssignment)
-      .values({
-        employee_id: parsed.employeeId,
-        end_date: parsed.endDate ?? null,
-        is_active: parsed.isActive ?? true,
-        shift_schedule: parsed.shiftSchedule,
-        start_date: parsed.startDate,
-      })
-      .returning();
+		const [result] = await ctx.db
+			.insert(shiftScheduleAssignment)
+			.values({
+				employee_id: parsed.employeeId,
+				end_date: parsed.endDate ?? null,
+				is_active: parsed.isActive ?? true,
+				shift_schedule: parsed.shiftSchedule,
+				start_date: parsed.startDate,
+			})
+			.returning();
 
-    return result;
-  });
+		return result;
+	});

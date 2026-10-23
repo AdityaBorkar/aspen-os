@@ -1,39 +1,39 @@
-import { NotificationChannelTypeSchema } from "#/schemas/enums";
-import { IdSchema } from "#/schemas/utils";
-
 import { boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
 import type { InferOutput } from "valibot";
 
+import { NotificationChannelTypeSchema } from "#/schemas/enums";
+import { IdSchema } from "#/schemas/utils";
+
 export const SetPreferenceSchema = object({
-  channelType: NotificationChannelTypeSchema,
-  enabled: boolean(),
-  priority: optional(pipe(number(), integer())),
-  type: optional(nullable(string())),
-  userId: IdSchema,
+	channelType: NotificationChannelTypeSchema,
+	enabled: boolean(),
+	priority: optional(pipe(number(), integer())),
+	type: optional(nullable(string())),
+	userId: IdSchema,
 });
 
 export type SetPreferenceInput = InferOutput<typeof SetPreferenceSchema>;
 
 export const PreferenceFiltersSchema = object({
-  channelType: optional(NotificationChannelTypeSchema),
-  limit: optional(pipe(number(), integer())),
-  offset: optional(pipe(number(), integer())),
-  type: optional(string()),
-  userId: optional(IdSchema),
+	channelType: optional(NotificationChannelTypeSchema),
+	limit: optional(pipe(number(), integer())),
+	offset: optional(pipe(number(), integer())),
+	type: optional(string()),
+	userId: optional(IdSchema),
 });
 
 export type PreferenceFilters = InferOutput<typeof PreferenceFiltersSchema>;
 
 export const ListPreferencesSchema = object({
-  filters: optional(PreferenceFiltersSchema),
+	filters: optional(PreferenceFiltersSchema),
 });
 
 export type ListPreferencesInput = InferOutput<typeof ListPreferencesSchema>;
 
 export const GetPreferenceSchema = object({
-  channelType: NotificationChannelTypeSchema,
-  type: optional(nullable(string())),
-  userId: IdSchema,
+	channelType: NotificationChannelTypeSchema,
+	type: optional(nullable(string())),
+	userId: IdSchema,
 });
 
 export type GetPreferenceInput = InferOutput<typeof GetPreferenceSchema>;

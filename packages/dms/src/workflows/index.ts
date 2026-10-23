@@ -78,121 +78,121 @@ import { revertToVersion } from "#/workflows/version/revert";
 // accept `contact` grantees referencing masters contact ids, and the
 // contact-share bridge revokes those grants on `masters.contact_removed`.
 export const activity = {
-  get: getActivity,
-  getClass: getClassActivity,
-  getFile: getFileActivity,
+	get: getActivity,
+	getClass: getClassActivity,
+	getFile: getFileActivity,
 } as const;
 
 export const classes = {
-  addField: addClassField,
-  archive: archiveClass,
-  create: createClass,
-  deactivateField: deactivateClassField,
-  get: getClass,
-  list: listClasses,
-  update: updateClass,
-  updateField: updateClassField,
+	addField: addClassField,
+	archive: archiveClass,
+	create: createClass,
+	deactivateField: deactivateClassField,
+	get: getClass,
+	list: listClasses,
+	update: updateClass,
+	updateField: updateClassField,
 } as const;
 
 export const files = {
-  addMetadata: addFileMetadata,
-  classify: classifyFile,
-  copy: copyFile,
-  delete: deleteFile,
-  deleteVersion: deleteFileVersion,
-  download: downloadFile,
-  get: getFile,
-  getById: getFileById,
-  getDownloadLink: getFileDownloadLink,
-  listVersions: listFileVersions,
-  move: moveFile,
-  newVersion: newFileVersion,
-  purge: purgeFile,
-  removeMetadata: removeFileMetadata,
-  rename: renameFile,
-  restore: restoreFile,
-  revert: revertToVersion,
-  update: updateFile,
-  upload: uploadFile,
-  uploadBulk: uploadBulkFiles,
+	addMetadata: addFileMetadata,
+	classify: classifyFile,
+	copy: copyFile,
+	delete: deleteFile,
+	deleteVersion: deleteFileVersion,
+	download: downloadFile,
+	get: getFile,
+	getById: getFileById,
+	getDownloadLink: getFileDownloadLink,
+	listVersions: listFileVersions,
+	move: moveFile,
+	newVersion: newFileVersion,
+	purge: purgeFile,
+	removeMetadata: removeFileMetadata,
+	rename: renameFile,
+	restore: restoreFile,
+	revert: revertToVersion,
+	update: updateFile,
+	upload: uploadFile,
+	uploadBulk: uploadBulkFiles,
 } as const;
 
 export const folders = {
-  create: createFolder,
-  delete: deleteFolder,
-  get: getFolder,
-  getById: getFolderById,
-  list: listFolders,
-  move: moveFolder,
-  rename: renameFolder,
-  restore: restoreFolder,
-  update: updateFolder,
+	create: createFolder,
+	delete: deleteFolder,
+	get: getFolder,
+	getById: getFolderById,
+	list: listFolders,
+	move: moveFolder,
+	rename: renameFolder,
+	restore: restoreFolder,
+	update: updateFolder,
 } as const;
 
 export const holds = {
-  list: listHolds,
-  place: placeLegalHold,
-  release: releaseLegalHold,
+	list: listHolds,
+	place: placeLegalHold,
+	release: releaseLegalHold,
 } as const;
 
 export const labels = {
-  apply: applyLabel,
-  create: createLabel,
-  delete: deleteLabel,
-  list: listLabels,
-  listByLabel: listEntitiesByLabel,
-  remove: removeLabel,
-  update: updateLabel,
+	apply: applyLabel,
+	create: createLabel,
+	delete: deleteLabel,
+	list: listLabels,
+	listByLabel: listEntitiesByLabel,
+	remove: removeLabel,
+	update: updateLabel,
 } as const;
 
 export const search = {
-  quick: quickSearchWorkflow,
-  search: searchFilesWorkflow,
+	quick: quickSearchWorkflow,
+	search: searchFilesWorkflow,
 } as const;
 
 export const settings = {
-  get: getSettingWorkflow,
-  set: setSettingWorkflow,
+	get: getSettingWorkflow,
+	set: setSettingWorkflow,
 } as const;
 
 export const shares = {
-  create: createShare,
-  createPublicLink,
-  get: getShareById,
-  getPublicLink: getPublicLinkById,
-  list: listShares,
-  listByGrantee: listSharesByGrantee,
-  listPublicLinks,
-  listSharedWithMe,
-  remove: removeShare,
-  resolvePublicLink,
-  resolveToken: resolveShareToken,
-  revokePublicLink,
-  update: updateShare,
-  updatePublicLink,
+	create: createShare,
+	createPublicLink,
+	get: getShareById,
+	getPublicLink: getPublicLinkById,
+	list: listShares,
+	listByGrantee: listSharesByGrantee,
+	listPublicLinks,
+	listSharedWithMe,
+	remove: removeShare,
+	resolvePublicLink,
+	resolveToken: resolveShareToken,
+	revokePublicLink,
+	update: updateShare,
+	updatePublicLink,
 } as const;
 
 export const trash = {
-  deletePermanently,
-  empty: emptyTrash,
-  list: listTrash,
-  purgeExpired: purgeExpiredTrash,
-  restore: restoreFromTrash,
+	deletePermanently,
+	empty: emptyTrash,
+	list: listTrash,
+	purgeExpired: purgeExpiredTrash,
+	restore: restoreFromTrash,
 } as const;
 
 export const triage = {
-  classify: classifyFile,
-  detail: getTriageDetail,
-  list: listTriage,
+	classify: classifyFile,
+	detail: getTriageDetail,
+	list: listTriage,
 } as const;
 
 export const versions = {
-  delete: deleteFileVersion,
-  get: getFileVersion,
-  getCurrent: getCurrentVersion,
-  list: listFileVersions,
-  new: newFileVersion,
-  revert: revertToVersion,
+	delete: deleteFileVersion,
+	get: getFileVersion,
+	getCurrent: getCurrentVersion,
+	list: listFileVersions,
+	new: newFileVersion,
+	revert: revertToVersion,
 } as const;
 
 export { access, archive, paths, storage };

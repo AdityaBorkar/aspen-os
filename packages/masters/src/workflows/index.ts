@@ -64,95 +64,95 @@ import { updateUnitOfMeasure } from "#/workflows/unit-of-measure/update";
 import { listUnitOfMeasureVersions } from "#/workflows/unit-of-measure/versions";
 
 export const addresses = {
-  create: createAddress,
-  delete: deleteAddress,
-  get: getAddress,
-  list: listAddresses,
-  query: queryAddresses,
-  update: updateAddress,
+	create: createAddress,
+	delete: deleteAddress,
+	get: getAddress,
+	list: listAddresses,
+	query: queryAddresses,
+	update: updateAddress,
 } as const;
 
 export const contacts = {
-  create: createContact,
-  delete: deleteContact,
-  get: getContact,
-  list: listContacts,
-  query: queryContacts,
-  remove: removeContact,
-  update: updateContact,
+	create: createContact,
+	delete: deleteContact,
+	get: getContact,
+	list: listContacts,
+	query: queryContacts,
+	remove: removeContact,
+	update: updateContact,
 } as const;
 
 export const entities = {
-  create: createEntity,
-  delete: deleteEntity,
-  get: getEntity,
-  list: listEntities,
-  query: queryEntities,
-  update: updateEntity,
+	create: createEntity,
+	delete: deleteEntity,
+	get: getEntity,
+	list: listEntities,
+	query: queryEntities,
+	update: updateEntity,
 } as const;
 
 export const orgBranches = {
-  create: createOrgBranch,
-  get: getOrgBranch,
-  list: listOrgBranches,
-  query: queryOrgBranches,
-  tree: getOrgBranchTree,
-  update: updateOrgBranch,
+	create: createOrgBranch,
+	get: getOrgBranch,
+	list: listOrgBranches,
+	query: queryOrgBranches,
+	tree: getOrgBranchTree,
+	update: updateOrgBranch,
 } as const;
 
 export const paymentMethods = {
-  activate: activatePaymentMethod,
-  create: createPaymentMethod,
-  deactivate: deactivatePaymentMethod,
-  delete: deletePaymentMethod,
-  get: getPaymentMethod,
-  list: listPaymentMethods,
-  query: queryPaymentMethods,
-  setPrimary: setPrimaryPaymentMethod,
-  update: updatePaymentMethod,
+	activate: activatePaymentMethod,
+	create: createPaymentMethod,
+	deactivate: deactivatePaymentMethod,
+	delete: deletePaymentMethod,
+	get: getPaymentMethod,
+	list: listPaymentMethods,
+	query: queryPaymentMethods,
+	setPrimary: setPrimaryPaymentMethod,
+	update: updatePaymentMethod,
 } as const;
 
 export const settings = {
-  get: getSetting,
-  set: setSetting,
+	get: getSetting,
+	set: setSetting,
 } as const;
 
 export const unitsOfMeasure = {
-  convert: convertQuantity,
-  create: createUnitOfMeasure,
-  delete: deleteUnitOfMeasure,
-  get: getUnitOfMeasure,
-  list: listUnitsOfMeasure,
-  publish: publishUnitOfMeasure,
-  query: queryUnitsOfMeasure,
-  retire: retireUnitOfMeasure,
-  seed: seedUnitsOfMeasure,
-  setDefault: setDefaultUnitOfMeasure,
-  update: updateUnitOfMeasure,
-  versions: listUnitOfMeasureVersions,
+	convert: convertQuantity,
+	create: createUnitOfMeasure,
+	delete: deleteUnitOfMeasure,
+	get: getUnitOfMeasure,
+	list: listUnitsOfMeasure,
+	publish: publishUnitOfMeasure,
+	query: queryUnitsOfMeasure,
+	retire: retireUnitOfMeasure,
+	seed: seedUnitsOfMeasure,
+	setDefault: setDefaultUnitOfMeasure,
+	update: updateUnitOfMeasure,
+	versions: listUnitOfMeasureVersions,
 } as const;
 
 export const labels = {
-  apply: applyLabel,
-  create: createLabel,
-  delete: deleteLabel,
-  get: getLabel,
-  list: listLabels,
-  listByLabel: listEntitiesByLabel,
-  query: queryLabels,
-  remove: removeLabel,
-  update: updateLabel,
+	apply: applyLabel,
+	create: createLabel,
+	delete: deleteLabel,
+	get: getLabel,
+	list: listLabels,
+	listByLabel: listEntitiesByLabel,
+	query: queryLabels,
+	remove: removeLabel,
+	update: updateLabel,
 } as const;
 
 export const connectionActions = {
-  check: checkConnection,
-  delete: deleteConnection,
-  get: getConnection,
-  list: listConnections,
-  query: queryConnections,
-  update: updateConnection,
+	check: checkConnection,
+	delete: deleteConnection,
+	get: getConnection,
+	list: listConnections,
+	query: queryConnections,
+	update: updateConnection,
 } as const;
 
 export const query = {
-  describe: describeQuery,
+	describe: describeQuery,
 } as const;

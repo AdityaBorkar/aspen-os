@@ -8,23 +8,23 @@ The module's ACL is declared with `defineAcl` in `src/auth.ts`.
 
 ```ts title="src/auth.ts"
 defineAcl({
-  channel: [
-    "activate",
-    "create",
-    "deactivate",
-    "delete",
-    "read",
-    "rotateCredential",
-    "setDefault",
-    "test",
-    "update",
-  ],
-  provider: ["activate", "create", "deactivate", "read", "update"], // host-admin only (control-plane)
-  notification: ["create", "read", "update", "delete"],
-  preference: ["read", "update"],
-  template: ["activate", "create", "deactivate", "read", "update"],
-  setting: ["read", "update"],
-  message: ["read", "update"], // update = retry, admin
+	channel: [
+		"activate",
+		"create",
+		"deactivate",
+		"delete",
+		"read",
+		"rotateCredential",
+		"setDefault",
+		"test",
+		"update",
+	],
+	provider: ["activate", "create", "deactivate", "read", "update"], // host-admin only (control-plane)
+	notification: ["create", "read", "update", "delete"],
+	preference: ["read", "update"],
+	template: ["activate", "create", "deactivate", "read", "update"],
+	setting: ["read", "update"],
+	message: ["read", "update"], // update = retry, admin
 });
 ```
 

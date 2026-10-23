@@ -4,23 +4,23 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareEncounter: typeof dbSchema.healthcareEncounter =
-  dbSchema.healthcareEncounter;
+	dbSchema.healthcareEncounter;
 export const healthcareEncounterDiagnosis: typeof dbSchema.healthcareEncounterDiagnosis =
-  dbSchema.healthcareEncounterDiagnosis;
+	dbSchema.healthcareEncounterDiagnosis;
 export const healthcarePrescription: typeof dbSchema.healthcarePrescription =
-  dbSchema.healthcarePrescription;
+	dbSchema.healthcarePrescription;
 export const healthcareVitals: typeof dbSchema.healthcareVitals = dbSchema.healthcareVitals;
 export const healthcareClinicOrder: typeof dbSchema.healthcareClinicOrder =
-  dbSchema.healthcareClinicOrder;
+	dbSchema.healthcareClinicOrder;
 export const healthcareFollowUp: typeof dbSchema.healthcareFollowUp = dbSchema.healthcareFollowUp;
 export const healthcareEncounterAddendum: typeof dbSchema.healthcareEncounterAddendum =
-  dbSchema.healthcareEncounterAddendum;
+	dbSchema.healthcareEncounterAddendum;
 export type HealthcareEncounter = typeof dbSchema.healthcareEncounter.$inferSelect;
 export type NewHealthcareEncounter = typeof dbSchema.healthcareEncounter.$inferInsert;
 export type HealthcareEncounterDiagnosis =
-  typeof dbSchema.healthcareEncounterDiagnosis.$inferSelect;
+	typeof dbSchema.healthcareEncounterDiagnosis.$inferSelect;
 export type NewHealthcareEncounterDiagnosis =
-  typeof dbSchema.healthcareEncounterDiagnosis.$inferInsert;
+	typeof dbSchema.healthcareEncounterDiagnosis.$inferInsert;
 export type HealthcarePrescription = typeof dbSchema.healthcarePrescription.$inferSelect;
 export type NewHealthcarePrescription = typeof dbSchema.healthcarePrescription.$inferInsert;
 export type HealthcareVitals = typeof dbSchema.healthcareVitals.$inferSelect;
@@ -31,4 +31,4 @@ export type HealthcareFollowUp = typeof dbSchema.healthcareFollowUp.$inferSelect
 export type NewHealthcareFollowUp = typeof dbSchema.healthcareFollowUp.$inferInsert;
 export type HealthcareEncounterAddendum = typeof dbSchema.healthcareEncounterAddendum.$inferSelect;
 export type NewHealthcareEncounterAddendum =
-  typeof dbSchema.healthcareEncounterAddendum.$inferInsert;
+	typeof dbSchema.healthcareEncounterAddendum.$inferInsert;

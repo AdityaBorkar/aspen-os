@@ -10,7 +10,7 @@ export const control_plane_schemas = {} as const;
 // the schema map, so every enum used by the co-located tables is included
 // (same amendment as comms/announcement).
 export const tenant_schemas = {
-  note,
-  notesAccessEnum,
-  notesNoteTypeEnum,
+	note,
+	notesAccessEnum,
+	notesNoteTypeEnum,
 } as const;

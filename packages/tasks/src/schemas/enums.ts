@@ -1,13 +1,13 @@
-import {
-  AUTOMATION_TRIGGER,
-  PROJECT_MEMBER_ROLE,
-  PROJECT_STATUS,
-  STATUS_CATEGORY,
-  TASK_LINK_TYPE,
-  TASK_PRIORITY,
-} from "#/utils/constants";
-
 import { picklist } from "valibot";
+
+import {
+	AUTOMATION_TRIGGER,
+	PROJECT_MEMBER_ROLE,
+	PROJECT_STATUS,
+	STATUS_CATEGORY,
+	TASK_LINK_TYPE,
+	TASK_PRIORITY,
+} from "#/utils/constants";
 
 export const TaskPrioritySchema = picklist(Object.values(TASK_PRIORITY));
 

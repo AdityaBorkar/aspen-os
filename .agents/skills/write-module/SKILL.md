@@ -50,33 +50,33 @@ The `workflows/` tree uses REST-style folders: `workflows/<entity>/<verb>.ts` fo
 
 ```json
 {
-  "build": {
-    "exports": { ".": { "path": "./src/index.ts", "target": "node" } },
-    "files": ["./docs", "package.json", "README.md"]
-  },
-  "dependencies": {
-    "@aspen-os/constants": "workspace:*",
-    "@aspen-os/platform": "workspace:*",
-    "drizzle-kit": "^0.31.10",
-    "drizzle-orm": "catalog:",
-    "valibot": "catalog:"
-  },
-  "devDependencies": {
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
-  },
-  "exports": {
-    ".": { "default": "./.output/index.js", "types": "./.output/index.d.ts" }
-  },
-  "files": ["./docs", "package.json", "README.md", "./.output"],
-  "name": "@aspen-os/<name>",
-  "scripts": {
-    "build": "bun run ../../scripts/build.ts",
-    "check:lint": "oxlint --fix . ; oxfmt .",
-    "check:types": "tsc -b"
-  },
-  "type": "module",
-  "version": "0.1.0"
+	"build": {
+		"exports": { ".": { "path": "./src/index.ts", "target": "node" } },
+		"files": ["./docs", "package.json", "README.md"]
+	},
+	"dependencies": {
+		"@aspen-os/constants": "workspace:*",
+		"@aspen-os/platform": "workspace:*",
+		"drizzle-kit": "^0.31.10",
+		"drizzle-orm": "catalog:",
+		"valibot": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	},
+	"exports": {
+		".": { "default": "./.output/index.js", "types": "./.output/index.d.ts" }
+	},
+	"files": ["./docs", "package.json", "README.md", "./.output"],
+	"name": "@aspen-os/<name>",
+	"scripts": {
+		"build": "bun run ../../scripts/build.ts",
+		"check:lint": "oxlint --fix . ; oxfmt .",
+		"check:types": "tsc -b"
+	},
+	"type": "module",
+	"version": "0.1.0"
 }
 ```
 
@@ -84,11 +84,11 @@ The `workflows/` tree uses REST-style folders: `workflows/<entity>/<verb>.ts` fo
 
 ```json
 {
-  "compilerOptions": {
-    "declarationDir": "../../.local/types/<name>",
-    "paths": { "#/*": ["./src/*"] }
-  },
-  "extends": "../../tsconfig.json"
+	"compilerOptions": {
+		"declarationDir": "../../.local/types/<name>",
+		"paths": { "#/*": ["./src/*"] }
+	},
+	"extends": "../../tsconfig.json"
 }
 ```
 
@@ -108,11 +108,11 @@ Module not yet implemented.
 
 ```json
 {
-  "icon": "Icon<Icon>",
-  "pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "<PascalName>"
+	"icon": "Icon<Icon>",
+	"pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "<PascalName>"
 }
 ```
 
@@ -131,8 +131,8 @@ Two edits in `/home/aditya/projects/aspen-os/`:
 
 ```ts
 export const ENTITY_STATUS = {
-  ACTIVE: "active",
-  INACTIVE: "inactive",
+	ACTIVE: "active",
+	INACTIVE: "inactive",
 } as const;
 export type EntityStatus = (typeof ENTITY_STATUS)[keyof typeof ENTITY_STATUS];
 ```
@@ -246,9 +246,9 @@ import { createFile } from "./file/create";
 // ...
 
 export const files = {
-  create: createFile,
-  get: getFile,
-  // ...
+	create: createFile,
+	get: getFile,
+	// ...
 } as const;
 
 export { access, archive, paths, storage } from "./services";

@@ -8,17 +8,17 @@ import type { InferOutput } from "valibot";
  * is never part of the payload — it always comes from the session actor.
  */
 export const SubscribeSchema = object({
-  auth: pipe(string(), minLength(1)),
-  endpoint: pipe(string(), minLength(1)),
-  origin: optional(string()),
-  p256dh: pipe(string(), minLength(1)),
-  userAgent: optional(string()),
+	auth: pipe(string(), minLength(1)),
+	endpoint: pipe(string(), minLength(1)),
+	origin: optional(string()),
+	p256dh: pipe(string(), minLength(1)),
+	userAgent: optional(string()),
 });
 
 export type SubscribeInput = InferOutput<typeof SubscribeSchema>;
 
 export const UnsubscribeSchema = object({
-  endpoint: pipe(string(), minLength(1)),
+	endpoint: pipe(string(), minLength(1)),
 });
 
 export type UnsubscribeInput = InferOutput<typeof UnsubscribeSchema>;

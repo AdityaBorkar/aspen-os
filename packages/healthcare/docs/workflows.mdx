@@ -22,16 +22,16 @@ Registration with phone/ABHA dedupe, family links, allergies, flags, consents, r
 
 ```ts
 const patient = await p.healthcare.patients.register({
-  input: { branchId: "main", fullName: "Asha Rao", gender: "female", phone: "9820011223" },
+	input: { branchId: "main", fullName: "Asha Rao", gender: "female", phone: "9820011223" },
 });
 await p.healthcare.patients.dedupeCheck({ input: { branchId: "main", phone: "9820011223" } });
 await p.healthcare.patients.requestMerge({
-  input: {
-    branchId: "main",
-    duplicateId: dup.id,
-    primaryId: patient.id,
-    reason: "double registration",
-  },
+	input: {
+		branchId: "main",
+		duplicateId: dup.id,
+		primaryId: patient.id,
+		reason: "double registration",
+	},
 });
 ```
 
@@ -43,28 +43,28 @@ Doctor masters with registrations, education, postings, weekly schedules, fee ve
 
 ```ts
 const doc = await p.healthcare.practitioners.create({
-  input: {
-    branchId: "main",
-    name: "Dr. Iyer",
-    overallYrs: 12,
-    specialistYrs: 6,
-    specialty: "cardiology",
-  },
+	input: {
+		branchId: "main",
+		name: "Dr. Iyer",
+		overallYrs: 12,
+		specialistYrs: 6,
+		specialty: "cardiology",
+	},
 });
 await p.healthcare.practitioners.setSchedule({
-  input: {
-    branchId: "main",
-    bufferMin: 0,
-    end: "13:00",
-    facilityId: room.id,
-    practitionerId: doc.id,
-    slotMin: 15,
-    start: "09:00",
-    weekday: "mon",
-  },
+	input: {
+		branchId: "main",
+		bufferMin: 0,
+		end: "13:00",
+		facilityId: room.id,
+		practitionerId: doc.id,
+		slotMin: 15,
+		start: "09:00",
+		weekday: "mon",
+	},
 });
 await p.healthcare.practitioners.nextFreeSlot({
-  input: { branchId: "main", practitionerId: doc.id },
+	input: { branchId: "main", practitionerId: doc.id },
 });
 ```
 
@@ -76,10 +76,10 @@ Rooms, chairs, and equipment with weekly schedules, blocks, single-occupancy occ
 
 ```ts
 const room = await p.healthcare.facilities.create({
-  input: { branchId: "main", category: "consultation", code: "CONS-01", name: "Consultation 1" },
+	input: { branchId: "main", category: "consultation", code: "CONS-01", name: "Consultation 1" },
 });
 await p.healthcare.facilities.occupy({
-  input: { branchId: "main", facilityId: room.id, note: "minor procedure" },
+	input: { branchId: "main", facilityId: room.id, note: "minor procedure" },
 });
 await p.healthcare.facilities.release({ input: { branchId: "main", facilityId: room.id } });
 ```
@@ -92,10 +92,10 @@ Billable services with versioned prices, discount rules, facility maps, and rede
 
 ```ts
 const svc = await p.healthcare.services.create({
-  input: { branchId: "main", code: "CONS-GEN", name: "General consultation" },
+	input: { branchId: "main", code: "CONS-GEN", name: "General consultation" },
 });
 await p.healthcare.services.setPrice({
-  input: { amount: 500, branchId: "main", serviceId: svc.id },
+	input: { amount: 500, branchId: "main", serviceId: svc.id },
 });
 await p.healthcare.services.publish({ input: { branchId: "main", serviceId: svc.id } });
 ```
@@ -106,11 +106,11 @@ Versioned pricelists with publish/retire lifecycle, bulk revision preview/apply,
 
 ```ts
 const list = await p.healthcare.pricelists.create({
-  input: { branchId: "main", code: "INS-A", name: "Insurer A" },
+	input: { branchId: "main", code: "INS-A", name: "Insurer A" },
 });
 await p.healthcare.pricelists.publish({ input: { id: list.id } });
 await p.healthcare.pricelists.resolvePrice({
-  input: { branchId: "main", serviceId: svc.id, pricelistId: list.id },
+	input: { branchId: "main", serviceId: svc.id, pricelistId: list.id },
 });
 ```
 
@@ -124,15 +124,15 @@ Slot computation (schedules minus leaves, facility blocks, and booked slots), bo
 
 ```ts
 const slots = await p.healthcare.appointments.computeSlots({
-  input: { branchId: "main", date: "2026-09-14", facilityId: room.id, practitionerId: doc.id },
+	input: { branchId: "main", date: "2026-09-14", facilityId: room.id, practitionerId: doc.id },
 });
 const appt = await p.healthcare.appointments.book({
-  input: {
-    branchId: "main",
-    patientId: patient.id,
-    practitionerId: doc.id,
-    slotStart: slots[0].slotStart,
-  },
+	input: {
+		branchId: "main",
+		patientId: patient.id,
+		practitionerId: doc.id,
+		slotStart: slots[0].slotStart,
+	},
 });
 await p.healthcare.appointments.checkin({ input: { id: appt.id } });
 ```
@@ -145,16 +145,16 @@ The clinical visit: immutable after `sign`. Diagnoses (dedupe-guarded), prescrip
 
 ```ts
 const enc = await p.healthcare.encounters.create({
-  input: { branchId: "main", patientId: patient.id, specialty: "allopathy", visitType: "new" },
+	input: { branchId: "main", patientId: patient.id, specialty: "allopathy", visitType: "new" },
 });
 await p.healthcare.encounters.addDiagnosis({
-  input: {
-    branchId: "main",
-    code: "J06.9",
-    encounterId: enc.id,
-    kind: "provisional",
-    label: "URI",
-  },
+	input: {
+		branchId: "main",
+		code: "J06.9",
+		encounterId: enc.id,
+		kind: "provisional",
+		label: "URI",
+	},
 });
 await p.healthcare.encounters.sign({ input: { branchId: "main", encounterId: enc.id } });
 ```
@@ -168,10 +168,10 @@ Singleton company profile, branch CRUD on the shared `healthcare_branch` table, 
 ```ts
 await p.healthcare.admin.saveCompany({ input: { name: "City Clinic", slug: "city-clinic" } });
 await p.healthcare.admin.createBranch({
-  input: { address: "Linking Rd", name: "Bandra", subdomain: "bandra" },
+	input: { address: "Linking Rd", name: "Bandra", subdomain: "bandra" },
 });
 await p.healthcare.admin.logs({
-  input: { action: "created", entityType: "healthcare:patient", limit: 50 },
+	input: { action: "created", entityType: "healthcare:patient", limit: 50 },
 });
 ```
 
@@ -183,16 +183,16 @@ Invoices with source-traced lines, maker-checker discounts, multi-mode collectio
 
 ```ts
 const inv = await p.healthcare.billing.invoiceRaise({
-  input: {
-    branchId: "main",
-    encounterId: enc.id,
-    lines: [{ price: 500, qty: 1, serviceId: svc.id, source: "consult" }],
-    patientId: patient.id,
-  },
+	input: {
+		branchId: "main",
+		encounterId: enc.id,
+		lines: [{ price: 500, qty: 1, serviceId: svc.id, source: "consult" }],
+		patientId: patient.id,
+	},
 });
 await p.healthcare.billing.invoiceFinalize({ input: { branchId: "main", invoiceId: inv.id } });
 await p.healthcare.billing.collect({
-  input: { amount: 500, branchId: "main", invoiceId: inv.id, mode: "upi" },
+	input: { amount: 500, branchId: "main", invoiceId: inv.id, mode: "upi" },
 });
 ```
 
@@ -204,17 +204,17 @@ Patient timelines, document attach/verify with four-eyes, print/WhatsApp sharing
 
 ```ts
 await p.healthcare.records.docsAttach({
-  input: {
-    branchId: "main",
-    dmsFileId: file.id,
-    encounterId: enc.id,
-    fileType: "scan",
-    patientId: patient.id,
-    uploadedBy: "reception-1",
-  },
+	input: {
+		branchId: "main",
+		dmsFileId: file.id,
+		encounterId: enc.id,
+		fileType: "scan",
+		patientId: patient.id,
+		uploadedBy: "reception-1",
+	},
 });
 await p.healthcare.records.registersAppend({
-  input: { branchId: "main", details: "OPD visit", enteredBy: "clerk-1", register: "opd" },
+	input: { branchId: "main", details: "OPD visit", enteredBy: "clerk-1", register: "opd" },
 });
 ```
 
@@ -226,10 +226,10 @@ Masters with version records, preset seeding, grant-gated explorer queries with 
 
 ```ts
 await p.healthcare.operations.mastersUpsert({
-  input: { branchId: "main", domain: "complaints", key: "fever", value: "Fever" },
+	input: { branchId: "main", domain: "complaints", key: "fever", value: "Fever" },
 });
 await p.healthcare.operations.explorerQuery({
-  input: { branchId: "main", collection: "healthcare_invoice", limit: 50 },
+	input: { branchId: "main", collection: "healthcare_invoice", limit: 50 },
 });
 ```
 

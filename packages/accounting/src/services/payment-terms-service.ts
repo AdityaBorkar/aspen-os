@@ -1,47 +1,47 @@
+import { eq } from "drizzle-orm";
+
 import { accountingPaymentTermTemplate } from "#/db-schemas/tax";
 import type { Db } from "#/workflows/db";
 
-import { eq } from "drizzle-orm";
-
 export interface DeriveDueDateInput {
-  db: Db;
-  dueDate?: string | null;
-  paymentTermsTemplateId?: string | null;
-  postingDate: string;
+	db: Db;
+	dueDate?: string | null;
+	paymentTermsTemplateId?: string | null;
+	postingDate: string;
 }
 
 function addDays(base: string, days: number): string {
-  const date = new Date(`${base}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  const iso = date.toISOString();
-  return iso.split("T")[0] ?? base;
+	const date = new Date(`${base}T00:00:00.000Z`);
+	date.setUTCDate(date.getUTCDate() + days);
+	const iso = date.toISOString();
+	return iso.split("T")[0] ?? base;
 }
 
 export async function deriveDueDate(input: DeriveDueDateInput): Promise<string | null> {
-  const { db, dueDate, paymentTermsTemplateId, postingDate } = input;
-  if (dueDate) {
-    return dueDate;
-  }
-  if (!paymentTermsTemplateId) {
-    return null;
-  }
-  const [template] = await db
-    .select()
-    .from(accountingPaymentTermTemplate)
-    .where(eq(accountingPaymentTermTemplate.id, paymentTermsTemplateId))
-    .limit(1);
-  if (!template) {
-    return null;
-  }
-  const schedule = template.schedule ?? [];
-  if (schedule.length === 0) {
-    return null;
-  }
-  let maxDays = 0;
-  for (const line of schedule) {
-    if (line.daysAfter > maxDays) {
-      maxDays = line.daysAfter;
-    }
-  }
-  return addDays(postingDate, maxDays);
+	const { db, dueDate, paymentTermsTemplateId, postingDate } = input;
+	if (dueDate) {
+		return dueDate;
+	}
+	if (!paymentTermsTemplateId) {
+		return null;
+	}
+	const [template] = await db
+		.select()
+		.from(accountingPaymentTermTemplate)
+		.where(eq(accountingPaymentTermTemplate.id, paymentTermsTemplateId))
+		.limit(1);
+	if (!template) {
+		return null;
+	}
+	const schedule = template.schedule ?? [];
+	if (schedule.length === 0) {
+		return null;
+	}
+	let maxDays = 0;
+	for (const line of schedule) {
+		if (line.daysAfter > maxDays) {
+			maxDays = line.daysAfter;
+		}
+	}
+	return addDays(postingDate, maxDays);
 }

@@ -12,9 +12,9 @@ The Calendar module declares its ACL via `defineAcl()`, which the platform merge
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-  event: ["cancel", "create", "read", "update", "delete"],
-  attendee: ["create", "read", "update", "delete"],
-  reminder: ["create", "process", "read", "update", "delete"],
+	event: ["cancel", "create", "read", "update", "delete"],
+	attendee: ["create", "read", "update", "delete"],
+	reminder: ["create", "process", "read", "update", "delete"],
 });
 ```
 
@@ -39,7 +39,7 @@ The ACL declares operations; runtime visibility is enforced in the workflows via
 The actor's employee groups are resolved from hr-core-owned `employee_group_member`/`hr_user` by raw SQL (no cross-package schema import). There is no per-calendar access column — audience replaces it.
 
 <Callout type="info">
-  The ACL is the *declaration* of operations. Role definitions and permission enforcement are
-  application-level concerns — the module exposes the workflows that perform these operations; the
-  host app decides who may call them.
+	The ACL is the *declaration* of operations. Role definitions and permission enforcement are
+	application-level concerns — the module exposes the workflows that perform these operations; the
+	host app decides who may call them.
 </Callout>

@@ -18,7 +18,7 @@ Attendance records, raw check-ins, correction requests, and period summaries. `s
 
 ```ts title="attendance — records and check-ins"
 await p.hrAttendance.attendance.create({
-  input: { employeeId: "EMP-001", date: "2026-09-08", status: "present", shift: "shift-day" },
+	input: { employeeId: "EMP-001", date: "2026-09-08", status: "present", shift: "shift-day" },
 });
 await p.hrAttendance.attendance.update({ id, patch: { status: "half_day" } });
 await p.hrAttendance.attendance.get({ id });
@@ -27,7 +27,7 @@ await p.hrAttendance.attendance.summary.get({ employeeId: "EMP-001", month: "202
 await p.hrAttendance.attendance.delete({ id });
 
 await p.hrAttendance.attendance.checkins.create({
-  input: { employeeId: "EMP-001", logType: "in", time: "2026-09-08T04:00:00Z", shift: "shift-day" },
+	input: { employeeId: "EMP-001", logType: "in", time: "2026-09-08T04:00:00Z", shift: "shift-day" },
 });
 await p.hrAttendance.attendance.checkins.get({ id });
 await p.hrAttendance.attendance.checkins.list({ filters: { employeeId: "EMP-001" } });
@@ -36,22 +36,22 @@ await p.hrAttendance.attendance.checkins.delete({ id });
 
 ```ts title="attendance — correction requests"
 await p.hrAttendance.attendance.requests.create({
-  input: {
-    employeeId: "EMP-001",
-    fromDate: "2026-09-01",
-    toDate: "2026-09-02",
-    reason: "Missed punch",
-  },
+	input: {
+		employeeId: "EMP-001",
+		fromDate: "2026-09-01",
+		toDate: "2026-09-02",
+		reason: "Missed punch",
+	},
 });
 await p.hrAttendance.attendance.requests.update({
-  id,
-  patch: { reason: "Missed punch — approved shift" },
+	id,
+	patch: { reason: "Missed punch — approved shift" },
 });
 await p.hrAttendance.attendance.requests.approve({ id, approvedBy: "mgr-1" });
 await p.hrAttendance.attendance.requests.reject({
-  id,
-  rejectedBy: "mgr-1",
-  rejectionReason: "Insufficient proof",
+	id,
+	rejectedBy: "mgr-1",
+	rejectionReason: "Insufficient proof",
 });
 await p.hrAttendance.attendance.requests.list({ filters: { status: "pending" } });
 await p.hrAttendance.attendance.requests.delete({ id });
@@ -65,12 +65,12 @@ Overtime rate types and dated slips with approval, rejection, and summary aggreg
 
 ```ts title="overtime — types and slips"
 await p.hrAttendance.overtime.types.create({
-  input: {
-    name: "Standard OT",
-    amountCalculation: "fixed",
-    fixedHourlyRate: "500",
-    standardMultiplier: "1.5",
-  },
+	input: {
+		name: "Standard OT",
+		amountCalculation: "fixed",
+		fixedHourlyRate: "500",
+		standardMultiplier: "1.5",
+	},
 });
 await p.hrAttendance.overtime.types.update({ id, patch: { weekendMultiplier: "2" } });
 await p.hrAttendance.overtime.types.get({ id });
@@ -78,27 +78,27 @@ await p.hrAttendance.overtime.types.list({});
 await p.hrAttendance.overtime.types.delete({ id }); // soft delete isActive=false
 
 await p.hrAttendance.overtime.slips.create({
-  input: {
-    employeeId: "EMP-001",
-    overtimeType: "ot-standard",
-    fromDate: "2026-09-01",
-    toDate: "2026-09-02",
-    standardHours: "4",
-    holidayHours: "0",
-    weekendHours: "2",
-    totalOvertimeHours: "6",
-  },
+	input: {
+		employeeId: "EMP-001",
+		overtimeType: "ot-standard",
+		fromDate: "2026-09-01",
+		toDate: "2026-09-02",
+		standardHours: "4",
+		holidayHours: "0",
+		weekendHours: "2",
+		totalOvertimeHours: "6",
+	},
 });
 await p.hrAttendance.overtime.slips.approve({ id, approvedBy: "mgr-1" }); // computes amount when fixed
 await p.hrAttendance.overtime.slips.reject({
-  id,
-  rejectedBy: "mgr-1",
-  rejectionReason: "Exceeds cap",
+	id,
+	rejectedBy: "mgr-1",
+	rejectionReason: "Exceeds cap",
 });
 await p.hrAttendance.overtime.summary.get({
-  employeeId: "EMP-001",
-  fromDate: "2026-09-01",
-  toDate: "2026-09-30",
+	employeeId: "EMP-001",
+	fromDate: "2026-09-01",
+	toDate: "2026-09-30",
 });
 await p.hrAttendance.overtime.slips.list({ filters: { status: "pending" } });
 ```
@@ -113,7 +113,7 @@ Shift types, geofenced locations, dated assignments, requests, and weekly schedu
 
 ```ts title="shift — types and locations"
 await p.hrAttendance.shift.types.create({
-  input: { name: "Day", startTime: "09:00", endTime: "18:00", lateEntryGraceMinutes: 10 },
+	input: { name: "Day", startTime: "09:00", endTime: "18:00", lateEntryGraceMinutes: 10 },
 });
 await p.hrAttendance.shift.types.update({ id, patch: { enableAutoAttendance: true } });
 await p.hrAttendance.shift.types.get({ id });
@@ -121,7 +121,7 @@ await p.hrAttendance.shift.types.list({});
 await p.hrAttendance.shift.types.delete({ id }); // soft isActive=false
 
 await p.hrAttendance.shift.locations.create({
-  input: { name: "HQ Gate", latitude: "19.076", longitude: "72.877", radius: 500 },
+	input: { name: "HQ Gate", latitude: "19.076", longitude: "72.877", radius: 500 },
 });
 await p.hrAttendance.shift.locations.update({ id, patch: { radius: 300 } });
 await p.hrAttendance.shift.locations.list({});
@@ -129,46 +129,46 @@ await p.hrAttendance.shift.locations.list({});
 
 ```ts title="shift — assignments, requests, schedules"
 await p.hrAttendance.shift.assignments.create({
-  input: {
-    employeeId: "EMP-001",
-    shiftType: "shift-day",
-    startDate: "2026-09-01",
-    status: "active",
-  },
+	input: {
+		employeeId: "EMP-001",
+		shiftType: "shift-day",
+		startDate: "2026-09-01",
+		status: "active",
+	},
 });
 await p.hrAttendance.shift.assignments.update({ id, patch: { endDate: "2026-12-31" } });
 await p.hrAttendance.shift.assignments.deactivate({ id }); // status → inactive
 await p.hrAttendance.shift.assignments.list({ filters: { employeeId: "EMP-001" } });
 
 await p.hrAttendance.shift.requests.create({
-  input: {
-    employeeId: "EMP-001",
-    shiftType: "shift-night",
-    fromDate: "2026-09-15",
-    reason: "Personal",
-  },
+	input: {
+		employeeId: "EMP-001",
+		shiftType: "shift-night",
+		fromDate: "2026-09-15",
+		reason: "Personal",
+	},
 });
 await p.hrAttendance.shift.requests.approve({ id, approvedBy: "mgr-1" }); // creates assignment, links back
 await p.hrAttendance.shift.requests.reject({
-  id,
-  rejectedBy: "mgr-1",
-  rejectionReason: "Staffing",
+	id,
+	rejectedBy: "mgr-1",
+	rejectionReason: "Staffing",
 });
 await p.hrAttendance.shift.requests.list({ filters: { status: "pending" } });
 
 await p.hrAttendance.shift.schedules.create({
-  input: {
-    name: "Mon-Fri Day",
-    shiftType: "shift-day",
-    monday: true,
-    tuesday: true,
-    wednesday: true,
-    thursday: true,
-    friday: true,
-  },
+	input: {
+		name: "Mon-Fri Day",
+		shiftType: "shift-day",
+		monday: true,
+		tuesday: true,
+		wednesday: true,
+		thursday: true,
+		friday: true,
+	},
 });
 await p.hrAttendance.shift.scheduleAssignments.create({
-  input: { employeeId: "EMP-001", shiftSchedule: "sched-1", startDate: "2026-09-01" },
+	input: { employeeId: "EMP-001", shiftSchedule: "sched-1", startDate: "2026-09-01" },
 });
 await p.hrAttendance.shift.schedules.list({});
 await p.hrAttendance.shift.scheduleAssignments.list({ employeeId: "EMP-001" });

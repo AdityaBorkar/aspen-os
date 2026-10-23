@@ -3,14 +3,14 @@ import { defineConfig, defineDocs } from "fumadocs-mdx/config";
 import { z } from "zod";
 
 const docs = {
-  postprocess: { includeProcessedMarkdown: true },
-  schema: pageSchema.extend({
-    display: z.string().optional(),
-  }),
+	postprocess: { includeProcessedMarkdown: true },
+	schema: pageSchema.extend({
+		display: z.string().optional(),
+	}),
 };
 
 function definePackageDocs(dir: string) {
-  return defineDocs({ dir: `../packages/${dir}/docs`, docs });
+	return defineDocs({ dir: `../packages/${dir}/docs`, docs });
 }
 
 export const platform = definePackageDocs("platform");

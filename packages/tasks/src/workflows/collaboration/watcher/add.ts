@@ -1,34 +1,34 @@
-import { watcher } from "#/db-schemas/watcher";
-import { CreateWatcherSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
 import { object } from "valibot";
 
+import { watcher } from "#/db-schemas/watcher";
+import { CreateWatcherSchema } from "#/types";
+
 const CreateInputSchema = object({
-  input: CreateWatcherSchema,
+	input: CreateWatcherSchema,
 });
 
 export const addWatcher = Workflow.name("collaboration.add-watcher")
-  .input(CreateInputSchema)
-  .handler(async ({ input }, ctx) => {
-    const [existing] = await ctx.db
-      .select({ id: watcher.id })
-      .from(watcher)
-      .where(and(eq(watcher.task_id, input.taskId), eq(watcher.user_id, input.userId)))
-      .limit(1);
+	.input(CreateInputSchema)
+	.handler(async ({ input }, ctx) => {
+		const [existing] = await ctx.db
+			.select({ id: watcher.id })
+			.from(watcher)
+			.where(and(eq(watcher.task_id, input.taskId), eq(watcher.user_id, input.userId)))
+			.limit(1);
 
-    if (existing) {
-      return existing;
-    }
+		if (existing) {
+			return existing;
+		}
 
-    const [result] = await ctx.db
-      .insert(watcher)
-      .values({
-        task_id: input.taskId,
-        user_id: input.userId,
-      })
-      .returning();
+		const [result] = await ctx.db
+			.insert(watcher)
+			.values({
+				task_id: input.taskId,
+				user_id: input.userId,
+			})
+			.returning();
 
-    return result;
-  });
+		return result;
+	});

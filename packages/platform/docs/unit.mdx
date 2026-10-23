@@ -10,9 +10,9 @@ A **Unit** is an infrastructure service managed by the platform. There are exact
 
 ```ts title="src/server/types.ts"
 export interface Unit {
-  readonly $name: string;
-  $prepareInfra?: () => Promise<void>;
-  $cleanup: () => Promise<void>;
+	readonly $name: string;
+	$prepareInfra?: () => Promise<void>;
+	$cleanup: () => Promise<void>;
 }
 ```
 
@@ -20,14 +20,14 @@ Server units use a `$` prefix on lifecycle methods — separating framework call
 
 ```ts title="src/server/types.ts"
 export interface Module {
-  readonly $name: string;
-  readonly $dependencies: readonly string[];
-  readonly $consumes?: readonly string[];
-  $initialize: (units: any) => void;
-  $prepareInfra: () => ModuleInfra;
-  $prepareRuntime: () => void | Promise<void>;
-  $prepareTenant?: (tenantId: string) => Promise<void>;
-  $cleanup: () => void | Promise<void>;
+	readonly $name: string;
+	readonly $dependencies: readonly string[];
+	readonly $consumes?: readonly string[];
+	$initialize: (units: any) => void;
+	$prepareInfra: () => ModuleInfra;
+	$prepareRuntime: () => void | Promise<void>;
+	$prepareTenant?: (tenantId: string) => Promise<void>;
+	$cleanup: () => void | Promise<void>;
 }
 ```
 
@@ -47,11 +47,11 @@ All eight are constructed inside `TenantPlatform.createCore()`. `audit` takes no
 | `kvStore` | `KvStoreUnit`  | `"kvStore"` | `{ db }`                     | Key-value cache                               |
 
 <Callout type="info">
-  Each unit has a reference page under **Units**: [Database](/docs/platform/units/database),
-  [Auth](/docs/platform/units/auth), [PubSub](/docs/platform/units/pubsub),
-  [Storage](/docs/platform/units/storage), [KV Store](/docs/platform/units/kv-store),
-  [Logs](/docs/platform/units/logs), [RPC](/docs/platform/units/rpc),
-  [Audit](/docs/platform/units/audit).
+	Each unit has a reference page under **Units**: [Database](/docs/platform/units/database),
+	[Auth](/docs/platform/units/auth), [PubSub](/docs/platform/units/pubsub),
+	[Storage](/docs/platform/units/storage), [KV Store](/docs/platform/units/kv-store),
+	[Logs](/docs/platform/units/logs), [RPC](/docs/platform/units/rpc),
+	[Audit](/docs/platform/units/audit).
 </Callout>
 
 ### Dependency Graph
@@ -108,8 +108,8 @@ const p = TenantPlatform.create(
 `createCore()` instantiates each with `new` in dependency order; the resulting `PlatformUnits` is passed to `mod.$initialize(units)`.
 
 <Callout type="warn">
-  The unit set is fixed. You cannot add, remove, or replace units. `audit` takes no config and is
-  always instantiated.
+	The unit set is fixed. You cannot add, remove, or replace units. `audit` takes no config and is
+	always instantiated.
 </Callout>
 
 ## Unit Lifecycle
@@ -155,7 +155,7 @@ p.getUnit("auth");
 import { getContext } from "@aspen-os/platform/server";
 
 await p.run("$global", async () => {
-  const { audit, auth, db, log, pubsub } = getContext();
+	const { audit, auth, db, log, pubsub } = getContext();
 });
 ```
 

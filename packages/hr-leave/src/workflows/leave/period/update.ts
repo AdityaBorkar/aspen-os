@@ -1,27 +1,27 @@
-import { leavePeriod } from "#/db-schemas";
-import { UpdateLeavePeriodSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import { minLength, object, pipe, string } from "valibot";
 
+import { leavePeriod } from "#/db-schemas";
+import { UpdateLeavePeriodSchema } from "#/types";
+
 const InputSchema = object({
-  id: pipe(string(), minLength(1, "id is required")),
-  patch: UpdateLeavePeriodSchema,
+	id: pipe(string(), minLength(1, "id is required")),
+	patch: UpdateLeavePeriodSchema,
 });
 
 export const updateLeavePeriod = Workflow.name("hr.leave.period.update")
-  .input(InputSchema)
-  .handler(async (input, ctx) => {
-    const { id, patch } = input;
+	.input(InputSchema)
+	.handler(async (input, ctx) => {
+		const { id, patch } = input;
 
-    const parsed = patch;
+		const parsed = patch;
 
-    const [updated] = await ctx.db
-      .update(leavePeriod)
-      .set({ ...parsed, updated_at: new Date() })
-      .where(eq(leavePeriod.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(leavePeriod)
+			.set({ ...parsed, updated_at: new Date() })
+			.where(eq(leavePeriod.id, id))
+			.returning();
 
-    return updated;
-  });
+		return updated;
+	});

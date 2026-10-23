@@ -10,9 +10,9 @@ The Workspace module is a tenant-scoped surface for drafts, dashboards (with wid
 
 ```ts title="src/module.ts"
 export class Workspace implements Module {
-  static create(config?: WorkspaceModuleConfig): Workspace;
-  readonly $name = "workspace"; // proxy key: p.workspace
-  readonly $dependencies: readonly string[] = [];
+	static create(config?: WorkspaceModuleConfig): Workspace;
+	readonly $name = "workspace"; // proxy key: p.workspace
+	readonly $dependencies: readonly string[] = [];
 }
 ```
 
@@ -20,8 +20,8 @@ export class Workspace implements Module {
 
 ```ts title="src/types.ts"
 export interface WorkspaceModuleConfig {
-  maxRecentItems?: number; // default 50
-  quickSearchLimit?: number; // default 10
+	maxRecentItems?: number; // default 50
+	quickSearchLimit?: number; // default 10
 }
 ```
 

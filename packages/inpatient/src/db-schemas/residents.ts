@@ -5,16 +5,16 @@ import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareResident: typeof dbSchema.healthcareResident = dbSchema.healthcareResident;
 export const healthcareBedAssignment: typeof dbSchema.healthcareBedAssignment =
-  dbSchema.healthcareBedAssignment;
+	dbSchema.healthcareBedAssignment;
 export const healthcareGeriatricScore: typeof dbSchema.healthcareGeriatricScore =
-  dbSchema.healthcareGeriatricScore;
+	dbSchema.healthcareGeriatricScore;
 export const healthcarePolypharmacyReview: typeof dbSchema.healthcarePolypharmacyReview =
-  dbSchema.healthcarePolypharmacyReview;
+	dbSchema.healthcarePolypharmacyReview;
 export const healthcareDailyLog: typeof dbSchema.healthcareDailyLog = dbSchema.healthcareDailyLog;
 export const healthcareRound: typeof dbSchema.healthcareRound = dbSchema.healthcareRound;
 export const healthcareVisitLog: typeof dbSchema.healthcareVisitLog = dbSchema.healthcareVisitLog;
 export const healthcareStayCharge: typeof dbSchema.healthcareStayCharge =
-  dbSchema.healthcareStayCharge;
+	dbSchema.healthcareStayCharge;
 export type HealthcareResident = typeof dbSchema.healthcareResident.$inferSelect;
 export type NewHealthcareResident = typeof dbSchema.healthcareResident.$inferInsert;
 export type HealthcareBedAssignment = typeof dbSchema.healthcareBedAssignment.$inferSelect;
@@ -22,9 +22,9 @@ export type NewHealthcareBedAssignment = typeof dbSchema.healthcareBedAssignment
 export type HealthcareGeriatricScore = typeof dbSchema.healthcareGeriatricScore.$inferSelect;
 export type NewHealthcareGeriatricScore = typeof dbSchema.healthcareGeriatricScore.$inferInsert;
 export type HealthcarePolypharmacyReview =
-  typeof dbSchema.healthcarePolypharmacyReview.$inferSelect;
+	typeof dbSchema.healthcarePolypharmacyReview.$inferSelect;
 export type NewHealthcarePolypharmacyReview =
-  typeof dbSchema.healthcarePolypharmacyReview.$inferInsert;
+	typeof dbSchema.healthcarePolypharmacyReview.$inferInsert;
 export type HealthcareDailyLog = typeof dbSchema.healthcareDailyLog.$inferSelect;
 export type NewHealthcareDailyLog = typeof dbSchema.healthcareDailyLog.$inferInsert;
 export type HealthcareRound = typeof dbSchema.healthcareRound.$inferSelect;

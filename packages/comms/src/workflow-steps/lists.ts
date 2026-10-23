@@ -1,8 +1,8 @@
 import { clampListLimit, clampListOffset } from "#/utils/constants";
 
 export interface ListPaginationInput {
-  limit?: number;
-  offset?: number;
+	limit?: number;
+	offset?: number;
 }
 
 /**
@@ -11,5 +11,5 @@ export interface ListPaginationInput {
  * return an unbounded full-table scan.
  */
 export function listPagination(filters?: ListPaginationInput) {
-  return { limit: clampListLimit(filters?.limit), offset: clampListOffset(filters?.offset) };
+	return { limit: clampListLimit(filters?.limit), offset: clampListOffset(filters?.offset) };
 }

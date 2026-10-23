@@ -10,15 +10,15 @@ The DMS module is the unified document and file management surface built on `@as
 
 ```ts title="src/module.ts"
 export class Dms implements Module {
-  static create(config?: DmsModuleConfig): Dms;
-  readonly $name = "dms"; // proxy key: p.dms
-  readonly $dependencies: readonly string[] = ["masters"];
-  readonly $consumes: readonly string[] = [
-    "masters.contact_removed",
-    "masters.label_created",
-    "masters.label_updated",
-    "masters.label_removed",
-  ];
+	static create(config?: DmsModuleConfig): Dms;
+	readonly $name = "dms"; // proxy key: p.dms
+	readonly $dependencies: readonly string[] = ["masters"];
+	readonly $consumes: readonly string[] = [
+		"masters.contact_removed",
+		"masters.label_created",
+		"masters.label_updated",
+		"masters.label_removed",
+	];
 }
 ```
 
@@ -26,16 +26,16 @@ export class Dms implements Module {
 
 ```ts title="src/types.ts"
 type DmsModuleConfig = {
-  allowedContentTypes?: string[];
-  defaultAutoPurgeEveryHours?: number; // 24
-  defaultCompression?: CompressionOption; // { enabled: true, mode: "none" }
-  defaultDownloadLinkExpiry?: number; // 3600
-  defaultRetentionDays?: number; // 180
-  maxDownloadLinkExpiry?: number; // 604_800
-  maxFileSize?: number; // 5 GiB
-  maxNestingDepth?: number; // 20
-  maxVersions?: number; // 10
-  trashRetentionDays?: number; // 30
+	allowedContentTypes?: string[];
+	defaultAutoPurgeEveryHours?: number; // 24
+	defaultCompression?: CompressionOption; // { enabled: true, mode: "none" }
+	defaultDownloadLinkExpiry?: number; // 3600
+	defaultRetentionDays?: number; // 180
+	maxDownloadLinkExpiry?: number; // 604_800
+	maxFileSize?: number; // 5 GiB
+	maxNestingDepth?: number; // 20
+	maxVersions?: number; // 10
+	trashRetentionDays?: number; // 30
 };
 ```
 
@@ -139,8 +139,8 @@ flowchart LR
 Relationships are logical, workflow-enforced; `entity_type` is `dms_entity_type` (`file` | `folder`). No hard DB FKs to `masters` tables.
 
 <Callout type="info">
-  DMS is the single document/file surface — no parallel `drive` model. Contacts and label
-  definitions stay in `masters`; DMS keeps only grants, joins, and the `dms_label_cache` projection.
+	DMS is the single document/file surface — no parallel `drive` model. Contacts and label
+	definitions stay in `masters`; DMS keeps only grants, joins, and the `dms_label_cache` projection.
 </Callout>
 
 ## Lifecycle

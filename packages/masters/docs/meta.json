@@ -1,15 +1,15 @@
 {
-  "icon": "IconDatabase",
-  "pages": [
-    "overview",
-    "features",
-    "workflows",
-    "workflow-steps",
-    "access-control",
-    "events",
-    "db-schemas"
-  ],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Masters"
+	"icon": "IconDatabase",
+	"pages": [
+		"overview",
+		"features",
+		"workflows",
+		"workflow-steps",
+		"access-control",
+		"events",
+		"db-schemas"
+	],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Masters"
 }

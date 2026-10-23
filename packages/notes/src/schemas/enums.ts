@@ -1,7 +1,7 @@
-import { NOTES_ACCESS } from "#/utils/constants";
-
 import { NOTE_TYPE } from "@aspen-os/constants";
 import { picklist } from "valibot";
+
+import { NOTES_ACCESS } from "#/utils/constants";
 
 export const NotesAccessSchema = picklist(Object.values(NOTES_ACCESS));
 

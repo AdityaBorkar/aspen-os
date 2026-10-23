@@ -1,181 +1,181 @@
+import { count, eq } from "drizzle-orm";
+
 import { employee } from "#/db-schemas";
 import type { DepartmentTreeNode, OrgTreeNode } from "#/types";
 import type { Db } from "#/workflows/db";
-
-import { count, eq } from "drizzle-orm";
 
 // ─── Generic tree ────────────────────────────────────────────────────────────
 // One parent-map implementation shared by every hierarchy in HR. Callers supply
 // how to read the id/parent and how to build a node from an item + children.
 
 interface TreeItem {
-  id: string;
-  parentId: string | null;
+	id: string;
+	parentId: string | null;
 }
 
 export function buildTree<TItem extends TreeItem, TNode>(
-  items: TItem[],
-  build: (item: TItem, children: TNode[]) => TNode,
+	items: TItem[],
+	build: (item: TItem, children: TNode[]) => TNode,
 ): TNode[] {
-  const knownIds = new Set(items.map((item) => item.id));
-  const childrenByParent = new Map<string | null, TItem[]>();
-  for (const item of items) {
-    const parent = item.parentId !== null && knownIds.has(item.parentId) ? item.parentId : null;
-    const siblings = childrenByParent.get(parent) ?? [];
-    siblings.push(item);
-    childrenByParent.set(parent, siblings);
-  }
+	const knownIds = new Set(items.map((item) => item.id));
+	const childrenByParent = new Map<string | null, TItem[]>();
+	for (const item of items) {
+		const parent = item.parentId !== null && knownIds.has(item.parentId) ? item.parentId : null;
+		const siblings = childrenByParent.get(parent) ?? [];
+		siblings.push(item);
+		childrenByParent.set(parent, siblings);
+	}
 
-  const visit = (item: TItem): TNode =>
-    build(item, (childrenByParent.get(item.id) ?? []).map(visit));
+	const visit = (item: TItem): TNode =>
+		build(item, (childrenByParent.get(item.id) ?? []).map(visit));
 
-  return (childrenByParent.get(null) ?? []).map(visit);
+	return (childrenByParent.get(null) ?? []).map(visit);
 }
 
 function pruneTree<TNode extends { children: TNode[] }>(
-  nodes: TNode[],
-  depth: number | undefined,
+	nodes: TNode[],
+	depth: number | undefined,
 ): TNode[] {
-  if (depth === undefined) {
-    return nodes;
-  }
-  if (depth <= 0) {
-    return nodes.map((node) => ({ ...node, children: [] }));
-  }
-  return nodes.map((node) => ({ ...node, children: pruneTree(node.children, depth - 1) }));
+	if (depth === undefined) {
+		return nodes;
+	}
+	if (depth <= 0) {
+		return nodes.map((node) => ({ ...node, children: [] }));
+	}
+	return nodes.map((node) => ({ ...node, children: pruneTree(node.children, depth - 1) }));
 }
 
 export function collectSubtreeIds(
-  items: { id: string; parentId: string | null }[],
-  rootIds: string[],
+	items: { id: string; parentId: string | null }[],
+	rootIds: string[],
 ): string[] {
-  const childrenByParent = new Map<string | null, string[]>();
-  for (const item of items) {
-    const siblings = childrenByParent.get(item.parentId) ?? [];
-    siblings.push(item.id);
-    childrenByParent.set(item.parentId, siblings);
-  }
+	const childrenByParent = new Map<string | null, string[]>();
+	for (const item of items) {
+		const siblings = childrenByParent.get(item.parentId) ?? [];
+		siblings.push(item.id);
+		childrenByParent.set(item.parentId, siblings);
+	}
 
-  const result = new Set<string>(rootIds);
-  const stack = [...rootIds];
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (current === undefined) {
-      continue;
-    }
-    for (const childId of childrenByParent.get(current) ?? []) {
-      if (!result.has(childId)) {
-        result.add(childId);
-        stack.push(childId);
-      }
-    }
-  }
-  return [...result];
+	const result = new Set<string>(rootIds);
+	const stack = [...rootIds];
+	while (stack.length > 0) {
+		const current = stack.pop();
+		if (current === undefined) {
+			continue;
+		}
+		for (const childId of childrenByParent.get(current) ?? []) {
+			if (!result.has(childId)) {
+				result.add(childId);
+				stack.push(childId);
+			}
+		}
+	}
+	return [...result];
 }
 
 function findInForest<TNode extends { children: TNode[]; id: string }>(
-  forest: TNode[],
-  id: string,
+	forest: TNode[],
+	id: string,
 ): TNode | null {
-  const queue = [...forest];
-  for (const node of queue) {
-    if (node.id === id) {
-      return node;
-    }
-    queue.push(...node.children);
-  }
-  return null;
+	const queue = [...forest];
+	for (const node of queue) {
+		if (node.id === id) {
+			return node;
+		}
+		queue.push(...node.children);
+	}
+	return null;
 }
 
 // ─── Org chart ───────────────────────────────────────────────────────────────
 
 export interface EmployeeChartRow {
-  department: string;
-  firstName: string;
-  id: string;
-  image: string | null;
-  lastName: string;
-  reportsTo: string | null;
+	department: string;
+	firstName: string;
+	id: string;
+	image: string | null;
+	lastName: string;
+	reportsTo: string | null;
 }
 
 export function buildEmployeeTree(
-  employees: EmployeeChartRow[],
-  parentId: string | null,
+	employees: EmployeeChartRow[],
+	parentId: string | null,
 ): OrgTreeNode[] {
-  const rooted: (EmployeeChartRow & TreeItem)[] = employees.map((employeeItem) => ({
-    ...employeeItem,
-    parentId: employeeItem.reportsTo,
-  }));
-  const forest = buildTree<EmployeeChartRow & TreeItem, OrgTreeNode>(
-    rooted,
-    (employeeItem, children) => ({
-      children,
-      department: employeeItem.department,
-      id: employeeItem.id,
-      image: employeeItem.image,
-      name: `${employeeItem.firstName} ${employeeItem.lastName}`.trim(),
-    }),
-  );
-  if (parentId === null) {
-    return forest;
-  }
-  return findInForest(forest, parentId)?.children ?? [];
+	const rooted: (EmployeeChartRow & TreeItem)[] = employees.map((employeeItem) => ({
+		...employeeItem,
+		parentId: employeeItem.reportsTo,
+	}));
+	const forest = buildTree<EmployeeChartRow & TreeItem, OrgTreeNode>(
+		rooted,
+		(employeeItem, children) => ({
+			children,
+			department: employeeItem.department,
+			id: employeeItem.id,
+			image: employeeItem.image,
+			name: `${employeeItem.firstName} ${employeeItem.lastName}`.trim(),
+		}),
+	);
+	if (parentId === null) {
+		return forest;
+	}
+	return findInForest(forest, parentId)?.children ?? [];
 }
 
 // ─── Department tree ─────────────────────────────────────────────────────────
 
 export interface DepartmentCounts {
-  employeeCountByDepartment: Map<string, number>;
+	employeeCountByDepartment: Map<string, number>;
 }
 
 export async function getDepartmentCounts(db: Db): Promise<DepartmentCounts> {
-  const employeeCounts = await db
-    .select({ count: count(), departmentId: employee.department })
-    .from(employee)
-    .where(eq(employee.status, "active"))
-    .groupBy(employee.department);
+	const employeeCounts = await db
+		.select({ count: count(), departmentId: employee.department })
+		.from(employee)
+		.where(eq(employee.status, "active"))
+		.groupBy(employee.department);
 
-  return {
-    employeeCountByDepartment: new Map(employeeCounts.map((row) => [row.departmentId, row.count])),
-  };
+	return {
+		employeeCountByDepartment: new Map(employeeCounts.map((row) => [row.departmentId, row.count])),
+	};
 }
 
 export function buildDepartmentTree(
-  departments: {
-    code: string;
-    id: string;
-    manager: string | null;
-    name: string;
-    parent_department: string | null;
-  }[],
-  counts: DepartmentCounts,
-  options?: { depth?: number; rootIds?: Set<string> },
+	departments: {
+		code: string;
+		id: string;
+		manager: string | null;
+		name: string;
+		parent_department: string | null;
+	}[],
+	counts: DepartmentCounts,
+	options?: { depth?: number; rootIds?: Set<string> },
 ): DepartmentTreeNode[] {
-  const rooted = departments.map((departmentItem) => ({
-    ...departmentItem,
-    parentId: departmentItem.parent_department,
-  }));
-  const forest: DepartmentTreeNode[] = buildTree(rooted, (departmentItem, children) => ({
-    children,
-    code: departmentItem.code,
-    employeeCount: counts.employeeCountByDepartment.get(departmentItem.id) ?? 0,
-    headEmployeeId: departmentItem.manager,
-    id: departmentItem.id,
-    name: departmentItem.name,
-  }));
+	const rooted = departments.map((departmentItem) => ({
+		...departmentItem,
+		parentId: departmentItem.parent_department,
+	}));
+	const forest: DepartmentTreeNode[] = buildTree(rooted, (departmentItem, children) => ({
+		children,
+		code: departmentItem.code,
+		employeeCount: counts.employeeCountByDepartment.get(departmentItem.id) ?? 0,
+		headEmployeeId: departmentItem.manager,
+		id: departmentItem.id,
+		name: departmentItem.name,
+	}));
 
-  if (!options?.rootIds) {
-    return pruneTree(forest, options?.depth);
-  }
-  const wanted = options.rootIds;
-  const matches: DepartmentTreeNode[] = [];
-  const queue = [...forest];
-  for (const node of queue) {
-    if (wanted.has(node.id)) {
-      matches.push(node);
-    } else {
-      queue.push(...node.children);
-    }
-  }
-  return pruneTree(matches, options.depth);
+	if (!options?.rootIds) {
+		return pruneTree(forest, options?.depth);
+	}
+	const wanted = options.rootIds;
+	const matches: DepartmentTreeNode[] = [];
+	const queue = [...forest];
+	for (const node of queue) {
+		if (wanted.has(node.id)) {
+			matches.push(node);
+		} else {
+			queue.push(...node.children);
+		}
+	}
+	return pruneTree(matches, options.depth);
 }

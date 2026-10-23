@@ -4,7 +4,7 @@ import { defineFacetedQueryWorkflow } from "#/query/define-workflow";
 import { QueryAddressesSchema } from "#/schemas/query";
 
 export const queryAddresses = defineFacetedQueryWorkflow({
-  schema: QueryAddressesSchema,
-  source: ADDRESS_SOURCE,
-  table: masterAddress,
+	schema: QueryAddressesSchema,
+	source: ADDRESS_SOURCE,
+	table: masterAddress,
 });

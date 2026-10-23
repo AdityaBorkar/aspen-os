@@ -5,15 +5,15 @@ import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareSoapNote: typeof dbSchema.healthcareSoapNote = dbSchema.healthcareSoapNote;
 export const healthcareExamFinding: typeof dbSchema.healthcareExamFinding =
-  dbSchema.healthcareExamFinding;
+	dbSchema.healthcareExamFinding;
 export const healthcareChronicLog: typeof dbSchema.healthcareChronicLog =
-  dbSchema.healthcareChronicLog;
+	dbSchema.healthcareChronicLog;
 export const healthcareImmunization: typeof dbSchema.healthcareImmunization =
-  dbSchema.healthcareImmunization;
+	dbSchema.healthcareImmunization;
 export const healthcareRegisterEntry: typeof dbSchema.healthcareRegisterEntry =
-  dbSchema.healthcareRegisterEntry;
+	dbSchema.healthcareRegisterEntry;
 export const healthcareTriageEntry: typeof dbSchema.healthcareTriageEntry =
-  dbSchema.healthcareTriageEntry;
+	dbSchema.healthcareTriageEntry;
 export const healthcareProblem: typeof dbSchema.healthcareProblem = dbSchema.healthcareProblem;
 export type HealthcareSoapNote = typeof dbSchema.healthcareSoapNote.$inferSelect;
 export type NewHealthcareSoapNote = typeof dbSchema.healthcareSoapNote.$inferInsert;

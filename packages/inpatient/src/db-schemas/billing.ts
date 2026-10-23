@@ -6,11 +6,11 @@ import { dbSchema } from "@aspen-os/healthcare";
 export const healthcareInvoice: typeof dbSchema.healthcareInvoice = dbSchema.healthcareInvoice;
 export const healthcareReceipt: typeof dbSchema.healthcareReceipt = dbSchema.healthcareReceipt;
 export const healthcarePackageBalance: typeof dbSchema.healthcarePackageBalance =
-  dbSchema.healthcarePackageBalance;
+	dbSchema.healthcarePackageBalance;
 export const healthcarePricelist: typeof dbSchema.healthcarePricelist =
-  dbSchema.healthcarePricelist;
+	dbSchema.healthcarePricelist;
 export const healthcareCreditDebitNote: typeof dbSchema.healthcareCreditDebitNote =
-  dbSchema.healthcareCreditDebitNote;
+	dbSchema.healthcareCreditDebitNote;
 export const healthcareAdvance: typeof dbSchema.healthcareAdvance = dbSchema.healthcareAdvance;
 export type HealthcareInvoice = typeof dbSchema.healthcareInvoice.$inferSelect;
 export type NewHealthcareInvoice = typeof dbSchema.healthcareInvoice.$inferInsert;

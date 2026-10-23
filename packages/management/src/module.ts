@@ -1,3 +1,11 @@
+import type {
+	DatabaseUnit,
+	Module,
+	ModuleInfra,
+	StorageUnit,
+	Unit,
+} from "@aspen-os/platform/server";
+
 import { acl } from "#/auth";
 import { control_plane_schemas, tenant_schemas } from "#/db-schemas";
 import { events } from "#/pubsub";
@@ -8,8 +16,8 @@ import { getOrganizationLogoUrl } from "#/workflows/organization/logo/get-url";
 import { removeOrganizationLogo } from "#/workflows/organization/logo/remove";
 import { uploadOrganizationLogo } from "#/workflows/organization/logo/upload";
 import {
-  attachOrganizationLogo,
-  issueOrganizationLogoUploadUrl,
+	attachOrganizationLogo,
+	issueOrganizationLogoUploadUrl,
 } from "#/workflows/organization/logo/upload-url";
 import { updateOrganization } from "#/workflows/organization/update";
 import { activateSp } from "#/workflows/sp/activate";
@@ -22,8 +30,8 @@ import { getServiceProviderLogoUrl } from "#/workflows/sp/logo/get-url";
 import { removeServiceProviderLogo } from "#/workflows/sp/logo/remove";
 import { uploadServiceProviderLogo } from "#/workflows/sp/logo/upload";
 import {
-  attachServiceProviderLogo,
-  issueServiceProviderLogoUploadUrl,
+	attachServiceProviderLogo,
+	issueServiceProviderLogoUploadUrl,
 } from "#/workflows/sp/logo/upload-url";
 import { updateSp } from "#/workflows/sp/update";
 import { listSpUsers } from "#/workflows/sp/user/list";
@@ -59,136 +67,128 @@ import { assignRole } from "#/workflows/user/role/assign";
 import { assignToServiceProvider } from "#/workflows/user/sp/assign";
 import { updateUser } from "#/workflows/user/update";
 
-import type {
-  DatabaseUnit,
-  Module,
-  ModuleInfra,
-  StorageUnit,
-  Unit,
-} from "@aspen-os/platform/server";
-
 export type ManagementPlaneConfig = undefined;
 
 function isUnit(unit: Unit | undefined, name: "db"): unit is DatabaseUnit;
 function isUnit(unit: Unit | undefined, name: "storage"): unit is StorageUnit;
 function isUnit(unit: Unit | undefined, name: string): boolean {
-  return unit?.$name === name;
+	return unit?.$name === name;
 }
 
 export class ManagementPlane implements Module {
-  static create(config: ManagementPlaneConfig): ManagementPlane {
-    return new ManagementPlane(config);
-  }
+	static create(config: ManagementPlaneConfig): ManagementPlane {
+		return new ManagementPlane(config);
+	}
 
-  readonly $name = "management";
-  readonly $dependencies: readonly string[] = [];
-  readonly $config: ManagementPlaneConfig;
+	readonly $name = "management";
+	readonly $dependencies: readonly string[] = [];
+	readonly $config: ManagementPlaneConfig;
 
-  #db: DatabaseUnit | null = null;
+	#db: DatabaseUnit | null = null;
 
-  constructor(config: ManagementPlaneConfig) {
-    this.$config = config;
-  }
+	constructor(config: ManagementPlaneConfig) {
+		this.$config = config;
+	}
 
-  $prepareInfra(): ModuleInfra {
-    return {
-      auth: { acl },
-      db: { control_plane_schemas, tenant_schemas },
-      events,
-    };
-  }
+	$prepareInfra(): ModuleInfra {
+		return {
+			auth: { acl },
+			db: { control_plane_schemas, tenant_schemas },
+			events,
+		};
+	}
 
-  $initialize(units: Record<string, Unit>): void {
-    const { db, storage } = units;
-    if (isUnit(db, "db")) {
-      this.#db = db;
-    }
-    if (isUnit(storage, "storage")) {
-      setManagementStorage(storage);
-    }
-  }
+	$initialize(units: Record<string, Unit>): void {
+		const { db, storage } = units;
+		if (isUnit(db, "db")) {
+			this.#db = db;
+		}
+		if (isUnit(storage, "storage")) {
+			setManagementStorage(storage);
+		}
+	}
 
-  $prepareRuntime() {}
+	$prepareRuntime() {}
 
-  $cleanup() {
-    this.#db = null;
-    resetManagementRuntime();
-  }
+	$cleanup() {
+		this.#db = null;
+		resetManagementRuntime();
+	}
 
-  #requireDb(): DatabaseUnit {
-    if (!this.#db) {
-      throw new Error("ManagementPlane not initialized");
-    }
-    return this.#db;
-  }
+	#requireDb(): DatabaseUnit {
+		if (!this.#db) {
+			throw new Error("ManagementPlane not initialized");
+		}
+		return this.#db;
+	}
 
-  get tenants() {
-    return {
-      activate: activateTenant,
-      assignServiceProvider,
-      attachLogo: attachTenantLogo,
-      churn: churnTenant,
-      get: getTenant,
-      getBySlug: getTenantBySlug,
-      getFullBySlug: getTenantFullBySlug,
-      getLogoUrl: getTenantLogoUrl,
-      issueLogoUploadUrl: issueTenantLogoUploadUrl,
-      list: listTenants,
-      listBranding: listTenantBranding,
-      listByUser: listTenantsByUser,
-      onboard: createOnboardTenant(this.#requireDb()),
-      reactivate: reactivateTenant,
-      removeLogo: removeTenantLogo,
-      resolveDatabase: createResolveTenantDatabase(this.#requireDb()),
-      suspend: suspendTenant,
-      unassignServiceProvider,
-      update: updateTenant,
-      uploadLogo: uploadTenantLogo,
-    };
-  }
+	get tenants() {
+		return {
+			activate: activateTenant,
+			assignServiceProvider,
+			attachLogo: attachTenantLogo,
+			churn: churnTenant,
+			get: getTenant,
+			getBySlug: getTenantBySlug,
+			getFullBySlug: getTenantFullBySlug,
+			getLogoUrl: getTenantLogoUrl,
+			issueLogoUploadUrl: issueTenantLogoUploadUrl,
+			list: listTenants,
+			listBranding: listTenantBranding,
+			listByUser: listTenantsByUser,
+			onboard: createOnboardTenant(this.#requireDb()),
+			reactivate: reactivateTenant,
+			removeLogo: removeTenantLogo,
+			resolveDatabase: createResolveTenantDatabase(this.#requireDb()),
+			suspend: suspendTenant,
+			unassignServiceProvider,
+			update: updateTenant,
+			uploadLogo: uploadTenantLogo,
+		};
+	}
 
-  readonly tenantMembers = {
-    create: createTenantMember,
-    get: getTenantMember,
-    list: listTenantMembers,
-    remove: removeTenantMember,
-    update: updateTenantMember,
-  };
+	readonly tenantMembers = {
+		create: createTenantMember,
+		get: getTenantMember,
+		list: listTenantMembers,
+		remove: removeTenantMember,
+		update: updateTenantMember,
+	};
 
-  readonly serviceProviders = {
-    activate: activateSp,
-    attachLogo: attachServiceProviderLogo,
-    create: createSp,
-    deactivate: deactivateSp,
-    get: getSp,
-    getLogoUrl: getServiceProviderLogoUrl,
-    issueLogoUploadUrl: issueServiceProviderLogoUploadUrl,
-    list: listSps,
-    listAssignedTenants,
-    listUsers: listSpUsers,
-    removeLogo: removeServiceProviderLogo,
-    update: updateSp,
-    uploadLogo: uploadServiceProviderLogo,
-  };
+	readonly serviceProviders = {
+		activate: activateSp,
+		attachLogo: attachServiceProviderLogo,
+		create: createSp,
+		deactivate: deactivateSp,
+		get: getSp,
+		getLogoUrl: getServiceProviderLogoUrl,
+		issueLogoUploadUrl: issueServiceProviderLogoUploadUrl,
+		list: listSps,
+		listAssignedTenants,
+		listUsers: listSpUsers,
+		removeLogo: removeServiceProviderLogo,
+		update: updateSp,
+		uploadLogo: uploadServiceProviderLogo,
+	};
 
-  readonly organizations = {
-    attachLogo: attachOrganizationLogo,
-    get: getOrganization,
-    getLogoUrl: getOrganizationLogoUrl,
-    issueLogoUploadUrl: issueOrganizationLogoUploadUrl,
-    list: listOrganizations,
-    removeLogo: removeOrganizationLogo,
-    update: updateOrganization,
-    uploadLogo: uploadOrganizationLogo,
-  };
+	readonly organizations = {
+		attachLogo: attachOrganizationLogo,
+		get: getOrganization,
+		getLogoUrl: getOrganizationLogoUrl,
+		issueLogoUploadUrl: issueOrganizationLogoUploadUrl,
+		list: listOrganizations,
+		removeLogo: removeOrganizationLogo,
+		update: updateOrganization,
+		uploadLogo: uploadOrganizationLogo,
+	};
 
-  readonly users = {
-    assignRole,
-    assignToServiceProvider,
-    create: createUser,
-    delete: deleteUser,
-    get: getUser,
-    list: listUsers,
-    update: updateUser,
-  };
+	readonly users = {
+		assignRole,
+		assignToServiceProvider,
+		create: createUser,
+		delete: deleteUser,
+		get: getUser,
+		list: listUsers,
+		update: updateUser,
+	};
 }

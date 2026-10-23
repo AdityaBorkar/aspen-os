@@ -12,14 +12,14 @@ The platform is organized around three concepts: **units** (infrastructure), **m
 
 ```json title="package.json"
 {
-  "exports": {
-    "./client": { "default": "./.output/client/index.js", "types": "./.output/client/index.d.ts" },
-    "./server": { "default": "./.output/server/index.js", "types": "./.output/server/index.d.ts" },
-    "./server/db-schemas": {
-      "default": "./.output/server/db/schema/index.js",
-      "types": "./.output/server/db/schema/index.d.ts"
-    }
-  }
+	"exports": {
+		"./client": { "default": "./.output/client/index.js", "types": "./.output/client/index.d.ts" },
+		"./server": { "default": "./.output/server/index.js", "types": "./.output/server/index.d.ts" },
+		"./server/db-schemas": {
+			"default": "./.output/server/db/schema/index.js",
+			"types": "./.output/server/db/schema/index.d.ts"
+		}
+	}
 }
 ```
 
@@ -55,12 +55,12 @@ Exports a single `Platform` class (browser-side, 3 units: `auth`, `logs`, `rpc` 
 
 ```ts title="src/server/base-platform.ts"
 type CommonConfig = {
-  auth: AuthConfig;
-  kvStore: KvStoreConfig;
-  logs: LogConfig;
-  pubsub: PubSubConfig;
-  rpc: RpcConfig;
-  storage: StorageConfig;
+	auth: AuthConfig;
+	kvStore: KvStoreConfig;
+	logs: LogConfig;
+	pubsub: PubSubConfig;
+	rpc: RpcConfig;
+	storage: StorageConfig;
 };
 // TenantConfig = CommonConfig & { db: TenantDatabaseConfig }
 ```

@@ -12,7 +12,7 @@ Every event and reminder carries an **audience**: `organization`, `group` (an hr
 import { Calendar } from "@aspen-os/calendar";
 
 const calendar = Calendar.create({
-  reminderScanCron: "* * * * *",
+	reminderScanCron: "* * * * *",
 });
 ```
 

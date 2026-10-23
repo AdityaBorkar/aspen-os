@@ -4,7 +4,7 @@ import { ENTITY_SOURCE } from "#/query/entities";
 import { QueryEntitiesSchema } from "#/schemas/query";
 
 export const queryEntities = defineFacetedQueryWorkflow({
-  schema: QueryEntitiesSchema,
-  source: ENTITY_SOURCE,
-  table: masterEntity,
+	schema: QueryEntitiesSchema,
+	source: ENTITY_SOURCE,
+	table: masterEntity,
 });

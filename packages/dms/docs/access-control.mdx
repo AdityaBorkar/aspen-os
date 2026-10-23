@@ -12,15 +12,15 @@ The DMS module declares its ACL via `defineAcl()`, which the platform merges fro
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-  classField: ["create", "deactivate", "read", "update"],
-  class: ["archive", "create", "read", "update"],
-  file: ["classify", "create", "delete", "download", "read", "restore", "update"],
-  folder: ["create", "delete", "read", "update"],
-  label: ["create", "delete", "read", "update"],
-  legalHold: ["create", "read"],
-  publicLink: ["create", "delete", "read", "update"],
-  setting: ["read", "update"],
-  share: ["create", "delete", "read", "update"],
+	classField: ["create", "deactivate", "read", "update"],
+	class: ["archive", "create", "read", "update"],
+	file: ["classify", "create", "delete", "download", "read", "restore", "update"],
+	folder: ["create", "delete", "read", "update"],
+	label: ["create", "delete", "read", "update"],
+	legalHold: ["create", "read"],
+	publicLink: ["create", "delete", "read", "update"],
+	setting: ["read", "update"],
+	share: ["create", "delete", "read", "update"],
 });
 ```
 
@@ -49,7 +49,7 @@ The following DMS semantics are **admin-only by design** and must be enforced by
 Ordinary users may soft-delete their own files and folders and restore them.
 
 <Callout type="info">
-  The ACL is the *declaration* of operations. Role definitions and permission enforcement are
-  application-level concerns — the module exposes the workflows that perform these operations; the
-  host app decides who may call them.
+	The ACL is the *declaration* of operations. Role definitions and permission enforcement are
+	application-level concerns — the module exposes the workflows that perform these operations; the
+	host app decides who may call them.
 </Callout>

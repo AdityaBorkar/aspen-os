@@ -10,8 +10,8 @@ The hr-attendance module owns attendance records, check-ins, overtime, and shift
 
 ```ts title="src/module.ts"
 export class HrAttendance implements Module {
-  readonly $name = "hrAttendance"; // proxy key: p.hrAttendance
-  readonly $dependencies = [] as const;
+	readonly $name = "hrAttendance"; // proxy key: p.hrAttendance
+	readonly $dependencies = [] as const;
 }
 ```
 
@@ -19,7 +19,7 @@ export class HrAttendance implements Module {
 
 ```ts title="src/module.ts"
 export interface HrAttendanceModuleConfig {
-  country: "INDIA";
+	country: "INDIA";
 }
 ```
 
@@ -120,13 +120,13 @@ All links are soft text FKs (no DB constraints); `shift_type` existence is valid
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-  attendance: ["approve", "create", "read", "reject", "update"],
-  overtime: ["approve", "create", "read", "reject", "update"],
-  shift: ["approve", "create", "read", "reject", "update"],
+	attendance: ["approve", "create", "read", "reject", "update"],
+	overtime: ["approve", "create", "read", "reject", "update"],
+	shift: ["approve", "create", "read", "reject", "update"],
 });
 ```
 
 <Callout type="info">
-  `hr.daily-attendance-sync` is the only scheduled topic — no in-repo subscription yet; the host
-  must subscribe if it implements auto-attendance synthesis.
+	`hr.daily-attendance-sync` is the only scheduled topic — no in-repo subscription yet; the host
+	must subscribe if it implements auto-attendance synthesis.
 </Callout>

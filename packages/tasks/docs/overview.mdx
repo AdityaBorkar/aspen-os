@@ -121,7 +121,7 @@ flowchart LR
 All relationships are logical (text FKs), workflow-enforced; `task` parent depth and cycle checks are code guards.
 
 <Callout type="info">
-  Saved views live in `@aspen-os/masters` as `p.masters.filterViews` (`domain: "tasks:task"`). Task
-  reminders live in `@aspen-os/calendar` (`targetType = task`) via the `task.due_date_changed`
-  bridge — this module owns no reminder surface.
+	Saved views live in `@aspen-os/masters` as `p.masters.filterViews` (`domain: "tasks:task"`). Task
+	reminders live in `@aspen-os/calendar` (`targetType = task`) via the `task.due_date_changed`
+	bridge — this module owns no reminder surface.
 </Callout>

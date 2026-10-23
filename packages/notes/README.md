@@ -35,17 +35,17 @@ await platform.prepare();
 
 // Quick-capture note
 await platform.notes.notes.create({
-  input: { title: "Call notes", body: "Follow up on pricing", type: "call" },
+	input: { title: "Call notes", body: "Follow up on pricing", type: "call" },
 });
 
 // Scoped annotation note
 await platform.notes.notes.create({
-  input: {
-    body: "Waiting on legal review",
-    scopeType: "masters:contact",
-    scopeId: contactId,
-    access: "global",
-  },
+	input: {
+		body: "Waiting on legal review",
+		scopeType: "masters:contact",
+		scopeId: contactId,
+		access: "global",
+	},
 });
 ```
 

@@ -1,17 +1,17 @@
-import {
-  ATTENDEE_STATUS,
-  ATTENDEE_TYPE,
-  CALENDAR_AUDIENCE,
-  EVENT_STATUS,
-  RECURRENCE_FREQUENCY,
-  REMINDER_CHANNEL,
-  REMINDER_INTERVAL,
-  REMINDER_TARGET,
-  REMINDER_TYPE,
-  WEEKDAY,
-} from "#/utils/constants";
-
 import { picklist } from "valibot";
+
+import {
+	ATTENDEE_STATUS,
+	ATTENDEE_TYPE,
+	CALENDAR_AUDIENCE,
+	EVENT_STATUS,
+	RECURRENCE_FREQUENCY,
+	REMINDER_CHANNEL,
+	REMINDER_INTERVAL,
+	REMINDER_TARGET,
+	REMINDER_TYPE,
+	WEEKDAY,
+} from "#/utils/constants";
 
 export const CalendarAudienceTypeSchema = picklist(Object.values(CALENDAR_AUDIENCE));
 

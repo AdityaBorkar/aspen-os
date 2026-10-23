@@ -1,14 +1,14 @@
-import {
-  COMPRESSION_MODE,
-  ENTITY_TYPE,
-  FIELD_TYPE,
-  FILE_STATUS,
-  GRANTEE_TYPE,
-  PUBLIC_LINK_PERMISSION,
-  SHARE_PERMISSION,
-} from "#/utils/constants";
-
 import { picklist } from "valibot";
+
+import {
+	COMPRESSION_MODE,
+	ENTITY_TYPE,
+	FIELD_TYPE,
+	FILE_STATUS,
+	GRANTEE_TYPE,
+	PUBLIC_LINK_PERMISSION,
+	SHARE_PERMISSION,
+} from "#/utils/constants";
 
 export const FileStatusSchema = picklist(Object.values(FILE_STATUS));
 
@@ -25,11 +25,11 @@ export const CompressionModeSchema = picklist(Object.values(COMPRESSION_MODE));
 export const FieldTypeSchema = picklist(Object.values(FIELD_TYPE));
 
 export {
-  COMPRESSION_MODE,
-  ENTITY_TYPE,
-  FIELD_TYPE,
-  FILE_STATUS,
-  GRANTEE_TYPE,
-  PUBLIC_LINK_PERMISSION,
-  SHARE_PERMISSION,
+	COMPRESSION_MODE,
+	ENTITY_TYPE,
+	FIELD_TYPE,
+	FILE_STATUS,
+	GRANTEE_TYPE,
+	PUBLIC_LINK_PERMISSION,
+	SHARE_PERMISSION,
 };

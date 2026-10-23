@@ -1,7 +1,7 @@
 {
-  "icon": "IconHeartPulse",
-  "pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Healthcare"
+	"icon": "IconHeartPulse",
+	"pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Healthcare"
 }

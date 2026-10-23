@@ -43,60 +43,60 @@ export { createNotify } from "./notification/notify";
 export { createProvider } from "./provider/create";
 
 export const channelActions = {
-  activate: activateChannel,
-  deactivate: deactivateChannel,
-  get: getChannel,
-  list: listChannels,
-  setDefault: setDefaultChannel,
-  update: updateChannel,
+	activate: activateChannel,
+	deactivate: deactivateChannel,
+	get: getChannel,
+	list: listChannels,
+	setDefault: setDefaultChannel,
+	update: updateChannel,
 } as const;
 
 export const providerActions = {
-  activate: activateProvider,
-  deactivate: deactivateProvider,
-  get: getProvider,
-  list: listProviders,
-  update: updateProvider,
+	activate: activateProvider,
+	deactivate: deactivateProvider,
+	get: getProvider,
+	list: listProviders,
+	update: updateProvider,
 } as const;
 
 export const push = {
-  list: listPushSubscriptions,
-  subscribe: subscribePush,
-  unsubscribe: unsubscribePush,
+	list: listPushSubscriptions,
+	subscribe: subscribePush,
+	unsubscribe: unsubscribePush,
 } as const;
 
 export const notifications = {
-  dismiss,
-  get: getNotification,
-  getInbox,
-  list: listNotifications,
-  markRead,
-  markUnread,
-  unreadCount,
+	dismiss,
+	get: getNotification,
+	getInbox,
+	list: listNotifications,
+	markRead,
+	markUnread,
+	unreadCount,
 } as const;
 
 export const preferences = {
-  get: getPreference,
-  list: listPreferences,
-  set: setPreference,
+	get: getPreference,
+	list: listPreferences,
+	set: setPreference,
 } as const;
 
 export const templates = {
-  activate: activateTemplate,
-  create: createTemplate,
-  deactivate: deactivateTemplate,
-  get: getTemplate,
-  list: listTemplates,
-  update: updateTemplate,
+	activate: activateTemplate,
+	create: createTemplate,
+	deactivate: deactivateTemplate,
+	get: getTemplate,
+	list: listTemplates,
+	update: updateTemplate,
 } as const;
 
 export const settings = {
-  get: getSettingWorkflow,
-  set: setSettingWorkflow,
+	get: getSettingWorkflow,
+	set: setSettingWorkflow,
 } as const;
 
 export const messages = {
-  get: getMessage,
-  list: listMessages,
-  retry: retryMessage,
+	get: getMessage,
+	list: listMessages,
+	retry: retryMessage,
 } as const;

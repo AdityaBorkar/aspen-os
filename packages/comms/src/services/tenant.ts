@@ -13,34 +13,34 @@ import { object, optional, safeParse, string } from "valibot";
 const TenantMetadataSchema = object({ tenantId: optional(string()) });
 
 export function tenantIdFromMetadata(
-  metadata: Record<string, JsonValue> | null | undefined,
+	metadata: Record<string, JsonValue> | null | undefined,
 ): string | null {
-  const parsed = safeParse(TenantMetadataSchema, metadata ?? {});
-  if (!parsed.success || !parsed.output.tenantId) {
-    return null;
-  }
-  return parsed.output.tenantId;
+	const parsed = safeParse(TenantMetadataSchema, metadata ?? {});
+	if (!parsed.success || !parsed.output.tenantId) {
+		return null;
+	}
+	return parsed.output.tenantId;
 }
 
 export function requireTenantIdFromMetadata(
-  metadata: Record<string, JsonValue> | null | undefined,
-  scope: string,
+	metadata: Record<string, JsonValue> | null | undefined,
+	scope: string,
 ): string {
-  const tenantId = tenantIdFromMetadata(metadata);
-  if (!tenantId) {
-    throw new Error(`Cannot route ${scope}: message metadata is missing tenantId.`);
-  }
-  return tenantId;
+	const tenantId = tenantIdFromMetadata(metadata);
+	if (!tenantId) {
+		throw new Error(`Cannot route ${scope}: message metadata is missing tenantId.`);
+	}
+	return tenantId;
 }
 
 export async function runInTenantContext<TValue>(
-  dbUnit: DatabaseUnit,
-  tenantId: string,
-  fn: (db: PostgresJsDatabase) => Promise<TValue>,
+	dbUnit: DatabaseUnit,
+	tenantId: string,
+	fn: (db: PostgresJsDatabase) => Promise<TValue>,
 ): Promise<TValue> {
-  if (isGlobalTenantId(tenantId)) {
-    return fn(dbUnit.controlPlaneDb);
-  }
-  const db = await dbUnit.getTenantDb(tenantId);
-  return fn(db);
+	if (isGlobalTenantId(tenantId)) {
+		return fn(dbUnit.controlPlaneDb);
+	}
+	const db = await dbUnit.getTenantDb(tenantId);
+	return fn(db);
 }

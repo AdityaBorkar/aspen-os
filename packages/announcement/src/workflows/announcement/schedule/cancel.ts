@@ -1,28 +1,28 @@
-import { announcement } from "#/db-schemas";
-import { fetchAnnouncementById } from "#/utils/announcement-utils";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import { minLength, object, pipe, string } from "valibot";
 
+import { announcement } from "#/db-schemas";
+import { fetchAnnouncementById } from "#/utils/announcement-utils";
+
 const InputSchema = object({
-  id: pipe(string(), minLength(1, "id is required")),
+	id: pipe(string(), minLength(1, "id is required")),
 });
 
 export const cancelScheduleAnnouncement = Workflow.name("announcement.schedule.cancel")
-  .input(InputSchema)
-  .handler(async ({ id }, ctx) => {
-    const existing = await fetchAnnouncementById(ctx.db, id);
+	.input(InputSchema)
+	.handler(async ({ id }, ctx) => {
+		const existing = await fetchAnnouncementById(ctx.db, id);
 
-    if (existing.status !== "scheduled") {
-      throw new Error("Only scheduled announcements can have their schedule cancelled.");
-    }
+		if (existing.status !== "scheduled") {
+			throw new Error("Only scheduled announcements can have their schedule cancelled.");
+		}
 
-    const [updated] = await ctx.db
-      .update(announcement)
-      .set({ scheduled_for: null, status: "draft", updated_at: new Date() })
-      .where(eq(announcement.id, id))
-      .returning();
+		const [updated] = await ctx.db
+			.update(announcement)
+			.set({ scheduled_for: null, status: "draft", updated_at: new Date() })
+			.where(eq(announcement.id, id))
+			.returning();
 
-    return updated;
-  });
+		return updated;
+	});

@@ -10,8 +10,8 @@ The hr-core module owns canonical employee records, position structure, lifecycl
 
 ```ts title="src/module.ts"
 export class HrCore implements Module {
-  readonly $name = "hrCore"; // proxy key: p.hrCore
-  readonly $dependencies = [] as const;
+	readonly $name = "hrCore"; // proxy key: p.hrCore
+	readonly $dependencies = [] as const;
 }
 ```
 
@@ -19,7 +19,7 @@ export class HrCore implements Module {
 
 ```ts title="src/module.ts"
 export interface HrCoreModuleConfig {
-  country: "INDIA";
+	country: "INDIA";
 }
 ```
 
@@ -87,13 +87,13 @@ Onboarding, promotion, transfer, separation are first-class tracks (`employee_on
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-  employee: ["create", "delete", "read", "update"],
-  hrPermission: ["create", "delete", "read", "update"],
-  hrRole: ["create", "delete", "read", "update"],
-  hrUser: ["create", "delete", "read", "update"],
-  lifecycle: ["approve", "create", "read", "reject", "update"],
-  position: ["create", "delete", "read", "update"],
-  config: ["create", "delete", "read", "update"],
+	employee: ["create", "delete", "read", "update"],
+	hrPermission: ["create", "delete", "read", "update"],
+	hrRole: ["create", "delete", "read", "update"],
+	hrUser: ["create", "delete", "read", "update"],
+	lifecycle: ["approve", "create", "read", "reject", "update"],
+	position: ["create", "delete", "read", "update"],
+	config: ["create", "delete", "read", "update"],
 });
 ```
 
@@ -141,8 +141,8 @@ flowchart LR
 All cross-table links are soft text FKs (no DB constraints); invariants are workflow-enforced. `hr-attendance`, `hr-leave`, and `announcement` reference `employee` via soft IDs without a hard FK.
 
 <Callout type="warn">
-  `lifecycle.separation_completed` and `lifecycle.transfer_approved` are consumed internally for
-  position reconciliation — closing open-ended assignments and emitting `position.unassigned`. Hosts
-  subscribing to `position.unassigned` must handle both direct unassigns and reconciliation-emitted
-  ones.
+	`lifecycle.separation_completed` and `lifecycle.transfer_approved` are consumed internally for
+	position reconciliation — closing open-ended assignments and emitting `position.unassigned`. Hosts
+	subscribing to `position.unassigned` must handle both direct unassigns and reconciliation-emitted
+	ones.
 </Callout>

@@ -18,8 +18,8 @@ Split `ModuleInfra.db.schemas` into two fields:
 
 ```ts
 db: {
-  control_plane_schemas: Record<string, unknown>;
-  tenant_schemas: Record<string, unknown>;
+	control_plane_schemas: Record<string, unknown>;
+	tenant_schemas: Record<string, unknown>;
 }
 ```
 

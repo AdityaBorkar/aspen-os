@@ -4,7 +4,7 @@ import { LABEL_SOURCE } from "#/query/labels";
 import { QueryLabelsSchema } from "#/schemas/query";
 
 export const queryLabels = defineFacetedQueryWorkflow({
-  schema: QueryLabelsSchema,
-  source: LABEL_SOURCE,
-  table: masterLabel,
+	schema: QueryLabelsSchema,
+	source: LABEL_SOURCE,
+	table: masterLabel,
 });

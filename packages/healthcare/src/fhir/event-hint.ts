@@ -13,29 +13,29 @@ import { literal, minLength, nullish, object, optional, pipe, string } from "val
 import type { InferOutput } from "valibot";
 
 export const FhirHintSchema = object({
-  id: pipe(string(), minLength(1, "FHIR hint id is required")),
-  mapsTo: optional(string()),
-  resourceType: pipe(string(), minLength(1, "FHIR hint resourceType is required")),
+	id: pipe(string(), minLength(1, "FHIR hint id is required")),
+	mapsTo: optional(string()),
+	resourceType: pipe(string(), minLength(1, "FHIR hint resourceType is required")),
 });
 
 export type FhirHintInput = InferOutput<typeof FhirHintSchema>;
 
 export function toFhirHint(resourceType: string, id: string): FhirHintInput {
-  return { id, mapsTo: `${resourceType}/${id}`, resourceType };
+	return { id, mapsTo: `${resourceType}/${id}`, resourceType };
 }
 
 export const NURSING_ORDER_MIRROR_VERSION = 1 as const;
 
 export const NursingOrderMirrorSchema = object({
-  dueAt: nullish(string()),
-  encounterId: nullish(string()),
-  healthcareTaskId: string(),
-  kind: nullish(string()),
-  orderId: nullish(string()),
-  patientId: string(),
-  status: optional(string()),
-  title: string(),
-  version: optional(literal(NURSING_ORDER_MIRROR_VERSION), NURSING_ORDER_MIRROR_VERSION),
+	dueAt: nullish(string()),
+	encounterId: nullish(string()),
+	healthcareTaskId: string(),
+	kind: nullish(string()),
+	orderId: nullish(string()),
+	patientId: string(),
+	status: optional(string()),
+	title: string(),
+	version: optional(literal(NURSING_ORDER_MIRROR_VERSION), NURSING_ORDER_MIRROR_VERSION),
 });
 
 export type NursingOrderMirrorInput = InferOutput<typeof NursingOrderMirrorSchema>;

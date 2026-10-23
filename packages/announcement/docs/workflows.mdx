@@ -18,21 +18,21 @@ Authoring, audience targeting, scheduling, publishing, pinning, and delivery sna
 
 ```ts title="announcement — publish and schedule"
 await p.announcement.announcement.create({
-  input: {
-    title: "Policy Update",
-    body: "New leave policy effective next month",
-    audience: { type: "hr_users" },
-    priority: "normal",
-    requireAcknowledgement: false,
-  },
+	input: {
+		title: "Policy Update",
+		body: "New leave policy effective next month",
+		audience: { type: "hr_users" },
+		priority: "normal",
+		requireAcknowledgement: false,
+	},
 });
 await p.announcement.announcement.create({
-  input: {
-    title: "Holiday Notice",
-    body: "Office closed Monday",
-    audience: { type: "groups", ids: ["group-crew-a"] },
-    scheduleAt: "2026-09-10T09:00:00Z",
-  },
+	input: {
+		title: "Holiday Notice",
+		body: "Office closed Monday",
+		audience: { type: "groups", ids: ["group-crew-a"] },
+		scheduleAt: "2026-09-10T09:00:00Z",
+	},
 });
 await p.announcement.announcement.publish({ id });
 await p.announcement.announcement.schedule({ id, scheduledFor: "2026-09-10T09:00:00Z" });

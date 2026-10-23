@@ -1,51 +1,51 @@
 {
-  "name": "@aspen-os/comms",
-  "version": "0.1.0",
-  "files": [
-    "./docs",
-    "package.json",
-    "README.md",
-    "./.output"
-  ],
-  "type": "module",
-  "imports": {
-    "#/*": "./src/*"
-  },
-  "exports": {
-    ".": {
-      "default": "./.output/index.js",
-      "types": "./.output/index.d.ts"
-    }
-  },
-  "scripts": {
-    "build": "bun run ../../scripts/build.ts",
-    "check:lint": "oxlint --fix . ; oxfmt .",
-    "check:types": "tsc -b"
-  },
-  "dependencies": {
-    "@aspen-os/constants": "workspace:*",
-    "@aspen-os/platform": "workspace:*",
-    "@aws-sdk/client-ses": "catalog:",
-    "drizzle-orm": "catalog:",
-    "valibot": "catalog:",
-    "web-push": "catalog:"
-  },
-  "devDependencies": {
-    "@types/bun": "catalog:",
-    "@types/web-push": "catalog:",
-    "typescript": "catalog:"
-  },
-  "build": {
-    "exports": {
-      ".": {
-        "path": "./src/index.ts",
-        "target": "node"
-      }
-    },
-    "files": [
-      "./docs",
-      "package.json",
-      "README.md"
-    ]
-  }
+	"name": "@aspen-os/comms",
+	"version": "0.1.0",
+	"files": [
+		"./docs",
+		"package.json",
+		"README.md",
+		"./.output"
+	],
+	"type": "module",
+	"imports": {
+		"#/*": "./src/*"
+	},
+	"exports": {
+		".": {
+			"default": "./.output/index.js",
+			"types": "./.output/index.d.ts"
+		}
+	},
+	"scripts": {
+		"build": "bun run ../../scripts/build.ts",
+		"check:lint": "oxlint --fix . ; oxfmt .",
+		"check:types": "tsc -b"
+	},
+	"dependencies": {
+		"@aspen-os/constants": "workspace:*",
+		"@aspen-os/platform": "workspace:*",
+		"@aws-sdk/client-ses": "catalog:",
+		"drizzle-orm": "catalog:",
+		"valibot": "catalog:",
+		"web-push": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@types/web-push": "catalog:",
+		"typescript": "catalog:"
+	},
+	"build": {
+		"exports": {
+			".": {
+				"path": "./src/index.ts",
+				"target": "node"
+			}
+		},
+		"files": [
+			"./docs",
+			"package.json",
+			"README.md"
+		]
+	}
 }

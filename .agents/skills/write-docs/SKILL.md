@@ -33,11 +33,11 @@ Docs live in `packages/{package}/docs/` as `.mdx` files. Register new pages in t
 
 ```json
 {
-  "pages": ["---Section Name---", "page-name", "subdir/page-name"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Package Name",
-  "icon": "IconName"
+	"pages": ["---Section Name---", "page-name", "subdir/page-name"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Package Name",
+	"icon": "IconName"
 }
 ```
 

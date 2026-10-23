@@ -7,13 +7,13 @@ export const healthcareLabTest: typeof dbSchema.healthcareLabTest = dbSchema.hea
 export const healthcareLabPanel: typeof dbSchema.healthcareLabPanel = dbSchema.healthcareLabPanel;
 export const healthcareLabOrder: typeof dbSchema.healthcareLabOrder = dbSchema.healthcareLabOrder;
 export const healthcareLabSample: typeof dbSchema.healthcareLabSample =
-  dbSchema.healthcareLabSample;
+	dbSchema.healthcareLabSample;
 export const healthcareLabResult: typeof dbSchema.healthcareLabResult =
-  dbSchema.healthcareLabResult;
+	dbSchema.healthcareLabResult;
 export const healthcareRadioBooking: typeof dbSchema.healthcareRadioBooking =
-  dbSchema.healthcareRadioBooking;
+	dbSchema.healthcareRadioBooking;
 export const healthcareRadioReport: typeof dbSchema.healthcareRadioReport =
-  dbSchema.healthcareRadioReport;
+	dbSchema.healthcareRadioReport;
 export const healthcareQcLog: typeof dbSchema.healthcareQcLog = dbSchema.healthcareQcLog;
 export type HealthcareLabTest = typeof dbSchema.healthcareLabTest.$inferSelect;
 export type NewHealthcareLabTest = typeof dbSchema.healthcareLabTest.$inferInsert;

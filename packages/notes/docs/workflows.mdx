@@ -16,20 +16,20 @@ First-class notes: quick-capture (`title` optional) or scoped annotation (`maste
 
 ```ts
 await p.notes.notes.create({
-  input: {
-    title: "Call notes",
-    body: "Follow up on pricing",
-    type: "call",
-    access: "personal",
-    tags: ["sales"],
-    scopeType: "masters:contact",
-    scopeId: contactId,
-  },
+	input: {
+		title: "Call notes",
+		body: "Follow up on pricing",
+		type: "call",
+		access: "personal",
+		tags: ["sales"],
+		scopeType: "masters:contact",
+		scopeId: contactId,
+	},
 });
 await p.notes.notes.get({ id });
 await p.notes.notes.update({
-  id,
-  input: { body: "Updated pricing notes", access: "global", tags: ["sales", "urgent"] },
+	id,
+	input: { body: "Updated pricing notes", access: "global", tags: ["sales", "urgent"] },
 });
 await p.notes.notes.delete({ id });
 ```
@@ -38,15 +38,15 @@ await p.notes.notes.delete({ id });
 
 ```ts
 const notes = await p.notes.notes.list({
-  filters: {
-    scopeType: "masters:contact",
-    scopeId: contactId,
-    type: "call",
-    tags: ["sales"],
-    search: "pricing",
-    limit: 50,
-    offset: 0,
-  },
+	filters: {
+		scopeType: "masters:contact",
+		scopeId: contactId,
+		type: "call",
+		tags: ["sales"],
+		search: "pricing",
+		limit: 50,
+		offset: 0,
+	},
 });
 ```
 

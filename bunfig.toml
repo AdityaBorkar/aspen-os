@@ -4,11 +4,15 @@ logLevel = "warn"
 [console]
 depth = 10
 
-[run]
-bun = false
-silent = false
-
 [install]
-minimumReleaseAge = 259200 # 3 days
+auto = "disable"
+minimumReleaseAge = "3d"
 saveTextLockfile = false
 ignore-scripts = true
+exact = true
+
+[run]
+bun = true
+shell = "bun"
+silent = false
+noOrphans = true

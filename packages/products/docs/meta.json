@@ -1,7 +1,7 @@
 {
-  "icon": "IconPackage",
-  "pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Products"
+	"icon": "IconPackage",
+	"pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Products"
 }

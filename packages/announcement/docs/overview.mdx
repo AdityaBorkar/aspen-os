@@ -10,8 +10,8 @@ The announcement module owns company announcements — creation, audience target
 
 ```ts title="src/module.ts"
 export class Announcement implements Module {
-  readonly $name = "announcement"; // proxy key: p.announcement
-  readonly $dependencies = ["hrCore"] as const;
+	readonly $name = "announcement"; // proxy key: p.announcement
+	readonly $dependencies = ["hrCore"] as const;
 }
 ```
 
@@ -19,7 +19,7 @@ export class Announcement implements Module {
 
 ```ts title="src/module.ts"
 export interface AnnouncementModuleConfig {
-  country: "INDIA";
+	country: "INDIA";
 }
 ```
 
@@ -110,11 +110,11 @@ All cross-table links are soft text FKs (no DB constraints); invariants are work
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-  announcement: ["archive", "create", "delete", "publish", "read", "update"],
+	announcement: ["archive", "create", "delete", "publish", "read", "update"],
 });
 ```
 
 <Callout type="info">
-  Announcement publishing runs no local scheduler — scheduling is a `calendar_reminder` row; the
-  single `calendar.reminder-scan` dispatcher publishes due announcements.
+	Announcement publishing runs no local scheduler — scheduling is a `calendar_reminder` row; the
+	single `calendar.reminder-scan` dispatcher publishes due announcements.
 </Callout>

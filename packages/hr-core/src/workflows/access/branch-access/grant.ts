@@ -1,25 +1,25 @@
-import { hrUserBranchAccess } from "#/db-schemas";
-import { GrantBranchAccessSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { object } from "valibot";
 
+import { hrUserBranchAccess } from "#/db-schemas";
+import { GrantBranchAccessSchema } from "#/types";
+
 const InputSchema = object({
-  input: GrantBranchAccessSchema,
+	input: GrantBranchAccessSchema,
 });
 
 export const grantBranchAccess = Workflow.name("hr.access.grant-branch-access")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    const [result] = await ctx.db
-      .insert(hrUserBranchAccess)
-      .values({
-        access_level: parsed.accessLevel,
-        branch_id: parsed.branchId,
-        hr_user_id: parsed.hrUserId,
-      })
-      .returning();
-    return result;
-  });
+		const [result] = await ctx.db
+			.insert(hrUserBranchAccess)
+			.values({
+				access_level: parsed.accessLevel,
+				branch_id: parsed.branchId,
+				hr_user_id: parsed.hrUserId,
+			})
+			.returning();
+		return result;
+	});

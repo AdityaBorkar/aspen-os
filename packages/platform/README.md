@@ -58,46 +58,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -124,7 +124,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -140,17 +140,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -164,9 +164,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -230,46 +230,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -296,7 +296,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -312,17 +312,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -336,9 +336,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -402,46 +402,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -468,7 +468,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -484,17 +484,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -508,9 +508,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -524,11 +524,11 @@ A **Module** is a business logic plugin. The `Module` interface:
 
 ```ts
 interface Module<N extends string = string> {
-  readonly $name: N;
-  $initialize?(units: Record<string, Unit>): void;
-  $prepare?(): Promise<void>;
-  $prepareTenant?(tenantId: string): Promise<void>; // per-tenant schedules/subscriptions
-  $cleanup(): Promise<void>;
+	readonly $name: N;
+	$initialize?(units: Record<string, Unit>): void;
+	$prepare?(): Promise<void>;
+	$prepareTenant?(tenantId: string): Promise<void>; // per-tenant schedules/subscriptions
+	$cleanup(): Promise<void>;
 }
 ```
 
@@ -569,13 +569,13 @@ All seven units are required:
 
 ```ts
 type PlatformConfig = {
-  auth: AuthConfig;
-  db: DatabaseConfig;
-  kvStore: KvStoreConfig;
-  logs: LogConfig;
-  pubsub: PubSubConfig;
-  rpc: RpcConfig;
-  storage: StorageConfig;
+	auth: AuthConfig;
+	db: DatabaseConfig;
+	kvStore: KvStoreConfig;
+	logs: LogConfig;
+	pubsub: PubSubConfig;
+	rpc: RpcConfig;
+	storage: StorageConfig;
 };
 ```
 
@@ -601,13 +601,13 @@ Owns a control-plane `pg.Pool` and a drizzle `NodePgDatabase` instance, plus laz
 
 ```ts
 type DatabaseConfig = {
-  database: string;
-  host: string;
-  port: number;
-  user: string;
-  password: string;
-  ssl?: boolean;
-  maxConnections?: number; // default: 20
+	database: string;
+	host: string;
+	port: number;
+	user: string;
+	password: string;
+	ssl?: boolean;
+	maxConnections?: number; // default: 20
 };
 ```
 
@@ -636,15 +636,15 @@ Wraps [better-auth](https://www.better-auth.com) with plugins: `admin`, `usernam
 
 ```ts
 interface AuthConfig {
-  access_control: ReturnType<typeof createAccessControl>;
-  baseURL: string;
-  secret: string;
-  cfSecretKey?: string;
-  session: { expiresIn?: number };
-  roles: Record<string, Role>;
-  socialProviders?: {
-    google?: { clientId: string; clientSecret: string; redirectURI?: string };
-  };
+	access_control: ReturnType<typeof createAccessControl>;
+	baseURL: string;
+	secret: string;
+	cfSecretKey?: string;
+	session: { expiresIn?: number };
+	roles: Record<string, Role>;
+	socialProviders?: {
+		google?: { clientId: string; clientSecret: string; redirectURI?: string };
+	};
 }
 ```
 
@@ -685,8 +685,8 @@ Provides structured logging with buffered writes to a Postgres `logs` table. Log
 
 ```ts
 interface LogConfig {
-  defaultLevel?: LogLevel; // default: "info"
-  serviceName?: string; // default: "app"
+	defaultLevel?: LogLevel; // default: "info"
+	serviceName?: string; // default: "app"
 }
 
 type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
@@ -713,8 +713,8 @@ Backed by [pg-boss](https://github.com/timgit/pg-boss) for topic-based publish/s
 
 ```ts
 interface PubSubConfig {
-  monitorIntervalSeconds?: number; // default: 30
-  schema?: string; // pg-boss schema
+	monitorIntervalSeconds?: number; // default: 30
+	schema?: string; // pg-boss schema
 }
 ```
 
@@ -742,17 +742,17 @@ S3-compatible object storage with Postgres metadata tracking.
 
 ```ts
 interface StorageConfig {
-  bucket: string;
-  prefix?: string;
-  provider: StorageProvider;
+	bucket: string;
+	prefix?: string;
+	provider: StorageProvider;
 }
 
 interface StorageProvider {
-  type: "s3";
-  endpoint: string;
-  region: string;
-  credentials: { accessKeyId: string; secretAccessKey: string };
-  forcePathStyle: boolean;
+	type: "s3";
+	endpoint: string;
+	region: string;
+	credentials: { accessKeyId: string; secretAccessKey: string };
+	forcePathStyle: boolean;
 }
 ```
 
@@ -780,7 +780,7 @@ Type-safe API layer via [oRPC](https://orpc.unnoq.com).
 
 ```ts
 interface RpcConfig {
-  prefix?: string; // default: "/api/rpc"
+	prefix?: string; // default: "/api/rpc"
 }
 ```
 
@@ -802,8 +802,8 @@ Redis-like key-value API over a Postgres table with TTL support.
 
 ```ts
 interface KvStoreConfig {
-  defaultTtl?: number; // default: 3600 (seconds)
-  keyPrefix?: string; // default: "" (no prefix)
+	defaultTtl?: number; // default: 3600 (seconds)
+	keyPrefix?: string; // default: "" (no prefix)
 }
 ```
 
@@ -843,14 +843,14 @@ import { Framework } from "@aspen-os/platform/client";
 import { createAccessControl } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
-  organization: ["create", "read", "update", "delete"],
-  branch: ["create", "read", "update", "delete"],
+	organization: ["create", "read", "update", "delete"],
+	branch: ["create", "read", "update", "delete"],
 });
 
 const clientFramework = Framework.create({
-  auth: { access_control, baseURL: "...", roles },
-  logs: {},
-  rpc: {},
+	auth: { access_control, baseURL: "...", roles },
+	logs: {},
+	rpc: {},
 });
 ```
 
@@ -873,38 +873,38 @@ Modules follow a strict pattern:
 import type { DatabaseUnit, PubSubUnit } from "@aspen-os/platform/server";
 
 export class XxxModule {
-  static create(config: XxxModuleConfig): XxxModule {
-    return new XxxModule(config);
-  }
+	static create(config: XxxModuleConfig): XxxModule {
+		return new XxxModule(config);
+	}
 
-  constructor(private config: XxxModuleConfig) {}
+	constructor(private config: XxxModuleConfig) {}
 
-  readonly db_schema = dbSchema;
-  readonly $name = "xxx";
+	readonly db_schema = dbSchema;
+	readonly $name = "xxx";
 
-  #workflow: XxxWorkflow | null = null;
+	#workflow: XxxWorkflow | null = null;
 
-  get workflow(): XxxWorkflow {
-    if (!this.#workflow) throw notInitialized();
-    return this.#workflow;
-  }
+	get workflow(): XxxWorkflow {
+		if (!this.#workflow) throw notInitialized();
+		return this.#workflow;
+	}
 
-  $initialize(units: { db: DatabaseUnit; pubsub: PubSubUnit }): void {
-    this.#workflow = new XxxWorkflow(units.db.db);
-  }
+	$initialize(units: { db: DatabaseUnit; pubsub: PubSubUnit }): void {
+		this.#workflow = new XxxWorkflow(units.db.db);
+	}
 
-  async $prepare(): Promise<void> {
-    // push schema, register pubsub handlers/schedules
-  }
+	async $prepare(): Promise<void> {
+		// push schema, register pubsub handlers/schedules
+	}
 
-  async $cleanup(): Promise<void> {
-    // unregister handlers, null out private fields
-    this.#workflow = null;
-  }
+	async $cleanup(): Promise<void> {
+		// unregister handlers, null out private fields
+		this.#workflow = null;
+	}
 }
 
 function notInitialized(): Error {
-  return new Error("Xxx module not initialized. Call $initialize() after platform.create().");
+	return new Error("Xxx module not initialized. Call $initialize() after platform.create().");
 }
 ```
 
@@ -926,20 +926,20 @@ Key conventions:
 import { createAccessControl } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
-  organization: ["create", "read", "update", "delete"],
-  branch: ["create", "read", "update", "delete"],
-  file: ["create", "read", "delete"],
+	organization: ["create", "read", "update", "delete"],
+	branch: ["create", "read", "update", "delete"],
+	file: ["create", "read", "delete"],
 });
 
 const roles = {
-  admin: access_control.newRole({
-    organization: ["create", "read", "update", "delete"],
-    branch: ["create", "read", "update", "delete"],
-  }),
-  viewer: access_control.newRole({
-    organization: ["read"],
-    branch: ["read"],
-  }),
+	admin: access_control.newRole({
+		organization: ["create", "read", "update", "delete"],
+		branch: ["create", "read", "update", "delete"],
+	}),
+	viewer: access_control.newRole({
+		organization: ["read"],
+		branch: ["read"],
+	}),
 };
 ```
 
@@ -1034,46 +1034,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -1100,7 +1100,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -1116,17 +1116,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -1140,9 +1140,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -1206,46 +1206,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -1272,7 +1272,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -1288,17 +1288,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -1312,9 +1312,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -1378,46 +1378,46 @@ import { Platform } from "@aspen-os/platform/server";
 const organization = OrganizationModule.create({ country: "INDIA" });
 
 const platform = Platform.create(
-  {
-    db: {
-      host: "localhost",
-      port: 5432,
-      user: "recruiter",
-      password: "recruiter",
-      database: "recruiter",
-    },
-    auth: {
-      access_control,
-      roles,
-      baseURL: "http://localhost:3000",
-      secret: AUTH_SECRET,
-      session: {},
-      cfSecretKey: CF_SECRET,
-    },
-    logs: { serviceName: "recruiter", defaultLevel: "info" },
-    pubsub: {},
-    rpc: { prefix: "/api/rpc" },
-    storage: {
-      bucket: "recruiter",
-      provider: {
-        type: "s3",
-        endpoint: "http://localhost:8333",
-        region: "us-east-1",
-        credentials: { accessKeyId: "...", secretAccessKey: "..." },
-        forcePathStyle: true,
-      },
-    },
-    kvStore: { defaultTtl: 3600 },
-  },
-  { organization },
+	{
+		db: {
+			host: "localhost",
+			port: 5432,
+			user: "recruiter",
+			password: "recruiter",
+			database: "recruiter",
+		},
+		auth: {
+			access_control,
+			roles,
+			baseURL: "http://localhost:3000",
+			secret: AUTH_SECRET,
+			session: {},
+			cfSecretKey: CF_SECRET,
+		},
+		logs: { serviceName: "recruiter", defaultLevel: "info" },
+		pubsub: {},
+		rpc: { prefix: "/api/rpc" },
+		storage: {
+			bucket: "recruiter",
+			provider: {
+				type: "s3",
+				endpoint: "http://localhost:8333",
+				region: "us-east-1",
+				credentials: { accessKeyId: "...", secretAccessKey: "..." },
+				forcePathStyle: true,
+			},
+		},
+		kvStore: { defaultTtl: 3600 },
+	},
+	{ organization },
 );
 
 await platform.prepare();
 
 await platform.run(async () => {
-  // AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
-  // db: drizzle NodePgDatabase instance
-  // pubsub: PubSubUnit instance
+	// AsyncLocalStorage context provides { auth, db, pubsub, tenantId? }
+	// db: drizzle NodePgDatabase instance
+	// pubsub: PubSubUnit instance
 });
 
 await platform.destroy();
@@ -1444,7 +1444,7 @@ db: {
 
 ```ts
 await platform.run(tenantId, async () => {
-  /* db resolves per-request/per-tenant */
+	/* db resolves per-request/per-tenant */
 });
 ```
 
@@ -1460,17 +1460,17 @@ await platform.run(tenantId, async () => {
 
 ```json
 {
-  "exports": {
-    "./client": {
-      "default": "./.output/client/index.js",
-      "types": "./.output/client/index.d.ts"
-    },
-    "./server": {
-      "default": "./.output/server/index.js",
-      "types": "./.output/server/index.d.ts"
-    }
-  },
-  "bin": { "aspen": "./.output/cli/index.js" }
+	"exports": {
+		"./client": {
+			"default": "./.output/client/index.js",
+			"types": "./.output/client/index.d.ts"
+		},
+		"./server": {
+			"default": "./.output/server/index.js",
+			"types": "./.output/server/index.d.ts"
+		}
+	},
+	"bin": { "aspen": "./.output/cli/index.js" }
 }
 ```
 
@@ -1484,9 +1484,9 @@ A **Unit** is an infrastructure building block. The server `Unit` interface:
 
 ```ts
 interface Unit {
-  readonly $name: string;
-  $cleanup(): Promise<void>;
-  $prepare?(): Promise<void>;
+	readonly $name: string;
+	$cleanup(): Promise<void>;
+	$prepare?(): Promise<void>;
 }
 ```
 
@@ -1500,11 +1500,11 @@ A **Module** is a business logic plugin. The `Module` interface:
 
 ```ts
 interface Module<N extends string = string> {
-  readonly $name: N;
-  $initialize?(units: Record<string, Unit>): void;
-  $prepare?(): Promise<void>;
-  $prepareTenant?(tenantId: string): Promise<void>; // per-tenant schedules/subscriptions
-  $cleanup(): Promise<void>;
+	readonly $name: N;
+	$initialize?(units: Record<string, Unit>): void;
+	$prepare?(): Promise<void>;
+	$prepareTenant?(tenantId: string): Promise<void>; // per-tenant schedules/subscriptions
+	$cleanup(): Promise<void>;
 }
 ```
 
@@ -1545,13 +1545,13 @@ All seven units are required:
 
 ```ts
 type PlatformConfig = {
-  auth: AuthConfig;
-  db: DatabaseConfig;
-  kvStore: KvStoreConfig;
-  logs: LogConfig;
-  pubsub: PubSubConfig;
-  rpc: RpcConfig;
-  storage: StorageConfig;
+	auth: AuthConfig;
+	db: DatabaseConfig;
+	kvStore: KvStoreConfig;
+	logs: LogConfig;
+	pubsub: PubSubConfig;
+	rpc: RpcConfig;
+	storage: StorageConfig;
 };
 ```
 
@@ -1577,13 +1577,13 @@ Owns a control-plane `pg.Pool` and a drizzle `NodePgDatabase` instance, plus laz
 
 ```ts
 type DatabaseConfig = {
-  database: string;
-  host: string;
-  port: number;
-  user: string;
-  password: string;
-  ssl?: boolean;
-  maxConnections?: number; // default: 20
+	database: string;
+	host: string;
+	port: number;
+	user: string;
+	password: string;
+	ssl?: boolean;
+	maxConnections?: number; // default: 20
 };
 ```
 
@@ -1612,15 +1612,15 @@ Wraps [better-auth](https://www.better-auth.com) with plugins: `admin`, `usernam
 
 ```ts
 interface AuthConfig {
-  access_control: ReturnType<typeof createAccessControl>;
-  baseURL: string;
-  secret: string;
-  cfSecretKey?: string;
-  session: { expiresIn?: number };
-  roles: Record<string, Role>;
-  socialProviders?: {
-    google?: { clientId: string; clientSecret: string; redirectURI?: string };
-  };
+	access_control: ReturnType<typeof createAccessControl>;
+	baseURL: string;
+	secret: string;
+	cfSecretKey?: string;
+	session: { expiresIn?: number };
+	roles: Record<string, Role>;
+	socialProviders?: {
+		google?: { clientId: string; clientSecret: string; redirectURI?: string };
+	};
 }
 ```
 
@@ -1661,8 +1661,8 @@ Provides structured logging with buffered writes to a Postgres `logs` table. Log
 
 ```ts
 interface LogConfig {
-  defaultLevel?: LogLevel; // default: "info"
-  serviceName?: string; // default: "app"
+	defaultLevel?: LogLevel; // default: "info"
+	serviceName?: string; // default: "app"
 }
 
 type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
@@ -1689,8 +1689,8 @@ Backed by [pg-boss](https://github.com/timgit/pg-boss) for topic-based publish/s
 
 ```ts
 interface PubSubConfig {
-  monitorIntervalSeconds?: number; // default: 30
-  schema?: string; // pg-boss schema
+	monitorIntervalSeconds?: number; // default: 30
+	schema?: string; // pg-boss schema
 }
 ```
 
@@ -1718,17 +1718,17 @@ S3-compatible object storage with Postgres metadata tracking.
 
 ```ts
 interface StorageConfig {
-  bucket: string;
-  prefix?: string;
-  provider: StorageProvider;
+	bucket: string;
+	prefix?: string;
+	provider: StorageProvider;
 }
 
 interface StorageProvider {
-  type: "s3";
-  endpoint: string;
-  region: string;
-  credentials: { accessKeyId: string; secretAccessKey: string };
-  forcePathStyle: boolean;
+	type: "s3";
+	endpoint: string;
+	region: string;
+	credentials: { accessKeyId: string; secretAccessKey: string };
+	forcePathStyle: boolean;
 }
 ```
 
@@ -1756,7 +1756,7 @@ Type-safe API layer via [oRPC](https://orpc.unnoq.com).
 
 ```ts
 interface RpcConfig {
-  prefix?: string; // default: "/api/rpc"
+	prefix?: string; // default: "/api/rpc"
 }
 ```
 
@@ -1778,8 +1778,8 @@ Redis-like key-value API over a Postgres table with TTL support.
 
 ```ts
 interface KvStoreConfig {
-  defaultTtl?: number; // default: 3600 (seconds)
-  keyPrefix?: string; // default: "" (no prefix)
+	defaultTtl?: number; // default: 3600 (seconds)
+	keyPrefix?: string; // default: "" (no prefix)
 }
 ```
 
@@ -1819,14 +1819,14 @@ import { Framework } from "@aspen-os/platform/client";
 import { createAccessControl } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
-  organization: ["create", "read", "update", "delete"],
-  branch: ["create", "read", "update", "delete"],
+	organization: ["create", "read", "update", "delete"],
+	branch: ["create", "read", "update", "delete"],
 });
 
 const clientFramework = Framework.create({
-  auth: { access_control, baseURL: "...", roles },
-  logs: {},
-  rpc: {},
+	auth: { access_control, baseURL: "...", roles },
+	logs: {},
+	rpc: {},
 });
 ```
 
@@ -1849,38 +1849,38 @@ Modules follow a strict pattern:
 import type { DatabaseUnit, PubSubUnit } from "@aspen-os/platform/server";
 
 export class XxxModule {
-  static create(config: XxxModuleConfig): XxxModule {
-    return new XxxModule(config);
-  }
+	static create(config: XxxModuleConfig): XxxModule {
+		return new XxxModule(config);
+	}
 
-  constructor(private config: XxxModuleConfig) {}
+	constructor(private config: XxxModuleConfig) {}
 
-  readonly db_schema = dbSchema;
-  readonly $name = "xxx";
+	readonly db_schema = dbSchema;
+	readonly $name = "xxx";
 
-  #workflow: XxxWorkflow | null = null;
+	#workflow: XxxWorkflow | null = null;
 
-  get workflow(): XxxWorkflow {
-    if (!this.#workflow) throw notInitialized();
-    return this.#workflow;
-  }
+	get workflow(): XxxWorkflow {
+		if (!this.#workflow) throw notInitialized();
+		return this.#workflow;
+	}
 
-  $initialize(units: { db: DatabaseUnit; pubsub: PubSubUnit }): void {
-    this.#workflow = new XxxWorkflow(units.db.db);
-  }
+	$initialize(units: { db: DatabaseUnit; pubsub: PubSubUnit }): void {
+		this.#workflow = new XxxWorkflow(units.db.db);
+	}
 
-  async $prepare(): Promise<void> {
-    // push schema, register pubsub handlers/schedules
-  }
+	async $prepare(): Promise<void> {
+		// push schema, register pubsub handlers/schedules
+	}
 
-  async $cleanup(): Promise<void> {
-    // unregister handlers, null out private fields
-    this.#workflow = null;
-  }
+	async $cleanup(): Promise<void> {
+		// unregister handlers, null out private fields
+		this.#workflow = null;
+	}
 }
 
 function notInitialized(): Error {
-  return new Error("Xxx module not initialized. Call $initialize() after platform.create().");
+	return new Error("Xxx module not initialized. Call $initialize() after platform.create().");
 }
 ```
 
@@ -1902,20 +1902,20 @@ Key conventions:
 import { createAccessControl } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
-  organization: ["create", "read", "update", "delete"],
-  branch: ["create", "read", "update", "delete"],
-  file: ["create", "read", "delete"],
+	organization: ["create", "read", "update", "delete"],
+	branch: ["create", "read", "update", "delete"],
+	file: ["create", "read", "delete"],
 });
 
 const roles = {
-  admin: access_control.newRole({
-    organization: ["create", "read", "update", "delete"],
-    branch: ["create", "read", "update", "delete"],
-  }),
-  viewer: access_control.newRole({
-    organization: ["read"],
-    branch: ["read"],
-  }),
+	admin: access_control.newRole({
+		organization: ["create", "read", "update", "delete"],
+		branch: ["create", "read", "update", "delete"],
+	}),
+	viewer: access_control.newRole({
+		organization: ["read"],
+		branch: ["read"],
+	}),
 };
 ```
 

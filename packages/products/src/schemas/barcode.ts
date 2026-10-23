@@ -1,20 +1,20 @@
-import { BarcodeTypeSchema } from "#/schemas/enums";
-import { IdSchema } from "#/schemas/utils";
-
 import { nullable, object, optional, string } from "valibot";
 import type { InferOutput } from "valibot";
 
+import { BarcodeTypeSchema } from "#/schemas/enums";
+import { IdSchema } from "#/schemas/utils";
+
 export const AddBarcodeSchema = object({
-  barcode: string(),
-  barcodeType: optional(BarcodeTypeSchema, "other"),
-  itemId: IdSchema,
-  uom: optional(nullable(string())),
+	barcode: string(),
+	barcodeType: optional(BarcodeTypeSchema, "other"),
+	itemId: IdSchema,
+	uom: optional(nullable(string())),
 });
 
 export type AddBarcodeInput = InferOutput<typeof AddBarcodeSchema>;
 
 export const ListBarcodesSchema = object({
-  itemId: optional(IdSchema),
+	itemId: optional(IdSchema),
 });
 
 export type ListBarcodesInput = InferOutput<typeof ListBarcodesSchema>;

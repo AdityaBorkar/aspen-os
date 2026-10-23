@@ -16,11 +16,11 @@ export { dmsClass } from "#/db-schemas/class";
 export { dmsClassField, dmsFieldTypeEnum } from "#/db-schemas/class-field";
 export { dmsEntityLabel } from "#/db-schemas/entity-label";
 export {
-  dmsEntityTypeEnum,
-  dmsFileStatusEnum,
-  dmsGranteeTypeEnum,
-  dmsPublicLinkPermissionEnum,
-  dmsSharePermissionEnum,
+	dmsEntityTypeEnum,
+	dmsFileStatusEnum,
+	dmsGranteeTypeEnum,
+	dmsPublicLinkPermissionEnum,
+	dmsSharePermissionEnum,
 } from "#/db-schemas/enums";
 export { dmsFile } from "#/db-schemas/file";
 export { dmsFileVersion } from "#/db-schemas/file-version";
@@ -32,18 +32,18 @@ export { dmsSetting } from "#/db-schemas/setting";
 export { dmsShare } from "#/db-schemas/share";
 
 export const dmsTables = {
-  dmsAccessLog,
-  dmsClass,
-  dmsClassField,
-  dmsEntityLabel,
-  dmsFile,
-  dmsFileVersion,
-  dmsFolder,
-  dmsLabelCache,
-  dmsLegalHold,
-  dmsPublicLink,
-  dmsSetting,
-  dmsShare,
+	dmsAccessLog,
+	dmsClass,
+	dmsClassField,
+	dmsEntityLabel,
+	dmsFile,
+	dmsFileVersion,
+	dmsFolder,
+	dmsLabelCache,
+	dmsLegalHold,
+	dmsPublicLink,
+	dmsSetting,
+	dmsShare,
 } as const;
 
 export const control_plane_schemas = {} as const;

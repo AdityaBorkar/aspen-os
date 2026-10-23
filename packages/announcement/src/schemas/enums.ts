@@ -1,14 +1,14 @@
 import { enum as enum_ } from "valibot";
 
 export const AnnouncementStatusSchema = enum_({
-  archived: "archived",
-  draft: "draft",
-  published: "published",
-  scheduled: "scheduled",
+	archived: "archived",
+	draft: "draft",
+	published: "published",
+	scheduled: "scheduled",
 });
 
 export const AnnouncementPrioritySchema = enum_({
-  important: "important",
-  normal: "normal",
-  urgent: "urgent",
+	important: "important",
+	normal: "normal",
+	urgent: "urgent",
 });

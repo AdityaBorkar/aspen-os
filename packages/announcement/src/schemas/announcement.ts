@@ -1,70 +1,70 @@
-import { AnnouncementPrioritySchema, AnnouncementStatusSchema } from "#/schemas/enums";
-
 import {
-  array,
-  boolean,
-  enum as enum_,
-  minLength,
-  number,
-  object,
-  omit,
-  optional,
-  partial,
-  pipe,
-  string,
+	array,
+	boolean,
+	enum as enum_,
+	minLength,
+	number,
+	object,
+	omit,
+	optional,
+	partial,
+	pipe,
+	string,
 } from "valibot";
 import type { InferOutput } from "valibot";
+
+import { AnnouncementPrioritySchema, AnnouncementStatusSchema } from "#/schemas/enums";
 
 // Audience targeting is intentionally narrow: everyone, all employee users,
 // or an explicit list of employee groups.
 export const AnnouncementAudienceSchema = object({
-  ids: optional(array(string())),
-  type: enum_({
-    all: "all",
-    groups: "groups",
-    hr_users: "hr_users",
-  }),
+	ids: optional(array(string())),
+	type: enum_({
+		all: "all",
+		groups: "groups",
+		hr_users: "hr_users",
+	}),
 });
 
 export type AnnouncementAudienceInput = InferOutput<typeof AnnouncementAudienceSchema>;
 
 export const CreateAnnouncementSchema = object({
-  audience: AnnouncementAudienceSchema,
-  body: pipe(string(), minLength(1, "Body is required")),
-  priority: optional(AnnouncementPrioritySchema, "normal"),
-  requireAcknowledgement: optional(boolean(), false),
-  scheduleAt: optional(string()),
-  title: pipe(string(), minLength(1, "Title is required")),
+	audience: AnnouncementAudienceSchema,
+	body: pipe(string(), minLength(1, "Body is required")),
+	priority: optional(AnnouncementPrioritySchema, "normal"),
+	requireAcknowledgement: optional(boolean(), false),
+	scheduleAt: optional(string()),
+	title: pipe(string(), minLength(1, "Title is required")),
 });
 
 export type CreateAnnouncementInput = InferOutput<typeof CreateAnnouncementSchema>;
 
 export const UpdateAnnouncementSchema = object({
-  ...partial(omit(CreateAnnouncementSchema, ["scheduleAt"])).entries,
-  priority: optional(AnnouncementPrioritySchema),
-  requireAcknowledgement: optional(boolean()),
+	...partial(omit(CreateAnnouncementSchema, ["scheduleAt"])).entries,
+	priority: optional(AnnouncementPrioritySchema),
+	requireAcknowledgement: optional(boolean()),
 });
 
 export type UpdateAnnouncementInput = InferOutput<typeof UpdateAnnouncementSchema>;
 
 // oxlint-disable eslint/id-length
 export const AnnouncementFiltersSchema = object({
-  author: optional(string()),
-  fromDate: optional(string()),
-  pinned: optional(boolean()),
-  priority: optional(AnnouncementPrioritySchema),
-  q: optional(string()),
-  status: optional(AnnouncementStatusSchema),
-  toDate: optional(string()),
+	author: optional(string()),
+	fromDate: optional(string()),
+	pinned: optional(boolean()),
+	priority: optional(AnnouncementPrioritySchema),
+	q: optional(string()),
+	status: optional(AnnouncementStatusSchema),
+	toDate: optional(string()),
 });
 // oxlint-enable eslint/id-length
 
 export type AnnouncementFilters = InferOutput<typeof AnnouncementFiltersSchema>;
 
 export const RecipientListFiltersSchema = object({
-  deliveredOnly: optional(boolean()),
-  limit: optional(number(), 50),
-  offset: optional(number(), 0),
+	deliveredOnly: optional(boolean()),
+	limit: optional(number(), 50),
+	offset: optional(number(), 0),
 });
 
 export type RecipientListFilters = InferOutput<typeof RecipientListFiltersSchema>;

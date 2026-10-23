@@ -1,32 +1,32 @@
+import { Workflow } from "@aspen-os/platform/server";
+import { eq } from "drizzle-orm";
+
 import { dmsPublicLink } from "#/db-schemas";
 import { PUBLIC_LINK_EVENTS } from "#/pubsub";
 import { WithIdSchema } from "#/types";
 
-import { Workflow } from "@aspen-os/platform/server";
-import { eq } from "drizzle-orm";
-
 export const revokePublicLink = Workflow.name("dms.public-link.revoke")
-  .input(WithIdSchema)
-  .handler(async ({ id }, ctx) => {
-    const [link] = await ctx.db
-      .select({
-        entityId: dmsPublicLink.entity_id,
-        entityType: dmsPublicLink.entity_type,
-        id: dmsPublicLink.id,
-      })
-      .from(dmsPublicLink)
-      .where(eq(dmsPublicLink.id, id))
-      .limit(1);
+	.input(WithIdSchema)
+	.handler(async ({ id }, ctx) => {
+		const [link] = await ctx.db
+			.select({
+				entityId: dmsPublicLink.entity_id,
+				entityType: dmsPublicLink.entity_type,
+				id: dmsPublicLink.id,
+			})
+			.from(dmsPublicLink)
+			.where(eq(dmsPublicLink.id, id))
+			.limit(1);
 
-    if (!link) {
-      throw new Error(`Public link with id "${id}" not found.`);
-    }
+		if (!link) {
+			throw new Error(`Public link with id "${id}" not found.`);
+		}
 
-    await ctx.db.update(dmsPublicLink).set({ is_active: false }).where(eq(dmsPublicLink.id, id));
+		await ctx.db.update(dmsPublicLink).set({ is_active: false }).where(eq(dmsPublicLink.id, id));
 
-    await ctx.pubsub.publish(PUBLIC_LINK_EVENTS.REVOKED, {
-      entityId: link.entityId,
-      entityType: link.entityType,
-      publicLinkId: id,
-    });
-  });
+		await ctx.pubsub.publish(PUBLIC_LINK_EVENTS.REVOKED, {
+			entityId: link.entityId,
+			entityType: link.entityType,
+			publicLinkId: id,
+		});
+	});

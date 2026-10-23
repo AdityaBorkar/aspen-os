@@ -1,7 +1,7 @@
 {
-  "icon": "IconNotebook",
-  "pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Notes"
+	"icon": "IconNotebook",
+	"pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Notes"
 }

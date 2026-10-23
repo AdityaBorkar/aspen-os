@@ -1,6 +1,6 @@
 export interface PageInput {
-  limit?: number;
-  offset?: number;
+	limit?: number;
+	offset?: number;
 }
 
 /**
@@ -8,12 +8,12 @@ export interface PageInput {
  * so negative limits/offsets fail loudly instead of producing empty slices.
  */
 export function checkPage(page: PageInput): void {
-  if (page.limit !== undefined && !(page.limit >= 0)) {
-    throw new Error("limit must be >= 0.");
-  }
-  if (page.offset !== undefined && !(page.offset >= 0)) {
-    throw new Error("offset must be >= 0.");
-  }
+	if (page.limit !== undefined && !(page.limit >= 0)) {
+		throw new Error("limit must be >= 0.");
+	}
+	if (page.offset !== undefined && !(page.offset >= 0)) {
+		throw new Error("offset must be >= 0.");
+	}
 }
 
 /**
@@ -22,5 +22,5 @@ export function checkPage(page: PageInput): void {
  * `%`, `_`, and `\` instead of leaking wildcard semantics.
  */
 export function escapeLike(search: string): string {
-  return search.replace(/[%_\\]/g, (character) => `\\${character}`);
+	return search.replace(/[%_\\]/g, (character) => `\\${character}`);
 }

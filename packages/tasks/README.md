@@ -10,7 +10,7 @@ A domain module for the Aspen OS framework providing project/task management: pr
 import { Tasks } from "@aspen-os/tasks";
 
 const tasks = Tasks.create({
-  enableNotifications: true,
+	enableNotifications: true,
 });
 ```
 

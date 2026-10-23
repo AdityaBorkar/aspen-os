@@ -4,16 +4,16 @@
 import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcareDentalChart: typeof dbSchema.healthcareDentalChart =
-  dbSchema.healthcareDentalChart;
+	dbSchema.healthcareDentalChart;
 export const healthcareTreatmentPlan: typeof dbSchema.healthcareTreatmentPlan =
-  dbSchema.healthcareTreatmentPlan;
+	dbSchema.healthcareTreatmentPlan;
 export const healthcarePlanStage: typeof dbSchema.healthcarePlanStage =
-  dbSchema.healthcarePlanStage;
+	dbSchema.healthcarePlanStage;
 export const healthcareQuote: typeof dbSchema.healthcareQuote = dbSchema.healthcareQuote;
 export const healthcareDentalConsent: typeof dbSchema.healthcareDentalConsent =
-  dbSchema.healthcareDentalConsent;
+	dbSchema.healthcareDentalConsent;
 export const healthcareChairSlot: typeof dbSchema.healthcareChairSlot =
-  dbSchema.healthcareChairSlot;
+	dbSchema.healthcareChairSlot;
 export const healthcareLabJob: typeof dbSchema.healthcareLabJob = dbSchema.healthcareLabJob;
 export type HealthcareDentalChart = typeof dbSchema.healthcareDentalChart.$inferSelect;
 export type NewHealthcareDentalChart = typeof dbSchema.healthcareDentalChart.$inferInsert;

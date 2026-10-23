@@ -5,21 +5,21 @@
  */
 
 export function isSharableFile(status: string): boolean {
-  return status === "active";
+	return status === "active";
 }
 
 export function isSharableFolder(isTrashed: boolean): boolean {
-  return !isTrashed;
+	return !isTrashed;
 }
 
 export function isPurgeableFile(status: string): boolean {
-  return status === "trashed" || status === "expired";
+	return status === "trashed" || status === "expired";
 }
 
 export function isPurgeableFolder(isTrashed: boolean): boolean {
-  return isTrashed;
+	return isTrashed;
 }
 
 export function isHoldable(status: string): boolean {
-  return status !== "trashed" && status !== "triaged";
+	return status !== "trashed" && status !== "triaged";
 }

@@ -18,408 +18,408 @@ export type { ChatUIMessage } from "./search-context";
 export type SearchTool = Tool<{ query: string; limit: number }>;
 
 export function AISearchPanelHeader({ className, ...props }: ComponentProps<"div">) {
-  const { setOpen } = useAISearchContext();
-  const handleClose = useCallback(() => {
-    setOpen(false);
-  }, [setOpen]);
+	const { setOpen } = useAISearchContext();
+	const handleClose = useCallback(() => {
+		setOpen(false);
+	}, [setOpen]);
 
-  return (
-    <div
-      className={cn(
-        "sticky top-0 flex items-start gap-2 rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm",
-        className,
-      )}
-      // oxlint-disable-next-line react/jsx-props-no-spreading
-      {...props}
-    >
-      <div className="flex-1 px-3 py-2">
-        <p className="mb-2 font-medium text-sm">AI Chat</p>
-        <p className="text-fd-muted-foreground text-xs">
-          AI can be inaccurate, please verify the answers.
-        </p>
-      </div>
+	return (
+		<div
+			className={cn(
+				"sticky top-0 flex items-start gap-2 rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm",
+				className,
+			)}
+			// oxlint-disable-next-line react/jsx-props-no-spreading
+			{...props}
+		>
+			<div className="flex-1 px-3 py-2">
+				<p className="mb-2 font-medium text-sm">AI Chat</p>
+				<p className="text-fd-muted-foreground text-xs">
+					AI can be inaccurate, please verify the answers.
+				</p>
+			</div>
 
-      <button
-        aria-label="Close"
-        className={cn(
-          buttonVariants({
-            className: "rounded-full text-fd-muted-foreground",
-            color: "ghost",
-            size: "icon-sm",
-          }),
-        )}
-        onClick={handleClose}
-        tabIndex={-1}
-        type="button"
-      >
-        <X />
-      </button>
-    </div>
-  );
+			<button
+				aria-label="Close"
+				className={cn(
+					buttonVariants({
+						className: "rounded-full text-fd-muted-foreground",
+						color: "ghost",
+						size: "icon-sm",
+					}),
+				)}
+				onClick={handleClose}
+				tabIndex={-1}
+				type="button"
+			>
+				<X />
+			</button>
+		</div>
+	);
 }
 
 export function AISearchInputActions() {
-  const { messages, status, setMessages, regenerate } = useChatContext();
-  const isLoading = status === "streaming";
+	const { messages, status, setMessages, regenerate } = useChatContext();
+	const isLoading = status === "streaming";
 
-  const handleRegenerate = useCallback(async () => regenerate(), [regenerate]);
-  const handleClear = useCallback(() => {
-    setMessages([]);
-  }, [setMessages]);
+	const handleRegenerate = useCallback(async () => regenerate(), [regenerate]);
+	const handleClear = useCallback(() => {
+		setMessages([]);
+	}, [setMessages]);
 
-  if (messages.length === 0) {
-    return null;
-  }
+	if (messages.length === 0) {
+		return null;
+	}
 
-  return (
-    <>
-      {!isLoading && messages.at(-1)?.role === "assistant" && (
-        <button
-          className={cn(
-            buttonVariants({
-              className: "gap-1.5 rounded-full",
-              color: "secondary",
-              size: "sm",
-            }),
-          )}
-          onClick={handleRegenerate}
-          type="button"
-        >
-          <RefreshCw className="size-4" />
-          Retry
-        </button>
-      )}
-      <button
-        className={cn(
-          buttonVariants({
-            className: "rounded-full",
-            color: "secondary",
-            size: "sm",
-          }),
-        )}
-        onClick={handleClear}
-        type="button"
-      >
-        Clear Chat
-      </button>
-    </>
-  );
+	return (
+		<>
+			{!isLoading && messages.at(-1)?.role === "assistant" && (
+				<button
+					className={cn(
+						buttonVariants({
+							className: "gap-1.5 rounded-full",
+							color: "secondary",
+							size: "sm",
+						}),
+					)}
+					onClick={handleRegenerate}
+					type="button"
+				>
+					<RefreshCw className="size-4" />
+					Retry
+				</button>
+			)}
+			<button
+				className={cn(
+					buttonVariants({
+						className: "rounded-full",
+						color: "secondary",
+						size: "sm",
+					}),
+				)}
+				onClick={handleClear}
+				type="button"
+			>
+				Clear Chat
+			</button>
+		</>
+	);
 }
 
 const StorageKeyInput = "__ai_search_input";
 export function AISearchInput(props: ComponentProps<"form">) {
-  const { status, sendMessage, stop } = useChatContext();
-  const [input, setInput] = useState(() => localStorage.getItem(StorageKeyInput) ?? "");
-  const inputId = useId();
-  const isLoading = status === "streaming" || status === "submitted";
+	const { status, sendMessage, stop } = useChatContext();
+	const [input, setInput] = useState(() => localStorage.getItem(StorageKeyInput) ?? "");
+	const inputId = useId();
+	const isLoading = status === "streaming" || status === "submitted";
 
-  const onStart = useCallback(
-    (event?: SyntheticEvent) => {
-      event?.preventDefault();
-      const message = input.trim();
-      if (message.length === 0) {
-        return;
-      }
+	const onStart = useCallback(
+		(event?: SyntheticEvent) => {
+			event?.preventDefault();
+			const message = input.trim();
+			if (message.length === 0) {
+				return;
+			}
 
-      void sendMessage({
-        parts: [
-          {
-            data: {
-              location: location.href,
-            },
-            type: "data-client",
-          },
-          {
-            text: message,
-            type: "text",
-          },
-        ],
-        role: "user",
-      });
-      setInput("");
-      localStorage.removeItem(StorageKeyInput);
-    },
-    [input, sendMessage],
-  );
+			void sendMessage({
+				parts: [
+					{
+						data: {
+							location: location.href,
+						},
+						type: "data-client",
+					},
+					{
+						text: message,
+						type: "text",
+					},
+				],
+				role: "user",
+			});
+			setInput("");
+			localStorage.removeItem(StorageKeyInput);
+		},
+		[input, sendMessage],
+	);
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(event.target.value);
-    localStorage.setItem(StorageKeyInput, event.target.value);
-  }, []);
+	const handleChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => {
+		setInput(event.target.value);
+		localStorage.setItem(StorageKeyInput, event.target.value);
+	}, []);
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (!event.shiftKey && event.key === "Enter") {
-        onStart(event);
-      }
-    },
-    [onStart],
-  );
+	const handleKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLTextAreaElement>) => {
+			if (!event.shiftKey && event.key === "Enter") {
+				onStart(event);
+			}
+		},
+		[onStart],
+	);
 
-  useEffect(() => {
-    document.querySelector<HTMLElement>(`#${inputId}`)?.focus();
-  }, [inputId]);
+	useEffect(() => {
+		document.querySelector<HTMLElement>(`#${inputId}`)?.focus();
+	}, [inputId]);
 
-  useEffect(() => {
-    if (isLoading) {
-      document.querySelector<HTMLElement>(`#${inputId}`)?.focus();
-    }
-  }, [inputId, isLoading]);
+	useEffect(() => {
+		if (isLoading) {
+			document.querySelector<HTMLElement>(`#${inputId}`)?.focus();
+		}
+	}, [inputId, isLoading]);
 
-  return (
-    // oxlint-disable-next-line react/jsx-props-no-spreading
-    <form {...props} className={cn("flex items-start pe-2", props.className)} onSubmit={onStart}>
-      <Input
-        className="p-3"
-        disabled={status === "streaming" || status === "submitted"}
-        id={inputId}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        placeholder={isLoading ? "AI is answering..." : "Ask a question"}
-        value={input}
-      />
-      {isLoading ? (
-        <button
-          className={cn(
-            buttonVariants({
-              className: "mt-2 gap-2 rounded-full transition-all",
-              color: "secondary",
-            }),
-          )}
-          key="bn"
-          onClick={stop}
-          type="button"
-        >
-          <Loader2 className="size-4 animate-spin text-fd-muted-foreground" />
-          Abort Answer
-        </button>
-      ) : (
-        <button
-          className={cn(
-            buttonVariants({
-              className: "mt-2 rounded-full transition-all",
-              color: "primary",
-            }),
-          )}
-          disabled={input.length === 0}
-          key="bn"
-          type="submit"
-        >
-          <Send className="size-4" />
-        </button>
-      )}
-    </form>
-  );
+	return (
+		// oxlint-disable-next-line react/jsx-props-no-spreading
+		<form {...props} className={cn("flex items-start pe-2", props.className)} onSubmit={onStart}>
+			<Input
+				className="p-3"
+				disabled={status === "streaming" || status === "submitted"}
+				id={inputId}
+				onChange={handleChange}
+				onKeyDown={handleKeyDown}
+				placeholder={isLoading ? "AI is answering..." : "Ask a question"}
+				value={input}
+			/>
+			{isLoading ? (
+				<button
+					className={cn(
+						buttonVariants({
+							className: "mt-2 gap-2 rounded-full transition-all",
+							color: "secondary",
+						}),
+					)}
+					key="bn"
+					onClick={stop}
+					type="button"
+				>
+					<Loader2 className="size-4 animate-spin text-fd-muted-foreground" />
+					Abort Answer
+				</button>
+			) : (
+				<button
+					className={cn(
+						buttonVariants({
+							className: "mt-2 rounded-full transition-all",
+							color: "primary",
+						}),
+					)}
+					disabled={input.length === 0}
+					key="bn"
+					type="submit"
+				>
+					<Send className="size-4" />
+				</button>
+			)}
+		</form>
+	);
 }
 
 function List(props: Omit<ComponentProps<"div">, "dir">) {
-  const containerRef = useRef<HTMLDivElement>(null);
+	const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!containerRef.current) {
-      return;
-    }
-    function scrollToBottom() {
-      const container = containerRef.current;
-      if (!container) {
-        return;
-      }
+	useEffect(() => {
+		if (!containerRef.current) {
+			return;
+		}
+		function scrollToBottom() {
+			const container = containerRef.current;
+			if (!container) {
+				return;
+			}
 
-      container.scrollTo({
-        behavior: "instant",
-        top: container.scrollHeight,
-      });
-    }
+			container.scrollTo({
+				behavior: "instant",
+				top: container.scrollHeight,
+			});
+		}
 
-    const observer = new ResizeObserver(scrollToBottom);
-    scrollToBottom();
+		const observer = new ResizeObserver(scrollToBottom);
+		scrollToBottom();
 
-    const element = containerRef.current?.firstElementChild;
+		const element = containerRef.current?.firstElementChild;
 
-    if (element) {
-      observer.observe(element);
-    }
+		if (element) {
+			observer.observe(element);
+		}
 
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
+		return () => {
+			observer.disconnect();
+		};
+	}, []);
 
-  return (
-    <div
-      ref={containerRef}
-      // oxlint-disable-next-line react/jsx-props-no-spreading
-      {...props}
-      className={cn("fd-scroll-container flex min-w-0 flex-col overflow-y-auto", props.className)}
-    >
-      {props.children}
-    </div>
-  );
+	return (
+		<div
+			ref={containerRef}
+			// oxlint-disable-next-line react/jsx-props-no-spreading
+			{...props}
+			className={cn("fd-scroll-container flex min-w-0 flex-col overflow-y-auto", props.className)}
+		>
+			{props.children}
+		</div>
+	);
 }
 
 function Input(props: ComponentProps<"textarea">) {
-  const ref = useRef<HTMLDivElement>(null);
-  const shared = cn("col-start-1 row-start-1", props.className);
+	const ref = useRef<HTMLDivElement>(null);
+	const shared = cn("col-start-1 row-start-1", props.className);
 
-  return (
-    <div className="grid flex-1">
-      <textarea
-        // oxlint-disable-next-line react/jsx-props-no-spreading
-        {...props}
-        className={cn(
-          "resize-none bg-transparent placeholder:text-fd-muted-foreground focus-visible:outline-none",
-          shared,
-        )}
-      />
-      <div className={cn(shared, "invisible break-all")} ref={ref}>
-        {`${props.value?.toString() ?? ""}\n`}
-      </div>
-    </div>
-  );
+	return (
+		<div className="grid flex-1">
+			<textarea
+				// oxlint-disable-next-line react/jsx-props-no-spreading
+				{...props}
+				className={cn(
+					"resize-none bg-transparent placeholder:text-fd-muted-foreground focus-visible:outline-none",
+					shared,
+				)}
+			/>
+			<div className={cn(shared, "invisible break-all")} ref={ref}>
+				{`${props.value?.toString() ?? ""}\n`}
+			</div>
+		</div>
+	);
 }
 
 const roleName = {
-  assistant: "fumadocs",
-  user: "you",
+	assistant: "fumadocs",
+	user: "you",
 } satisfies Record<"assistant" | "user", string>;
 
 function Message({ message, ...props }: { message: ChatUIMessage } & ComponentProps<"div">) {
-  let markdown = "";
-  const searchCalls: UIToolInvocation<SearchTool>[] = [];
+	let markdown = "";
+	const searchCalls: UIToolInvocation<SearchTool>[] = [];
 
-  for (const part of message.parts) {
-    if (part.type === "text") {
-      markdown += part.text;
-      continue;
-    }
+	for (const part of message.parts) {
+		if (part.type === "text") {
+			markdown += part.text;
+			continue;
+		}
 
-    if (part.type.startsWith("tool-")) {
-      const toolName = part.type.slice("tool-".length);
-      if (toolName !== "search") {
-        continue;
-      }
-      // SAFETY: the part type starts with "tool-" and its tool name is "search".
-      const toolInvocation = part as UIToolInvocation<SearchTool>;
-      if (!toolInvocation.toolCallId) {
-        continue;
-      }
-      searchCalls.push(toolInvocation);
-    }
-  }
+		if (part.type.startsWith("tool-")) {
+			const toolName = part.type.slice("tool-".length);
+			if (toolName !== "search") {
+				continue;
+			}
+			// SAFETY: the part type starts with "tool-" and its tool name is "search".
+			const toolInvocation = part as UIToolInvocation<SearchTool>;
+			if (!toolInvocation.toolCallId) {
+				continue;
+			}
+			searchCalls.push(toolInvocation);
+		}
+	}
 
-  // SAFETY: the role display map only defines user/assistant; other roles fall back to "unknown".
-  const roleLabel = roleName[message.role as keyof typeof roleName] ?? "unknown";
+	// SAFETY: the role display map only defines user/assistant; other roles fall back to "unknown".
+	const roleLabel = roleName[message.role as keyof typeof roleName] ?? "unknown";
 
-  return (
-    // oxlint-disable-next-line react/jsx-props-no-spreading
-    <div {...props}>
-      <p
-        className={cn(
-          "mb-1 font-medium text-fd-muted-foreground text-sm",
-          message.role === "assistant" && "text-fd-primary",
-        )}
-      >
-        {roleLabel}
-      </p>
-      <div className="prose text-sm">
-        <Markdown text={markdown} />
-      </div>
+	return (
+		// oxlint-disable-next-line react/jsx-props-no-spreading
+		<div {...props}>
+			<p
+				className={cn(
+					"mb-1 font-medium text-fd-muted-foreground text-sm",
+					message.role === "assistant" && "text-fd-primary",
+				)}
+			>
+				{roleLabel}
+			</p>
+			<div className="prose text-sm">
+				<Markdown text={markdown} />
+			</div>
 
-      {searchCalls.map((call) => (
-        <div
-          className="mt-3 flex flex-row items-center gap-2 rounded-lg border bg-fd-secondary p-2 text-fd-muted-foreground text-xs"
-          key={call.toolCallId}
-        >
-          <SearchIcon className="size-4" />
-          {call.state === "output-error" || call.state === "output-denied" ? (
-            <p className="text-fd-error">{call.errorText ?? "Failed to search"}</p>
-          ) : (
-            <p>{call.output ? `${call.output.length} search results` : "Searching…"}</p>
-          )}
-        </div>
-      ))}
-    </div>
-  );
+			{searchCalls.map((call) => (
+				<div
+					className="mt-3 flex flex-row items-center gap-2 rounded-lg border bg-fd-secondary p-2 text-fd-muted-foreground text-xs"
+					key={call.toolCallId}
+				>
+					<SearchIcon className="size-4" />
+					{call.state === "output-error" || call.state === "output-denied" ? (
+						<p className="text-fd-error">{call.errorText ?? "Failed to search"}</p>
+					) : (
+						<p>{call.output ? `${call.output.length} search results` : "Searching…"}</p>
+					)}
+				</div>
+			))}
+		</div>
+	);
 }
 
 export function AISearch({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const chat = useChat<ChatUIMessage>({
-    id: "search",
-    transport: new DefaultChatTransport({
-      api: "/api/chat",
-    }),
-  });
+	const [open, setOpen] = useState(false);
+	const chat = useChat<ChatUIMessage>({
+		id: "search",
+		transport: new DefaultChatTransport({
+			api: "/api/chat",
+		}),
+	});
 
-  return (
-    <Context value={useMemo(() => ({ chat, open, setOpen }), [chat, open])}>{children}</Context>
-  );
+	return (
+		<Context value={useMemo(() => ({ chat, open, setOpen }), [chat, open])}>{children}</Context>
+	);
 }
 
 export function AISearchTrigger({
-  position = "default",
-  className,
-  ...props
+	position = "default",
+	className,
+	...props
 }: ComponentProps<"button"> & { position?: "default" | "float" }) {
-  const { open, setOpen } = useAISearchContext();
-  const handleToggle = useCallback(() => {
-    setOpen(!open);
-  }, [open, setOpen]);
+	const { open, setOpen } = useAISearchContext();
+	const handleToggle = useCallback(() => {
+		setOpen(!open);
+	}, [open, setOpen]);
 
-  return (
-    <button
-      type="button"
-      className={cn(
-        position === "float" && [
-          "fixed inset-e-[calc(--spacing(4)+var(--removed-body-scroll-bar-size,0px))] bottom-4 z-20 w-24 gap-3 shadow-lg transition-[translate,opacity]",
-          open && "translate-y-10 opacity-0",
-        ],
-        className,
-      )}
-      data-state={open ? "open" : "closed"}
-      onClick={handleToggle}
-      // oxlint-disable-next-line react/jsx-props-no-spreading
-      {...props}
-    >
-      {props.children}
-    </button>
-  );
+	return (
+		<button
+			type="button"
+			className={cn(
+				position === "float" && [
+					"fixed inset-e-[calc(--spacing(4)+var(--removed-body-scroll-bar-size,0px))] bottom-4 z-20 w-24 gap-3 shadow-lg transition-[translate,opacity]",
+					open && "translate-y-10 opacity-0",
+				],
+				className,
+			)}
+			data-state={open ? "open" : "closed"}
+			onClick={handleToggle}
+			// oxlint-disable-next-line react/jsx-props-no-spreading
+			{...props}
+		>
+			{props.children}
+		</button>
+	);
 }
 
 export function AISearchPanel() {
-  const { open, setOpen } = useAISearchContext();
-  const [actualOpen, setActualOpen] = useState(open);
-  useHotKey();
+	const { open, setOpen } = useAISearchContext();
+	const [actualOpen, setActualOpen] = useState(open);
+	useHotKey();
 
-  const handleAnimationEnd = useCallback(() => {
-    if (!open) {
-      // oxlint-disable-next-line node/no-sync
-      flushSync(() => {
-        setActualOpen(false);
-      });
-    }
-  }, [open]);
+	const handleAnimationEnd = useCallback(() => {
+		if (!open) {
+			// oxlint-disable-next-line node/no-sync
+			flushSync(() => {
+				setActualOpen(false);
+			});
+		}
+	}, [open]);
 
-  const handleOverlayClick = useCallback(() => {
-    setOpen(false);
-  }, [setOpen]);
-  const handleOverlayKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    },
-    [setOpen],
-  );
+	const handleOverlayClick = useCallback(() => {
+		setOpen(false);
+	}, [setOpen]);
+	const handleOverlayKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLButtonElement>) => {
+			if (event.key === "Escape") {
+				setOpen(false);
+			}
+		},
+		[setOpen],
+	);
 
-  if (open && !actualOpen) {
-    setActualOpen(open);
-  }
+	if (open && !actualOpen) {
+		setActualOpen(open);
+	}
 
-  return (
-    <>
-      <style>
-        {`
+	return (
+		<>
+			<style>
+				{`
         @keyframes ask-ai-open {
           from {
             translate: 100% 0;
@@ -436,89 +436,89 @@ export function AISearchPanel() {
             width: 0px;
           }
         }`}
-      </style>
-      {actualOpen ? (
-        <button
-          aria-label="Close search dialog"
-          className={cn(
-            "fixed inset-0 z-30 bg-fd-overlay backdrop-blur-xs lg:hidden",
-            open ? "animate-fd-fade-in" : "animate-fd-fade-out",
-          )}
-          onAnimationEnd={handleAnimationEnd}
-          onClick={handleOverlayClick}
-          onKeyDown={handleOverlayKeyDown}
-          tabIndex={-1}
-          type="button"
-        />
-      ) : null}
-      {actualOpen ? (
-        <div
-          className={cn(
-            "z-30 overflow-hidden bg-fd-card text-fd-card-foreground [--ai-chat-width:400px] 2xl:[--ai-chat-width:460px]",
-            "max-lg:fixed max-lg:inset-x-2 max-lg:inset-y-4 max-lg:rounded-2xl max-lg:border max-lg:shadow-xl",
-            "lg:sticky lg:top-0 lg:in-[#nd-notebook-layout]:col-start-5 lg:in-[#nd-notebook-layout]:row-span-full lg:ms-auto lg:h-dvh lg:border-s lg:in-[#nd-docs-layout]:[grid-area:toc]",
-            open
-              ? "animate-fd-dialog-in lg:animate-[ask-ai-open_200ms]"
-              : "animate-fd-dialog-out lg:animate-[ask-ai-close_200ms]",
-          )}
-          onAnimationEnd={handleAnimationEnd}
-        >
-          <div className="flex size-full flex-col p-2 lg:w-(--ai-chat-width) lg:p-3">
-            <AISearchPanelHeader />
-            <AISearchPanelList className="flex-1" />
-            <div className="rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm has-focus-visible:shadow-md">
-              <AISearchInput />
-              <div className="flex items-center gap-1.5 p-1 empty:hidden">
-                <AISearchInputActions />
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
-  );
+			</style>
+			{actualOpen ? (
+				<button
+					aria-label="Close search dialog"
+					className={cn(
+						"fixed inset-0 z-30 bg-fd-overlay backdrop-blur-xs lg:hidden",
+						open ? "animate-fd-fade-in" : "animate-fd-fade-out",
+					)}
+					onAnimationEnd={handleAnimationEnd}
+					onClick={handleOverlayClick}
+					onKeyDown={handleOverlayKeyDown}
+					tabIndex={-1}
+					type="button"
+				/>
+			) : null}
+			{actualOpen ? (
+				<div
+					className={cn(
+						"z-30 overflow-hidden bg-fd-card text-fd-card-foreground [--ai-chat-width:400px] 2xl:[--ai-chat-width:460px]",
+						"max-lg:fixed max-lg:inset-x-2 max-lg:inset-y-4 max-lg:rounded-2xl max-lg:border max-lg:shadow-xl",
+						"lg:sticky lg:top-0 lg:in-[#nd-notebook-layout]:col-start-5 lg:in-[#nd-notebook-layout]:row-span-full lg:ms-auto lg:h-dvh lg:border-s lg:in-[#nd-docs-layout]:[grid-area:toc]",
+						open
+							? "animate-fd-dialog-in lg:animate-[ask-ai-open_200ms]"
+							: "animate-fd-dialog-out lg:animate-[ask-ai-close_200ms]",
+					)}
+					onAnimationEnd={handleAnimationEnd}
+				>
+					<div className="flex size-full flex-col p-2 lg:w-(--ai-chat-width) lg:p-3">
+						<AISearchPanelHeader />
+						<AISearchPanelList className="flex-1" />
+						<div className="rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm has-focus-visible:shadow-md">
+							<AISearchInput />
+							<div className="flex items-center gap-1.5 p-1 empty:hidden">
+								<AISearchInputActions />
+							</div>
+						</div>
+					</div>
+				</div>
+			) : null}
+		</>
+	);
 }
 
 export function AISearchPanelList({ className, style, ...props }: ComponentProps<"div">) {
-  const chat = useChatContext();
-  const messages = chat.messages.filter((msg) => msg.role !== "system");
+	const chat = useChatContext();
+	const messages = chat.messages.filter((msg) => msg.role !== "system");
 
-  const mergedStyle = useMemo(
-    () => ({
-      maskImage:
-        "linear-gradient(to bottom, transparent, white 1rem, white calc(100% - 1rem), transparent 100%)",
-      ...style,
-    }),
-    [style],
-  );
+	const mergedStyle = useMemo(
+		() => ({
+			maskImage:
+				"linear-gradient(to bottom, transparent, white 1rem, white calc(100% - 1rem), transparent 100%)",
+			...style,
+		}),
+		[style],
+	);
 
-  return (
-    <List
-      className={cn("overscroll-contain py-4", className)}
-      style={mergedStyle}
-      // oxlint-disable-next-line react/jsx-props-no-spreading
-      {...props}
-    >
-      {messages.length === 0 ? (
-        <div className="flex size-full flex-col items-center justify-center gap-2 text-center text-fd-muted-foreground/80 text-sm">
-          <MessageCircleIcon fill="currentColor" stroke="none" />
-          <p>Start a new chat below.</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 px-3">
-          {chat.error ? (
-            <div className="rounded-lg border bg-fd-secondary p-2 text-fd-secondary-foreground">
-              <p className="mb-1 text-fd-muted-foreground text-xs">
-                Request Failed: {chat.error.name}
-              </p>
-              <p className="text-sm">{chat.error.message}</p>
-            </div>
-          ) : null}
-          {messages.map((item) => (
-            <Message key={item.id} message={item} />
-          ))}
-        </div>
-      )}
-    </List>
-  );
+	return (
+		<List
+			className={cn("overscroll-contain py-4", className)}
+			style={mergedStyle}
+			// oxlint-disable-next-line react/jsx-props-no-spreading
+			{...props}
+		>
+			{messages.length === 0 ? (
+				<div className="flex size-full flex-col items-center justify-center gap-2 text-center text-fd-muted-foreground/80 text-sm">
+					<MessageCircleIcon fill="currentColor" stroke="none" />
+					<p>Start a new chat below.</p>
+				</div>
+			) : (
+				<div className="flex flex-col gap-4 px-3">
+					{chat.error ? (
+						<div className="rounded-lg border bg-fd-secondary p-2 text-fd-secondary-foreground">
+							<p className="mb-1 text-fd-muted-foreground text-xs">
+								Request Failed: {chat.error.name}
+							</p>
+							<p className="text-sm">{chat.error.message}</p>
+						</div>
+					) : null}
+					{messages.map((item) => (
+						<Message key={item.id} message={item} />
+					))}
+				</div>
+			)}
+		</List>
+	);
 }

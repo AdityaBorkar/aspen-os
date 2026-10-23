@@ -1,25 +1,25 @@
-import { employeeGroup } from "#/db-schemas";
-import { CreateEmployeeGroupSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { object } from "valibot";
 
+import { employeeGroup } from "#/db-schemas";
+import { CreateEmployeeGroupSchema } from "#/types";
+
 const InputSchema = object({
-  input: CreateEmployeeGroupSchema,
+	input: CreateEmployeeGroupSchema,
 });
 
 export const createGroup = Workflow.name("hr.employee.create-group")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    const [result] = await ctx.db
-      .insert(employeeGroup)
-      .values({
-        description: parsed.description ?? null,
-        name: parsed.name,
-      })
-      .returning();
+		const [result] = await ctx.db
+			.insert(employeeGroup)
+			.values({
+				description: parsed.description ?? null,
+				name: parsed.name,
+			})
+			.returning();
 
-    return result;
-  });
+		return result;
+	});

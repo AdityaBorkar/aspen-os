@@ -17,13 +17,13 @@ import { object, string } from "valibot";
 const MyInput = object({ id: string() });
 
 const myWorkflow = Workflow.name("my-workflow")
-  .input(MyInput)
-  .handler(async (input, ctx) => {
-    const row = await ctx.step.run(fetchStep, { id: input.id });
-    const count = await ctx.step.run("count", async () => 42);
-    await ctx.step.sleep(5_000);
-    return row;
-  });
+	.input(MyInput)
+	.handler(async (input, ctx) => {
+		const row = await ctx.step.run(fetchStep, { id: input.id });
+		const count = await ctx.step.run("count", async () => 42);
+		await ctx.step.sleep(5_000);
+		return row;
+	});
 
 await myWorkflow.run({ id: "123" }, { actorId: "user-1" }); // inside or outside run()
 ```
@@ -36,10 +36,10 @@ Create `WorkflowStep` once, reuse across workflows. Steps handle input validatio
 
 ```ts
 const fetchStep = WorkflowStep.name("fetch")
-  .input(object({ id: string() }))
-  .handler(async (input, ctx) => {
-    return ctx.db.select().from(table).limit(1);
-  });
+	.input(object({ id: string() }))
+	.handler(async (input, ctx) => {
+		return ctx.db.select().from(table).limit(1);
+	});
 
 await ctx.step.run(fetchStep, { id: "123" }, { retries: 3 });
 ```
@@ -58,7 +58,7 @@ const value = await ctx.step.run("compute", async () => expensiveCalculation(), 
 
 ```ts
 await ctx.step.run("send-notification", async () => ctx.pubsub.publish("notify", data), {
-  retries: 3,
+	retries: 3,
 });
 await ctx.step.sleep(5_000);
 ```

@@ -1,26 +1,26 @@
-import { hrRole } from "#/db-schemas";
-import { CreateHrRoleSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { object } from "valibot";
 
+import { hrRole } from "#/db-schemas";
+import { CreateHrRoleSchema } from "#/types";
+
 const InputSchema = object({
-  input: CreateHrRoleSchema,
+	input: CreateHrRoleSchema,
 });
 
 export const createRole = Workflow.name("hr.access.create-role")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    const [result] = await ctx.db
-      .insert(hrRole)
-      .values({
-        description: parsed.description,
-        is_active: parsed.isActive,
-        is_system: parsed.isSystem,
-        name: parsed.name,
-      })
-      .returning();
-    return result;
-  });
+		const [result] = await ctx.db
+			.insert(hrRole)
+			.values({
+				description: parsed.description,
+				is_active: parsed.isActive,
+				is_system: parsed.isSystem,
+				name: parsed.name,
+			})
+			.returning();
+		return result;
+	});

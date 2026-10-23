@@ -1,20 +1,20 @@
-import { commsMessage } from "#/db-schemas";
-import { MESSAGE_EVENTS } from "#/pubsub";
-import { runInTenantContext, tenantIdFromMetadata } from "#/services/tenant";
-
 import type { DatabaseUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { commsMessage } from "#/db-schemas";
+import { MESSAGE_EVENTS } from "#/pubsub";
+import { runInTenantContext, tenantIdFromMetadata } from "#/services/tenant";
+
 export interface ProviderReceiptInput {
-  error?: string;
-  providerMessageId: string;
-  status: "delivered" | "failed";
+	error?: string;
+	providerMessageId: string;
+	status: "delivered" | "failed";
 }
 
 export interface ReceiptDeps {
-  db: DatabaseUnit;
-  pubsub: PubSubUnit;
+	db: DatabaseUnit;
+	pubsub: PubSubUnit;
 }
 
 /**
@@ -25,63 +25,63 @@ export interface ReceiptDeps {
  * here.
  */
 export async function handleProviderReceipt(
-  input: ProviderReceiptInput,
-  deps: ReceiptDeps,
+	input: ProviderReceiptInput,
+	deps: ReceiptDeps,
 ): Promise<boolean> {
-  const [message] = await deps.db.db
-    .select()
-    .from(commsMessage)
-    .where(eq(commsMessage.provider_message_id, input.providerMessageId))
-    .limit(1);
+	const [message] = await deps.db.db
+		.select()
+		.from(commsMessage)
+		.where(eq(commsMessage.provider_message_id, input.providerMessageId))
+		.limit(1);
 
-  if (!message) {
-    return false;
-  }
+	if (!message) {
+		return false;
+	}
 
-  const tenantId = message.tenant_id ?? tenantIdFromMetadata(message.metadata);
-  if (!tenantId) {
-    return false;
-  }
-  await runInTenantContext(deps.db, tenantId, async (db) => {
-    const failure = input.error ?? "Provider reported a delivery failure.";
-    if (input.status === "delivered") {
-      await markDelivered(db, message);
-      await deps.pubsub.publish(MESSAGE_EVENTS.DELIVERED, {
-        at: new Date().toISOString(),
-        messageId: message.id,
-      });
-    } else {
-      await markFailed(db, message, failure);
-      await deps.pubsub.publish(MESSAGE_EVENTS.FAILED, {
-        attempts: message.attempts + 1,
-        error: failure,
-        messageId: message.id,
-      });
-    }
-  });
+	const tenantId = message.tenant_id ?? tenantIdFromMetadata(message.metadata);
+	if (!tenantId) {
+		return false;
+	}
+	await runInTenantContext(deps.db, tenantId, async (db) => {
+		const failure = input.error ?? "Provider reported a delivery failure.";
+		if (input.status === "delivered") {
+			await markDelivered(db, message);
+			await deps.pubsub.publish(MESSAGE_EVENTS.DELIVERED, {
+				at: new Date().toISOString(),
+				messageId: message.id,
+			});
+		} else {
+			await markFailed(db, message, failure);
+			await deps.pubsub.publish(MESSAGE_EVENTS.FAILED, {
+				attempts: message.attempts + 1,
+				error: failure,
+				messageId: message.id,
+			});
+		}
+	});
 
-  return true;
+	return true;
 }
 
 async function markDelivered(
-  db: PostgresJsDatabase,
-  message: typeof commsMessage.$inferSelect,
+	db: PostgresJsDatabase,
+	message: typeof commsMessage.$inferSelect,
 ): Promise<void> {
-  const at = new Date();
-  await db
-    .update(commsMessage)
-    .set({ delivered_at: at, status: "delivered" })
-    .where(and(eq(commsMessage.id, message.id), inArray(commsMessage.status, ["sent", "sending"])));
+	const at = new Date();
+	await db
+		.update(commsMessage)
+		.set({ delivered_at: at, status: "delivered" })
+		.where(and(eq(commsMessage.id, message.id), inArray(commsMessage.status, ["sent", "sending"])));
 }
 
 async function markFailed(
-  db: PostgresJsDatabase,
-  message: typeof commsMessage.$inferSelect,
-  error: string,
+	db: PostgresJsDatabase,
+	message: typeof commsMessage.$inferSelect,
+	error: string,
 ): Promise<void> {
-  await db
-    .update(commsMessage)
-    // SAFETY: atomic increment avoids lost updates on concurrent receipts.
-    .set({ attempts: sql`${commsMessage.attempts} + 1`, last_error: error, status: "failed" })
-    .where(and(eq(commsMessage.id, message.id), ne(commsMessage.status, "delivered")));
+	await db
+		.update(commsMessage)
+		// SAFETY: atomic increment avoids lost updates on concurrent receipts.
+		.set({ attempts: sql`${commsMessage.attempts} + 1`, last_error: error, status: "failed" })
+		.where(and(eq(commsMessage.id, message.id), ne(commsMessage.status, "delivered")));
 }

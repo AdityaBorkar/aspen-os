@@ -1,7 +1,7 @@
 {
-  "icon": "IconUsersGroup",
-  "pages": ["overview", "features"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "CRM"
+	"icon": "IconUsersGroup",
+	"pages": ["overview", "features"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "CRM"
 }

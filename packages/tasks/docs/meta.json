@@ -1,7 +1,7 @@
 {
-  "icon": "IconCheckbox",
-  "pages": ["overview", "features", "workflows", "services", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Tasks"
+	"icon": "IconCheckbox",
+	"pages": ["overview", "features", "workflows", "services", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Tasks"
 }

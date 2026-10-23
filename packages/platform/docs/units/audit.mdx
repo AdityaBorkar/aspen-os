@@ -13,16 +13,16 @@ The `AuditUnit` (`$name: "audit"`) records an append-only trail in `audit_log`. 
 ```ts
 import { getContext } from "@aspen-os/platform/server";
 await p.run("$global", async () => {
-  const { audit } = getContext();
-  await audit.write({
-    action: "organization.updated",
-    crudAction: "update",
-    entityId: "org-1",
-    entityType: "organization",
-    previousState,
-    newState,
-    changes: audit.diff(previousState, newState),
-  });
+	const { audit } = getContext();
+	await audit.write({
+		action: "organization.updated",
+		crudAction: "update",
+		entityId: "org-1",
+		entityType: "organization",
+		previousState,
+		newState,
+		changes: audit.diff(previousState, newState),
+	});
 });
 ```
 
@@ -32,14 +32,14 @@ Write the entry in the same DB transaction as the operation:
 
 ```ts
 await audit.withTransaction(
-  (result) => ({
-    action: "branch.created",
-    crudAction: "create",
-    entityId: result.id,
-    entityType: "branch",
-    newState: result,
-  }),
-  async () => db.insert(branches).values({ name }).returning(),
+	(result) => ({
+		action: "branch.created",
+		crudAction: "create",
+		entityId: result.id,
+		entityType: "branch",
+		newState: result,
+	}),
+	async () => db.insert(branches).values({ name }).returning(),
 );
 ```
 
@@ -58,19 +58,19 @@ const current = await audit.reconstructState("organization", "org-1"); // replay
 ```ts title="src/server/audit/types.ts"
 type CrudAction = "create" | "update" | "delete";
 interface AuditEntry {
-  action: string;
-  actorId?: string;
-  changes?: Record<string, JsonValue>;
-  crudAction?: CrudAction;
-  entityId: string;
-  entityType: string;
-  idempotencyKey?: string;
-  metadata?: Record<string, JsonValue>;
-  newState?: Record<string, JsonValue> | null;
-  previousState?: Record<string, JsonValue> | null;
-  requestId?: string;
-  traceId?: string;
-  workflowRunId?: string;
+	action: string;
+	actorId?: string;
+	changes?: Record<string, JsonValue>;
+	crudAction?: CrudAction;
+	entityId: string;
+	entityType: string;
+	idempotencyKey?: string;
+	metadata?: Record<string, JsonValue>;
+	newState?: Record<string, JsonValue> | null;
+	previousState?: Record<string, JsonValue> | null;
+	requestId?: string;
+	traceId?: string;
+	workflowRunId?: string;
 }
 ```
 

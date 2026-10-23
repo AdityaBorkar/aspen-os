@@ -1,7 +1,7 @@
 {
-  "icon": "IconStethoscope",
-  "pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Emr"
+	"icon": "IconStethoscope",
+	"pages": ["overview", "workflows", "access-control", "events", "db-schemas"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Emr"
 }

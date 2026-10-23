@@ -1,13 +1,13 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 
 export function stripUndefined<TValue extends Record<string, JsonValue>>(
-  obj: TValue,
+	obj: TValue,
 ): Partial<TValue> {
-  const result = { ...obj };
-  for (const [key, value] of Object.entries(result)) {
-    if (value === undefined) {
-      delete result[key];
-    }
-  }
-  return result;
+	const result = { ...obj };
+	for (const [key, value] of Object.entries(result)) {
+		if (value === undefined) {
+			delete result[key];
+		}
+	}
+	return result;
 }

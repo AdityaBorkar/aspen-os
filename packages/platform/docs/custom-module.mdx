@@ -48,22 +48,22 @@ packages/my-module/
 
 ```json title="package.json"
 {
-  "name": "@aspen-os/my-module",
-  "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": {
-    "@aspen-os/platform": "workspace:*",
-    "@aspen-os/constants": "workspace:*",
-    "drizzle-orm": "catalog:",
-    "valibot": "catalog:"
-  }
+	"name": "@aspen-os/my-module",
+	"type": "module",
+	"exports": { ".": "./src/index.ts" },
+	"dependencies": {
+		"@aspen-os/platform": "workspace:*",
+		"@aspen-os/constants": "workspace:*",
+		"drizzle-orm": "catalog:",
+		"valibot": "catalog:"
+	}
 }
 ```
 
 <Callout type="info">
-  No build step. Package `exports` point at raw `.ts` files. Bun resolves them directly.
-  (`@aspen-os/platform`, `@aspen-os/organization`, and `@aspen-os/management` build to `.output/`;
-  most modules export raw source.)
+	No build step. Package `exports` point at raw `.ts` files. Bun resolves them directly.
+	(`@aspen-os/platform`, `@aspen-os/organization`, and `@aspen-os/management` build to `.output/`;
+	most modules export raw source.)
 </Callout>
 
 ## Step 2: Database Schema
@@ -76,8 +76,8 @@ import { pgEnum } from "drizzle-orm/pg-core";
 import { MY_ENTITY_STATUS } from "../utils/constants";
 
 export const myEntityStatusEnum = pgEnum("my_entity_status", [
-  MY_ENTITY_STATUS.ACTIVE,
-  MY_ENTITY_STATUS.INACTIVE,
+	MY_ENTITY_STATUS.ACTIVE,
+	MY_ENTITY_STATUS.INACTIVE,
 ]);
 ```
 
@@ -88,16 +88,16 @@ import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { myEntityStatusEnum } from "./enums";
 
 export const myEntity = pgTable(
-  "my_entity",
-  {
-    id: uuidv7().primaryKey(),
-    name: text().notNull(),
-    status: myEntityStatusEnum().notNull().default("active"),
-    metadata: jsonb(),
-    created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("idx_my_entity_status").on(table.status)],
+	"my_entity",
+	{
+		id: uuidv7().primaryKey(),
+		name: text().notNull(),
+		status: myEntityStatusEnum().notNull().default("active"),
+		metadata: jsonb(),
+		created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+		updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [index("idx_my_entity_status").on(table.status)],
 );
 
 export type MyEntity = typeof myEntity.$inferSelect;
@@ -114,15 +114,15 @@ export { myEntity, myEntityStatusEnum } from "./my-entity";
 export const control_plane_schemas = {} as const;
 
 export const tenant_schemas = {
-  ...myEntity,
+	...myEntity,
 } as const;
 ```
 
 <Callout type="warn">
-  IDs use the `uuidv7` Drizzle column type — `id: uuidv7("id").primaryKey()` — never native UUID
-  columns. The type maps to `text` and bakes in the insert-time JS default, so no `$defaultFn` or
-  `sql\`uuidv7()\`` is needed in schema files. `uuidv7` is exported from
-  `@aspen-os/platform/server`; timestamps use `TIMESTAMPTZ` / `withTimezone: true`.
+	IDs use the `uuidv7` Drizzle column type — `id: uuidv7("id").primaryKey()` — never native UUID
+	columns. The type maps to `text` and bakes in the insert-time JS default, so no `$defaultFn` or
+	`sql\`uuidv7()\`` is needed in schema files. `uuidv7` is exported from
+	`@aspen-os/platform/server`; timestamps use `TIMESTAMPTZ` / `withTimezone: true`.
 </Callout>
 
 ## Step 3: Constants & Enums
@@ -131,8 +131,8 @@ export const tenant_schemas = {
 
 ```ts title="src/utils/constants.ts"
 export const MY_ENTITY_STATUS = {
-  ACTIVE: "active",
-  INACTIVE: "inactive",
+	ACTIVE: "active",
+	INACTIVE: "inactive",
 } as const;
 
 export type MyEntityStatus = (typeof MY_ENTITY_STATUS)[keyof typeof MY_ENTITY_STATUS];
@@ -160,21 +160,21 @@ import { type InferOutput, nullable, object, optional, pipe, string, minLength }
 import { NameSchema } from "./utils";
 
 export const CreateMyEntitySchema = object({
-  name: NameSchema,
-  status: optional(nullable(string())),
+	name: NameSchema,
+	status: optional(nullable(string())),
 });
 
 export type CreateMyEntityInput = InferOutput<typeof CreateMyEntitySchema>;
 
 export const UpdateMyEntitySchema = object({
-  name: optional(NameSchema),
-  status: optional(string()),
+	name: optional(NameSchema),
+	status: optional(string()),
 });
 
 export type UpdateMyEntityInput = InferOutput<typeof UpdateMyEntitySchema>;
 
 export const MyEntityFiltersSchema = object({
-  status: optional(string()),
+	status: optional(string()),
 });
 
 export type MyEntityFilters = InferOutput<typeof MyEntityFiltersSchema>;
@@ -186,26 +186,26 @@ export type MyEntityFilters = InferOutput<typeof MyEntityFiltersSchema>;
 
 ```ts title="src/pubsub.ts"
 export const MY_ENTITY_EVENTS = {
-  CREATED: "my-module.entity_created",
-  UPDATED: "my-module.entity_updated",
+	CREATED: "my-module.entity_created",
+	UPDATED: "my-module.entity_updated",
 } as const;
 
 export const events = {
-  MY_ENTITY_EVENTS,
+	MY_ENTITY_EVENTS,
 };
 
 export interface MyEntityCreatedEvent {
-  entity: { id: string; name: string };
+	entity: { id: string; name: string };
 }
 
 export interface MyEntityUpdatedEvent {
-  changes: Record<string, unknown>;
-  entity: { id: string; name: string };
+	changes: Record<string, unknown>;
+	entity: { id: string; name: string };
 }
 
 export type MyEntityEventMap = {
-  [MY_ENTITY_EVENTS.CREATED]: MyEntityCreatedEvent;
-  [MY_ENTITY_EVENTS.UPDATED]: MyEntityUpdatedEvent;
+	[MY_ENTITY_EVENTS.CREATED]: MyEntityCreatedEvent;
+	[MY_ENTITY_EVENTS.UPDATED]: MyEntityUpdatedEvent;
 };
 
 export type MyModuleEventMap = MyEntityEventMap;
@@ -219,7 +219,7 @@ export type MyModuleEventMap = MyEntityEventMap;
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-  myEntity: ["create", "delete", "read", "update"],
+	myEntity: ["create", "delete", "read", "update"],
 });
 ```
 
@@ -236,16 +236,16 @@ import { myEntity } from "../../db-schemas";
 import { IdSchema } from "../../types";
 
 export const fetchMyEntityStep = WorkflowStep.name("fetch-my-entity")
-  .input(object({ id: IdSchema }))
-  .handler(async (input, ctx) => {
-    const [result] = await ctx.db.select().from(myEntity).where(eq(myEntity.id, input.id)).limit(1);
+	.input(object({ id: IdSchema }))
+	.handler(async (input, ctx) => {
+		const [result] = await ctx.db.select().from(myEntity).where(eq(myEntity.id, input.id)).limit(1);
 
-    if (!result) {
-      throw new Error(`My entity with id "${input.id}" not found.`);
-    }
+		if (!result) {
+			throw new Error(`My entity with id "${input.id}" not found.`);
+		}
 
-    return result;
-  });
+		return result;
+	});
 ```
 
 ```ts title="src/workflows/my-entity/create.ts"
@@ -259,29 +259,29 @@ import { CreateMyEntitySchema } from "../types";
 const CreateInputSchema = object({ input: CreateMyEntitySchema });
 
 export const createMyEntity = Workflow.name("my-entity.create")
-  .input(CreateInputSchema)
-  .handler(async ({ input }, ctx) => {
-    const [result] = await ctx.db
-      .insert(myEntity)
-      .values({ name: input.name, status: input.status ?? null })
-      .returning();
+	.input(CreateInputSchema)
+	.handler(async ({ input }, ctx) => {
+		const [result] = await ctx.db
+			.insert(myEntity)
+			.values({ name: input.name, status: input.status ?? null })
+			.returning();
 
-    if (!result) throw new Error("Failed to create my entity.");
+		if (!result) throw new Error("Failed to create my entity.");
 
-    await ctx.audit.write({
-      action: "my-entity.created",
-      crudAction: "create",
-      entityId: result.id,
-      entityType: "myEntity",
-      newState: { name: result.name },
-    });
+		await ctx.audit.write({
+			action: "my-entity.created",
+			crudAction: "create",
+			entityId: result.id,
+			entityType: "myEntity",
+			newState: { name: result.name },
+		});
 
-    await ctx.pubsub.publish(MY_ENTITY_EVENTS.CREATED, {
-      entity: { id: result.id, name: result.name },
-    });
+		await ctx.pubsub.publish(MY_ENTITY_EVENTS.CREATED, {
+			entity: { id: result.id, name: result.name },
+		});
 
-    return result;
-  });
+		return result;
+	});
 ```
 
 Workflows resolve their dependencies from `ctx` at runtime (`ctx.db`, `ctx.audit`, `ctx.pubsub`, `ctx.auth`). Stateless workflow groups are plain `readonly` properties; use a getter only when a workflow must be bound to a unit at construction time (`createX(this.#db)`).
@@ -292,11 +292,11 @@ Workflows resolve their dependencies from `ctx` at runtime (`ctx.db`, `ctx.audit
 
 ```ts title="src/module.ts"
 import type {
-  AuthUnit,
-  DatabaseUnit,
-  Module,
-  ModuleInfra,
-  PubSubUnit,
+	AuthUnit,
+	DatabaseUnit,
+	Module,
+	ModuleInfra,
+	PubSubUnit,
 } from "@aspen-os/platform/server";
 
 import { acl } from "./auth";
@@ -306,47 +306,47 @@ import { createMyEntity } from "./workflows/my-entity/create";
 import { getMyEntity } from "./workflows/my-entity/get";
 
 export type MyModuleConfig = {
-  // module-specific config options
+	// module-specific config options
 };
 
 export class MyModule implements Module {
-  static create(config: MyModuleConfig): MyModule {
-    return new MyModule(config);
-  }
+	static create(config: MyModuleConfig): MyModule {
+		return new MyModule(config);
+	}
 
-  readonly $name = "my-module";
-  readonly $dependencies: readonly string[] = [];
-  readonly $config: MyModuleConfig;
+	readonly $name = "my-module";
+	readonly $dependencies: readonly string[] = [];
+	readonly $config: MyModuleConfig;
 
-  #db: DatabaseUnit | null = null;
+	#db: DatabaseUnit | null = null;
 
-  constructor(config: MyModuleConfig) {
-    this.$config = config;
-  }
+	constructor(config: MyModuleConfig) {
+		this.$config = config;
+	}
 
-  $prepareInfra(): ModuleInfra {
-    return {
-      auth: { acl },
-      db: { control_plane_schemas, tenant_schemas },
-      events,
-    };
-  }
+	$prepareInfra(): ModuleInfra {
+		return {
+			auth: { acl },
+			db: { control_plane_schemas, tenant_schemas },
+			events,
+		};
+	}
 
-  $initialize(units: { db: DatabaseUnit; auth: AuthUnit; pubsub: PubSubUnit }): void {
-    this.#db = units.db;
-  }
+	$initialize(units: { db: DatabaseUnit; auth: AuthUnit; pubsub: PubSubUnit }): void {
+		this.#db = units.db;
+	}
 
-  $prepareRuntime() {}
+	$prepareRuntime() {}
 
-  $cleanup() {}
+	$cleanup() {}
 
-  get myEntities() {
-    if (!this.#db) throw new Error("MyModule not initialized");
-    return {
-      create: createMyEntity,
-      get: getMyEntity,
-    };
-  }
+	get myEntities() {
+		if (!this.#db) throw new Error("MyModule not initialized");
+		return {
+			create: createMyEntity,
+			get: getMyEntity,
+		};
+	}
 }
 ```
 
@@ -379,9 +379,9 @@ const p = TenantPlatform.create(config, [myModule]);
 await p.$prepareInfra();
 
 await p.run("$global", async () => {
-  const entity = await p["my-module"].myEntities.create({
-    name: "My Entity",
-  });
+	const entity = await p["my-module"].myEntities.create({
+		name: "My Entity",
+	});
 });
 ```
 

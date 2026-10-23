@@ -1,7 +1,7 @@
 {
-  "icon": "IconTruck",
-  "pages": ["overview", "features"],
-  "pagesIndex": "index",
-  "root": true,
-  "title": "Fleet"
+	"icon": "IconTruck",
+	"pages": ["overview", "features"],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Fleet"
 }

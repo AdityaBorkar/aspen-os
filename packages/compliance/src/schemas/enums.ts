@@ -1,14 +1,14 @@
-import {
-  AUDIT_ACTION,
-  AUDIT_ENTITY_TYPE,
-  COMPLIANCE_CATEGORY,
-  EXPIRY_POLICY_CHANNEL,
-  OBLIGATION_FREQUENCY,
-  RENEWAL_FREQUENCY,
-  VERIFICATION_STATUS,
-} from "#/utils/constants";
-
 import { enum_ } from "valibot";
+
+import {
+	AUDIT_ACTION,
+	AUDIT_ENTITY_TYPE,
+	COMPLIANCE_CATEGORY,
+	EXPIRY_POLICY_CHANNEL,
+	OBLIGATION_FREQUENCY,
+	RENEWAL_FREQUENCY,
+	VERIFICATION_STATUS,
+} from "#/utils/constants";
 
 export const ComplianceCategorySchema = enum_(COMPLIANCE_CATEGORY);
 

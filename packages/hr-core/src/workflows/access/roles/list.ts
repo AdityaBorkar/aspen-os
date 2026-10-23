@@ -1,33 +1,33 @@
-import { hrRole } from "#/db-schemas";
-import { HrRoleFiltersSchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
 import { object, optional } from "valibot";
 
+import { hrRole } from "#/db-schemas";
+import { HrRoleFiltersSchema } from "#/types";
+
 const InputSchema = object({
-  filters: optional(HrRoleFiltersSchema, {}),
+	filters: optional(HrRoleFiltersSchema, {}),
 });
 
 export const listRoles = Workflow.name("hr.access.list-roles")
-  .input(InputSchema)
-  .handler(async (input, ctx) => {
-    const { filters } = input;
+	.input(InputSchema)
+	.handler(async (input, ctx) => {
+		const { filters } = input;
 
-    const parsed = filters;
-    const conditions = [];
+		const parsed = filters;
+		const conditions = [];
 
-    if (parsed.isActive !== undefined) {
-      conditions.push(eq(hrRole.is_active, parsed.isActive));
-    }
-    if (parsed.isSystem !== undefined) {
-      conditions.push(eq(hrRole.is_system, parsed.isSystem));
-    }
-    if (parsed.name) {
-      conditions.push(eq(hrRole.name, parsed.name));
-    }
+		if (parsed.isActive !== undefined) {
+			conditions.push(eq(hrRole.is_active, parsed.isActive));
+		}
+		if (parsed.isSystem !== undefined) {
+			conditions.push(eq(hrRole.is_system, parsed.isSystem));
+		}
+		if (parsed.name) {
+			conditions.push(eq(hrRole.name, parsed.name));
+		}
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    return ctx.db.select().from(hrRole).where(whereClause);
-  });
+		return ctx.db.select().from(hrRole).where(whereClause);
+	});

@@ -20,30 +20,30 @@ import { processPendingReminders } from "#/workflows/reminder/process-pending";
 import { updateReminder } from "#/workflows/reminder/update";
 
 export const attendees = {
-  add: addAttendee,
-  get: getAttendee,
-  list: listAttendees,
-  remove: removeAttendee,
-  update: updateAttendee,
+	add: addAttendee,
+	get: getAttendee,
+	list: listAttendees,
+	remove: removeAttendee,
+	update: updateAttendee,
 } as const;
 
 export const events = {
-  cancel: cancelEvent,
-  create: createEvent,
-  delete: deleteEvent,
-  get: getEvent,
-  getOccurrences: getEventOccurrences,
-  list: listEvents,
-  listOccurrences: listEventOccurrences,
-  update: updateEvent,
+	cancel: cancelEvent,
+	create: createEvent,
+	delete: deleteEvent,
+	get: getEvent,
+	getOccurrences: getEventOccurrences,
+	list: listEvents,
+	listOccurrences: listEventOccurrences,
+	update: updateEvent,
 } as const;
 
 export const reminders = {
-  create: createReminder,
-  delete: deleteReminder,
-  get: getReminder,
-  getPending: getPendingReminders,
-  list: listReminders,
-  processPending: processPendingReminders,
-  update: updateReminder,
+	create: createReminder,
+	delete: deleteReminder,
+	get: getReminder,
+	getPending: getPendingReminders,
+	list: listReminders,
+	processPending: processPendingReminders,
+	update: updateReminder,
 } as const;

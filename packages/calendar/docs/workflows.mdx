@@ -18,46 +18,46 @@ Time-boxed entries with recurrence, attendees, a timezone, and a polymorphic sou
 
 ```ts
 await p.calendar.events.create({
-  input: {
-    title: "Sync",
-    startsAt: new Date("2026-09-01T10:00:00Z"),
-    endsAt: new Date("2026-09-01T11:00:00Z"),
-    audienceType: "group",
-    audienceId: groupId,
-    location: "HQ",
-    recurrence: { frequency: "weekly", interval: 1, byDay: ["MO", "WE"] },
-    sourceType: "tasks:task",
-    sourceEntityId: taskId,
-  },
+	input: {
+		title: "Sync",
+		startsAt: new Date("2026-09-01T10:00:00Z"),
+		endsAt: new Date("2026-09-01T11:00:00Z"),
+		audienceType: "group",
+		audienceId: groupId,
+		location: "HQ",
+		recurrence: { frequency: "weekly", interval: 1, byDay: ["MO", "WE"] },
+		sourceType: "tasks:task",
+		sourceEntityId: taskId,
+	},
 });
 await p.calendar.events.get({ id });
 await p.calendar.events.cancel({ id });
 await p.calendar.events.update({
-  id,
-  input: { startsAt: new Date("2026-09-01T11:00:00Z"), audienceType: "organization" },
+	id,
+	input: { startsAt: new Date("2026-09-01T11:00:00Z"), audienceType: "organization" },
 });
 await p.calendar.events.delete({ id });
 
 const occurrences = await p.calendar.events.getOccurrences({
-  id,
-  query: { from: new Date("2026-09-01"), to: new Date("2026-10-01"), limit: 100 },
+	id,
+	query: { from: new Date("2026-09-01"), to: new Date("2026-10-01"), limit: 100 },
 });
 const all = await p.calendar.events.listOccurrences({
-  filters: { audienceType: "group", audienceId: groupId },
-  query: { from, to },
+	filters: { audienceType: "group", audienceId: groupId },
+	query: { from, to },
 });
 await p.calendar.events.list({
-  filters: {
-    from,
-    to,
-    status: "confirmed",
-    audienceType: "user",
-    audienceId: userId,
-    sourceType: "tasks:task",
-    search: "Sync",
-    limit: 50,
-    offset: 0,
-  },
+	filters: {
+		from,
+		to,
+		status: "confirmed",
+		audienceType: "user",
+		audienceId: userId,
+		sourceType: "tasks:task",
+		search: "Sync",
+		limit: 50,
+		offset: 0,
+	},
 });
 ```
 
@@ -71,19 +71,19 @@ Invitees on events; `add` publishes `calendar.attendee_invited`.
 
 ```ts
 await p.calendar.attendees.add({
-  input: {
-    eventId,
-    email: "candidate@example.com",
-    name: "Jane",
-    attendeeType: "contact",
-    optional: false,
-  },
+	input: {
+		eventId,
+		email: "candidate@example.com",
+		name: "Jane",
+		attendeeType: "contact",
+		optional: false,
+	},
 });
 await p.calendar.attendees.get({ id });
 await p.calendar.attendees.update({ id, input: { status: "accepted" } });
 await p.calendar.attendees.remove({ id });
 await p.calendar.attendees.list({
-  filters: { eventId, email: "jane@example.com", status: "accepted", limit: 50, offset: 0 },
+	filters: { eventId, email: "jane@example.com", status: "accepted", limit: 50, offset: 0 },
 });
 ```
 
@@ -97,38 +97,38 @@ Polymorphic reminders; the dispatcher runs on the `calendar.reminder-scan` cron 
 
 ```ts
 await p.calendar.reminders.create({
-  input: {
-    targetType: "event",
-    targetId: eventId,
-    type: "offset",
-    offsetMinutes: 30,
-    audienceType: "organization",
-  },
+	input: {
+		targetType: "event",
+		targetId: eventId,
+		type: "offset",
+		offsetMinutes: 30,
+		audienceType: "organization",
+	},
 });
 await p.calendar.reminders.create({
-  input: {
-    targetType: "task",
-    targetId: taskId,
-    type: "due_date",
-    remindAt: dueDate,
-    audienceType: "group",
-    audienceId: groupId,
-  },
+	input: {
+		targetType: "task",
+		targetId: taskId,
+		type: "due_date",
+		remindAt: dueDate,
+		audienceType: "group",
+		audienceId: groupId,
+	},
 });
 await p.calendar.reminders.get({ id });
 await p.calendar.reminders.update({ id, input: { remindAt, message: "…" } });
 await p.calendar.reminders.delete({ id });
 await p.calendar.reminders.list({
-  filters: {
-    targetType: "task",
-    targetId: taskId,
-    type: "due_date",
-    audienceType: "user",
-    audienceId: userId,
-    isSent: false,
-    limit: 50,
-    offset: 0,
-  },
+	filters: {
+		targetType: "task",
+		targetId: taskId,
+		type: "due_date",
+		audienceType: "user",
+		audienceId: userId,
+		isSent: false,
+		limit: 50,
+		offset: 0,
+	},
 });
 await p.calendar.reminders.getPending({});
 await p.calendar.reminders.processPending({});

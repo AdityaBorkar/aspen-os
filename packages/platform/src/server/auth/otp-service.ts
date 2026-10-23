@@ -5,10 +5,10 @@ const OTP_MAX_ENTRIES = 5000;
 const OTP_SWEEP_INTERVAL_MS = 60_000;
 
 interface StoredOtp {
-  email: string;
-  expiresAt: number;
-  otp: string;
-  type: string;
+	email: string;
+	expiresAt: number;
+	otp: string;
+	type: string;
 }
 
 /**
@@ -25,46 +25,46 @@ const otpStore = new Map<string, StoredOtp>();
 let lastSweepAt = 0;
 
 function sweepExpired(now: number): void {
-  if (now - lastSweepAt < OTP_SWEEP_INTERVAL_MS) {
-    return;
-  }
-  lastSweepAt = now;
-  for (const [tokenRef, entry] of otpStore) {
-    if (entry.expiresAt < now) {
-      otpStore.delete(tokenRef);
-    }
-  }
+	if (now - lastSweepAt < OTP_SWEEP_INTERVAL_MS) {
+		return;
+	}
+	lastSweepAt = now;
+	for (const [tokenRef, entry] of otpStore) {
+		if (entry.expiresAt < now) {
+			otpStore.delete(tokenRef);
+		}
+	}
 }
 
 export function storeOtp(input: { email: string; otp: string; type: string }): string {
-  const now = Date.now();
-  sweepExpired(now);
-  // Map preserves insertion order, so the first keys are the oldest.
-  while (otpStore.size >= OTP_MAX_ENTRIES) {
-    const oldest = otpStore.keys().next().value;
-    if (oldest === undefined) {
-      break;
-    }
-    otpStore.delete(oldest);
-  }
-  const tokenRef = crypto.randomUUID();
-  otpStore.set(tokenRef, {
-    email: input.email,
-    expiresAt: now + OTP_TTL_MS,
-    otp: input.otp,
-    type: input.type,
-  });
-  return tokenRef;
+	const now = Date.now();
+	sweepExpired(now);
+	// Map preserves insertion order, so the first keys are the oldest.
+	while (otpStore.size >= OTP_MAX_ENTRIES) {
+		const oldest = otpStore.keys().next().value;
+		if (oldest === undefined) {
+			break;
+		}
+		otpStore.delete(oldest);
+	}
+	const tokenRef = crypto.randomUUID();
+	otpStore.set(tokenRef, {
+		email: input.email,
+		expiresAt: now + OTP_TTL_MS,
+		otp: input.otp,
+		type: input.type,
+	});
+	return tokenRef;
 }
 
 export function getOtp(tokenRef: string): { email: string; otp: string; type: string } | null {
-  const entry = otpStore.get(tokenRef);
-  if (!entry) {
-    return null;
-  }
-  if (entry.expiresAt < Date.now()) {
-    otpStore.delete(tokenRef);
-    return null;
-  }
-  return { email: entry.email, otp: entry.otp, type: entry.type };
+	const entry = otpStore.get(tokenRef);
+	if (!entry) {
+		return null;
+	}
+	if (entry.expiresAt < Date.now()) {
+		otpStore.delete(tokenRef);
+		return null;
+	}
+	return { email: entry.email, otp: entry.otp, type: entry.type };
 }

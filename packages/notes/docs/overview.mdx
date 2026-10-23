@@ -10,9 +10,9 @@ The Notes module owns the first-class `note` entity — optional `title`/`body`,
 
 ```ts title="src/module.ts"
 export class Notes implements Module {
-  static create(config?: NotesModuleConfig): Notes;
-  readonly $name = "notes"; // proxy key: p.notes
-  readonly $dependencies: readonly string[] = [];
+	static create(config?: NotesModuleConfig): Notes;
+	readonly $name = "notes"; // proxy key: p.notes
+	readonly $dependencies: readonly string[] = [];
 }
 ```
 

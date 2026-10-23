@@ -5,17 +5,17 @@ import { dbSchema } from "@aspen-os/healthcare";
 
 export const healthcarePatient: typeof dbSchema.healthcarePatient = dbSchema.healthcarePatient;
 export const healthcareFamilyLink: typeof dbSchema.healthcareFamilyLink =
-  dbSchema.healthcareFamilyLink;
+	dbSchema.healthcareFamilyLink;
 export const healthcareAllergy: typeof dbSchema.healthcareAllergy = dbSchema.healthcareAllergy;
 export const healthcareConsent: typeof dbSchema.healthcareConsent = dbSchema.healthcareConsent;
 export const healthcareFlag: typeof dbSchema.healthcareFlag = dbSchema.healthcareFlag;
 export const healthcareMergeRequest: typeof dbSchema.healthcareMergeRequest =
-  dbSchema.healthcareMergeRequest;
+	dbSchema.healthcareMergeRequest;
 export const healthcareCommunication: typeof dbSchema.healthcareCommunication =
-  dbSchema.healthcareCommunication;
+	dbSchema.healthcareCommunication;
 export const healthcareRecall: typeof dbSchema.healthcareRecall = dbSchema.healthcareRecall;
 export const healthcareShareSlip: typeof dbSchema.healthcareShareSlip =
-  dbSchema.healthcareShareSlip;
+	dbSchema.healthcareShareSlip;
 export type HealthcarePatient = typeof dbSchema.healthcarePatient.$inferSelect;
 export type NewHealthcarePatient = typeof dbSchema.healthcarePatient.$inferInsert;
 export type HealthcareFamilyLink = typeof dbSchema.healthcareFamilyLink.$inferSelect;

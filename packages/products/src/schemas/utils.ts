@@ -10,14 +10,14 @@ export { IdSchema, WithIdSchema } from "@aspen-os/platform/server";
  * redundant nullish(nullable(...)).
  */
 export function clearable<const TWrapped extends BaseSchema<unknown, unknown, BaseIssue<unknown>>>(
-  wrapped: TWrapped,
+	wrapped: TWrapped,
 ) {
-  return nullish(wrapped);
+	return nullish(wrapped);
 }
 
 export const ListPaginationSchema = object({
-  limit: optional(pipe(number(), integer(), minValue(0), maxValue(500))),
-  offset: optional(pipe(number(), integer(), minValue(0))),
+	limit: optional(pipe(number(), integer(), minValue(0), maxValue(500))),
+	offset: optional(pipe(number(), integer(), minValue(0))),
 });
 
 export type ListPaginationInput = InferOutput<typeof ListPaginationSchema>;

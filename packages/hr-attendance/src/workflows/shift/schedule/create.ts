@@ -1,36 +1,36 @@
+import { Workflow } from "@aspen-os/platform/server";
+import { object } from "valibot";
+
 import { shiftSchedule } from "#/db-schemas";
 import { CreateShiftScheduleSchema } from "#/types";
 import { fetchShiftType } from "#/workflows/utils";
 
-import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
-
 const InputSchema = object({
-  input: CreateShiftScheduleSchema,
+	input: CreateShiftScheduleSchema,
 });
 
 export const createShiftSchedule = Workflow.name("hr.shift.schedule.create")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    // Verify shift type exists
-    await fetchShiftType(ctx.db, parsed.shiftType);
+		// Verify shift type exists
+		await fetchShiftType(ctx.db, parsed.shiftType);
 
-    const [result] = await ctx.db
-      .insert(shiftSchedule)
-      .values({
-        friday: parsed.friday ?? false,
-        monday: parsed.monday ?? false,
-        name: parsed.name,
-        saturday: parsed.saturday ?? false,
-        shift_type: parsed.shiftType,
-        sunday: parsed.sunday ?? false,
-        thursday: parsed.thursday ?? false,
-        tuesday: parsed.tuesday ?? false,
-        wednesday: parsed.wednesday ?? false,
-      })
-      .returning();
+		const [result] = await ctx.db
+			.insert(shiftSchedule)
+			.values({
+				friday: parsed.friday ?? false,
+				monday: parsed.monday ?? false,
+				name: parsed.name,
+				saturday: parsed.saturday ?? false,
+				shift_type: parsed.shiftType,
+				sunday: parsed.sunday ?? false,
+				thursday: parsed.thursday ?? false,
+				tuesday: parsed.tuesday ?? false,
+				wednesday: parsed.wednesday ?? false,
+			})
+			.returning();
 
-    return result;
-  });
+		return result;
+	});

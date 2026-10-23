@@ -15,31 +15,31 @@
  */
 
 export type {
-  ColumnDataType as QueryColumnType,
-  ColumnMapping as QueryColumnMapping,
-  FacetColumn as QueryColumn,
-  FilterCondition as QueryFilterCondition,
-  FilterNode as QueryFilterNode,
-  FilterOperator as QueryOperator,
-  FilterValue as QueryFilterValue,
-  IndexProof as QueryIndexProof,
-  Page as QueryPage,
-  ParamSpec as QueryParamSpec,
-  ParamType as QueryParamType,
-  SortOrder as QuerySortOrder,
+	ColumnDataType as QueryColumnType,
+	ColumnMapping as QueryColumnMapping,
+	FacetColumn as QueryColumn,
+	FilterCondition as QueryFilterCondition,
+	FilterNode as QueryFilterNode,
+	FilterOperator as QueryOperator,
+	FilterValue as QueryFilterValue,
+	IndexProof as QueryIndexProof,
+	Page as QueryPage,
+	ParamSpec as QueryParamSpec,
+	ParamType as QueryParamType,
+	SortOrder as QuerySortOrder,
 } from "@adistack/query/backend";
 export { FILTER_OPERATORS as QUERY_OPERATORS } from "@adistack/query/backend";
 
 /** Source-id allowlist: the eight `*.query` workflow names. */
 export const QUERY_SOURCE_IDS = [
-  "masters.address.query",
-  "masters.connection.query",
-  "masters.contact.query",
-  "masters.entity.query",
-  "masters.label.query",
-  "masters.org-branch.query",
-  "masters.payment-method.query",
-  "masters.unit-of-measure.query",
+	"masters.address.query",
+	"masters.connection.query",
+	"masters.contact.query",
+	"masters.entity.query",
+	"masters.label.query",
+	"masters.org-branch.query",
+	"masters.payment-method.query",
+	"masters.unit-of-measure.query",
 ] as const;
 
 export type QuerySourceId = (typeof QUERY_SOURCE_IDS)[number];
@@ -53,7 +53,7 @@ export type QuerySourceId = (typeof QUERY_SOURCE_IDS)[number];
  * clients never mistake the name for a deployed index.
  */
 export interface QuerySearchAnnex {
-  readonly maxColumns: number;
-  readonly minTermLength: number;
-  readonly trigramIndex: string;
+	readonly maxColumns: number;
+	readonly minTermLength: number;
+	readonly trigramIndex: string;
 }

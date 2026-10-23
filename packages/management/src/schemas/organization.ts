@@ -1,28 +1,28 @@
-import { LogoStorageKeySchema } from "#/schemas/logo";
-import { HexColorSchema, LimitSchema, NameSchema, OffsetSchema, SlugSchema } from "#/schemas/utils";
-
 import { nullable, object, optional, string } from "valibot";
 import type { InferOutput } from "valibot";
 
+import { LogoStorageKeySchema } from "#/schemas/logo";
+import { HexColorSchema, LimitSchema, NameSchema, OffsetSchema, SlugSchema } from "#/schemas/utils";
+
 export const OrganizationBrandingSchema = object({
-  logo: optional(nullable(LogoStorageKeySchema)),
-  primaryColor: optional(HexColorSchema),
+	logo: optional(nullable(LogoStorageKeySchema)),
+	primaryColor: optional(HexColorSchema),
 });
 
 export type OrganizationBranding = InferOutput<typeof OrganizationBrandingSchema>;
 
 export const UpdateOrganizationSchema = object({
-  branding: optional(nullable(OrganizationBrandingSchema)),
-  name: optional(NameSchema),
-  slug: optional(SlugSchema),
+	branding: optional(nullable(OrganizationBrandingSchema)),
+	name: optional(NameSchema),
+	slug: optional(SlugSchema),
 });
 
 export type UpdateOrganizationInput = InferOutput<typeof UpdateOrganizationSchema>;
 
 export const OrganizationFiltersSchema = object({
-  limit: LimitSchema,
-  offset: OffsetSchema,
-  search: optional(string()),
+	limit: LimitSchema,
+	offset: OffsetSchema,
+	search: optional(string()),
 });
 
 export type OrganizationFilters = InferOutput<typeof OrganizationFiltersSchema>;

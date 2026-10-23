@@ -23,26 +23,26 @@ All built on the `defineFetchByIdStep` factory (`workflow-steps/fetch-by-id.ts`)
 
 ```ts title="src/workflow-steps/fetch-by-id.ts"
 export function defineFetchByIdStep<TRow>({
-  idColumn,
-  label,
-  stepName,
-  table,
+	idColumn,
+	label,
+	stepName,
+	table,
 }: FetchByIdStepInput) {
-  return WorkflowStep.name(stepName)
-    .input(object({ id: string() }))
-    .handler(async ({ id }, ctx) => {
-      const [row] = (await ctx.db.select().from(table).where(eq(idColumn, id)).limit(1)) as TRow[];
-      if (!row) throw new Error(`${label} with id "${id}" not found.`);
-      return row;
-    });
+	return WorkflowStep.name(stepName)
+		.input(object({ id: string() }))
+		.handler(async ({ id }, ctx) => {
+			const [row] = (await ctx.db.select().from(table).where(eq(idColumn, id)).limit(1)) as TRow[];
+			if (!row) throw new Error(`${label} with id "${id}" not found.`);
+			return row;
+		});
 }
 
 // usage — one line per entity
 export const fetchLabelStep = defineFetchByIdStep<MasterLabel>({
-  idColumn: masterLabel.id,
-  label: "Label",
-  stepName: "masters-fetch-label",
-  table: masterLabel,
+	idColumn: masterLabel.id,
+	label: "Label",
+	stepName: "masters-fetch-label",
+	table: masterLabel,
 });
 ```
 

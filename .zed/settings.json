@@ -1,39 +1,59 @@
 {
-  "file_scan_exclusions": [
-    "**/.nx",
-    "**/.agents",
-    "**/.git",
-    "**/.local",
-    "**/.output",
-    "**/.source",
-    "**/.coverage",
-    "**/.wrangler",
-    "**/.tanstack",
-    "**/node_modules",
-    "codedb.snapshot",
-    "tsconfig.tsbuildinfo"
-  ],
-  "format_on_save": "on",
-  "formatter": [{ "language_server": { "name": "oxfmt" } }, { "code_action": "source.fixAll.oxc" }],
-  "lsp": {
-    "oxlint": {
-      "initialization_options": {
-        "settings": {
-          "configPath": null,
-          "run": "onType",
-          "disableNestedConfig": false,
-          "fixKind": "safe_fix",
-          "unusedDisableDirectives": "deny"
-        }
-      }
-    },
-    "oxfmt": {
-      "initialization_options": {
-        "settings": {
-          "fmt.configPath": null,
-          "run": "onSave"
-        }
-      }
-    }
-  }
+	"file_scan_exclusions": [
+		"**/.nx",
+		"**/.agents",
+		"**/.git",
+		"**/.local",
+		"**/.output",
+		"**/.source",
+		"**/.coverage",
+		"**/.wrangler",
+		"**/.tanstack",
+		"**/node_modules",
+		"codedb.snapshot",
+		"tsconfig.tsbuildinfo"
+	],
+	"format_on_save": "on",
+	"formatter": [
+		{ "code_action": "source.fixAll" },
+		{ "code_action": "source.fixAll.oxc" },
+		{ "language_server": { "name": "oxfmt" } }
+	],
+	"lsp": {
+		"oxfmt": {
+			"binary": {
+				"arguments": ["./node_modules/.bin/oxfmt", "--lsp"],
+				"path": "bun"
+			},
+			"initialization_options": {
+				"settings": {
+					"run": "onSave"
+				}
+			}
+		},
+		"oxlint": {
+			"binary": {
+				"arguments": ["./node_modules/.bin/oxlint", "--lsp"],
+				"path": "bun"
+			},
+			"initialization_options": {
+				"settings": {
+					"run": "onType",
+					"unusedDisableDirectives": "deny"
+				}
+			}
+		},
+		"tailwindcss-language-server": {
+			"binary": {
+				"arguments": ["./node_modules/.bin/tailwindcss-language-server", "--stdio"],
+				"path": "bun"
+			}
+		},
+		"typescript-ls": {
+			"binary": {
+				"arguments": ["./node_modules/.bin/tsrs", "--lsp", "--stdio"],
+				"path": "bun"
+			}
+		}
+	}
 }

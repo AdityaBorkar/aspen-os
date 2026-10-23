@@ -39,17 +39,17 @@ const { displayNumber, taskSeq } = await p.tasks.projects.reserveTaskNumber({ pr
 
 ```ts
 await p.tasks.tasks.create({
-  input: {
-    projectId,
-    title,
-    statusId,
-    typeId,
-    reporterId,
-    priority: "high",
-    labels,
-    dueDate,
-    parentId,
-  },
+	input: {
+		projectId,
+		title,
+		statusId,
+		typeId,
+		reporterId,
+		priority: "high",
+		labels,
+		dueDate,
+		parentId,
+	},
 });
 await p.tasks.tasks.get({ id });
 await p.tasks.tasks.list({ filters: { projectId, statusId, assigneeId, search } });
@@ -75,7 +75,7 @@ await p.tasks.tasks.getLoggedHours({ taskId });
 
 ```ts
 await p.tasks.statuses.create({
-  input: { name: "In Progress", category: "started", projectId, isDefault, isResolved, color },
+	input: { name: "In Progress", category: "started", projectId, isDefault, isResolved, color },
 });
 await p.tasks.statuses.get({ id });
 await p.tasks.statuses.list({ projectId });
@@ -84,7 +84,7 @@ await p.tasks.statuses.update({ id, patch: { name, category } });
 await p.tasks.statuses.delete({ id });
 
 await p.tasks.statuses.createTransition({
-  input: { projectId, fromStatusId, toStatusId, requiresComment },
+	input: { projectId, fromStatusId, toStatusId, requiresComment },
 });
 await p.tasks.statuses.deleteTransition({ id });
 await p.tasks.statuses.listTransitions({ projectId });
@@ -97,7 +97,7 @@ await p.tasks.statuses.validateTransition({ fromStatusId, toStatusId, projectId 
 
 ```ts
 await p.tasks.taskTypes.createTaskType({
-  input: { name: "Bug", color, icon, projectId, isDefault },
+	input: { name: "Bug", color, icon, projectId, isDefault },
 });
 await p.tasks.taskTypes.updateTaskType({ id, patch: { name } });
 await p.tasks.taskTypes.deleteTaskType({ id });
@@ -115,7 +115,7 @@ Types and labels are project-scoped or global (`projectId` null). `isDefault` cl
 
 ```ts
 await p.tasks.timeEntries.create({
-  input: { taskId, userId, duration: 60, date, description, billable },
+	input: { taskId, userId, duration: 60, date, description, billable },
 });
 await p.tasks.timeEntries.get({ id });
 await p.tasks.timeEntries.list({ taskId });
@@ -173,7 +173,7 @@ await p.tasks.collaboration.getActivityLog({ taskId, action });
 
 ```ts
 await p.tasks.automations.create({
-  input: { name, projectId, trigger: "status_change", conditions, actions, isActive },
+	input: { name, projectId, trigger: "status_change", conditions, actions, isActive },
 });
 await p.tasks.automations.get({ id });
 await p.tasks.automations.listByProject({ projectId });

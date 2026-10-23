@@ -1,25 +1,25 @@
-import { leavePolicy } from "#/db-schemas";
-import { CreateLeavePolicySchema } from "#/types";
-
 import { Workflow } from "@aspen-os/platform/server";
 import { object } from "valibot";
 
+import { leavePolicy } from "#/db-schemas";
+import { CreateLeavePolicySchema } from "#/types";
+
 const InputSchema = object({
-  input: CreateLeavePolicySchema,
+	input: CreateLeavePolicySchema,
 });
 
 export const createLeavePolicy = Workflow.name("hr.leave.policy.create")
-  .input(InputSchema)
-  .handler(async ({ input }, ctx) => {
-    const parsed = input;
+	.input(InputSchema)
+	.handler(async ({ input }, ctx) => {
+		const parsed = input;
 
-    const [result] = await ctx.db
-      .insert(leavePolicy)
-      .values({
-        description: parsed.description ?? null,
-        name: parsed.name,
-      })
-      .returning();
+		const [result] = await ctx.db
+			.insert(leavePolicy)
+			.values({
+				description: parsed.description ?? null,
+				name: parsed.name,
+			})
+			.returning();
 
-    return result;
-  });
+		return result;
+	});

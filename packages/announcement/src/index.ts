@@ -4,7 +4,7 @@ export type { AnnouncementEventMap } from "#/pubsub";
 export { ANNOUNCEMENT_EVENTS } from "#/pubsub";
 export * from "#/announcement-types";
 export type {
-  AccessLevel,
-  AnnouncementPermissionModule,
-  PermissionAction,
+	AccessLevel,
+	AnnouncementPermissionModule,
+	PermissionAction,
 } from "#/utils/constants";

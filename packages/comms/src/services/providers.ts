@@ -1,8 +1,8 @@
-import { commsProvider } from "#/db-schemas";
-
 import type { ProviderKind } from "@aspen-os/constants";
 import { and, eq, inArray } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+
+import { commsProvider } from "#/db-schemas";
 
 /**
  * Single home for the "first active provider of these kinds" query, used by
@@ -10,14 +10,14 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
  * PROVIDER_KINDS_BY_CHANNEL_TYPE map, never hand-relisted strings.
  */
 export async function findFirstActiveProvider(
-  db: PostgresJsDatabase,
-  kinds: readonly ProviderKind[],
+	db: PostgresJsDatabase,
+	kinds: readonly ProviderKind[],
 ) {
-  const [provider] = await db
-    .select()
-    .from(commsProvider)
-    .where(and(eq(commsProvider.is_active, true), inArray(commsProvider.kind, kinds)))
-    .orderBy(commsProvider.created_at)
-    .limit(1);
-  return provider ?? null;
+	const [provider] = await db
+		.select()
+		.from(commsProvider)
+		.where(and(eq(commsProvider.is_active, true), inArray(commsProvider.kind, kinds)))
+		.orderBy(commsProvider.created_at)
+		.limit(1);
+	return provider ?? null;
 }

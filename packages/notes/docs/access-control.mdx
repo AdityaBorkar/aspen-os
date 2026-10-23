@@ -12,7 +12,7 @@ The Notes module declares its ACL via `defineAcl()`, which the platform merges f
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-  note: ["create", "read", "update", "delete"],
+	note: ["create", "read", "update", "delete"],
 });
 ```
 
@@ -32,7 +32,7 @@ The ACL declares operations; row-level access is enforced in the workflows via `
 Tenant admins bypass the `list` access filter and can read any note. Admin checks go through the platform `AuthUnit` user service (`ctx.auth`), not raw SQL, so they work in control-plane and tenant contexts and surface lookup failures instead of swallowing them.
 
 <Callout type="info">
-  The ACL is the *declaration* of operations. Role definitions and permission enforcement are
-  application-level concerns — the module exposes the workflows that perform these operations; the
-  host app decides who may call them.
+	The ACL is the *declaration* of operations. Role definitions and permission enforcement are
+	application-level concerns — the module exposes the workflows that perform these operations; the
+	host app decides who may call them.
 </Callout>

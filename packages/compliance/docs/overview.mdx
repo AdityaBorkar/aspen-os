@@ -10,17 +10,17 @@ The Compliance module manages compliance documents through their full lifecycle 
 
 ```ts title="src/module.ts"
 export class Compliance implements Module {
-  static create(config: ComplianceModuleConfig): Compliance;
-  readonly $name = "compliance";
-  readonly $dependencies: readonly string[] = [];
-  readonly $consumes: readonly string[] = [
-    "hr.employee_onboarded",
-    "hr.employee_separated",
-    "fleet.vehicle_registered",
-    "masters.org_branch_created",
-    "accounting.financial_year_started",
-    "masters.contact_created",
-  ];
+	static create(config: ComplianceModuleConfig): Compliance;
+	readonly $name = "compliance";
+	readonly $dependencies: readonly string[] = [];
+	readonly $consumes: readonly string[] = [
+		"hr.employee_onboarded",
+		"hr.employee_separated",
+		"fleet.vehicle_registered",
+		"masters.org_branch_created",
+		"accounting.financial_year_started",
+		"masters.contact_created",
+	];
 }
 ```
 
@@ -28,10 +28,10 @@ export class Compliance implements Module {
 
 ```ts title="src/module.ts"
 export interface ComplianceModuleConfig {
-  country: "INDIA";
-  summaryCacheTtl?: number; // default 300
-  defaultEscalationDays?: number[];
-  defaultExpiryPolicyDays?: number[];
+	country: "INDIA";
+	summaryCacheTtl?: number; // default 300
+	defaultEscalationDays?: number[];
+	defaultExpiryPolicyDays?: number[];
 }
 ```
 
@@ -94,8 +94,8 @@ flowchart LR
 Soft FKs are logical — enforced by workflows and event-bridge dedup, not DB constraints.
 
 <Callout type="info">
-  No reminder crons are registered — expiry/due reminders publish as `compliance.document_expiring`
-  facts consumed by the calendar bridge.
+	No reminder crons are registered — expiry/due reminders publish as `compliance.document_expiring`
+	facts consumed by the calendar bridge.
 </Callout>
 
 ## Runtime Wiring

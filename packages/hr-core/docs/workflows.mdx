@@ -42,10 +42,10 @@ await p.hrCore.access.branches.grant({ input: { hrUserId, branchId, accessLevel:
 await p.hrCore.access.branches.revoke({ hrUserId, branchId });
 await p.hrCore.access.branches.hasAccess({ hrUserId, branchId });
 await p.hrCore.access.branches.hasPermission({
-  hrUserId,
-  module: "employee",
-  action: "view",
-  branchId,
+	hrUserId,
+	module: "employee",
+	action: "view",
+	branchId,
 });
 ```
 
@@ -57,14 +57,14 @@ Employee records, groups, health insurance, and skill maps. Each resource is a n
 
 ```ts title="employee — CRUD and groups"
 await p.hrCore.employee.employees.create({
-  input: {
-    employeeId: "EMP-001",
-    firstName: "Aarav",
-    lastName: "Sharma",
-    company: "ACME",
-    department: "dept-eng",
-    dateOfJoining: "2024-01-15",
-  },
+	input: {
+		employeeId: "EMP-001",
+		firstName: "Aarav",
+		lastName: "Sharma",
+		company: "ACME",
+		department: "dept-eng",
+		dateOfJoining: "2024-01-15",
+	},
 });
 await p.hrCore.employee.employees.update({ id, patch: { department: "dept-prod" } });
 await p.hrCore.employee.employees.get({ id });
@@ -83,17 +83,17 @@ await p.hrCore.employee.groups.listMembers({ groupId });
 
 ```ts title="employee — health insurance and skills"
 await p.hrCore.employee.healthInsurance.create({
-  input: {
-    employeeId: "EMP-001",
-    insurer: "ICICI Lombard",
-    policyNumber: "POL-123",
-    startDate: "2024-01-01",
-  },
+	input: {
+		employeeId: "EMP-001",
+		insurer: "ICICI Lombard",
+		policyNumber: "POL-123",
+		startDate: "2024-01-01",
+	},
 });
 await p.hrCore.employee.healthInsurance.listByEmployee({ employeeId: "EMP-001" });
 
 await p.hrCore.employee.skillMaps.create({
-  input: { employeeId: "EMP-001", skill: "TypeScript", proficiency: "advanced" },
+	input: { employeeId: "EMP-001", skill: "TypeScript", proficiency: "advanced" },
 });
 await p.hrCore.employee.skillMaps.listByEmployee({ employeeId: "EMP-001" });
 ```
@@ -106,12 +106,12 @@ Onboarding, promotions, transfers, separations, exit interviews, and full-and-fi
 
 ```ts title="lifecycle — onboarding and tasks"
 await p.hrCore.lifecycle.onboardings.create({
-  input: { employeeId: "EMP-001", startDate: "2024-01-15" },
+	input: { employeeId: "EMP-001", startDate: "2024-01-15" },
 });
 await p.hrCore.lifecycle.onboardings.get({ id });
 await p.hrCore.lifecycle.onboardings.list({ filters: {} });
 await p.hrCore.lifecycle.onboardingTasks.create({
-  input: { onboardingId: id, title: "Complete paperwork" },
+	input: { onboardingId: id, title: "Complete paperwork" },
 });
 await p.hrCore.lifecycle.onboardingTasks.complete({ id, completedBy: "mgr-1" });
 await p.hrCore.lifecycle.onboardingTasks.list({ onboardingId: id });
@@ -119,42 +119,42 @@ await p.hrCore.lifecycle.onboardingTasks.list({ onboardingId: id });
 
 ```ts title="lifecycle — promotion, transfer, separation"
 await p.hrCore.lifecycle.promotions.create({
-  input: {
-    employeeId: "EMP-001",
-    effectiveDate: "2026-04-01",
-  },
+	input: {
+		employeeId: "EMP-001",
+		effectiveDate: "2026-04-01",
+	},
 });
 await p.hrCore.lifecycle.promotions.approve({ id, approvedBy: "mgr-1" });
 await p.hrCore.lifecycle.promotions.reject({
-  id,
-  rejectedBy: "mgr-1",
-  rejectionReason: "Not yet eligible",
+	id,
+	rejectedBy: "mgr-1",
+	rejectionReason: "Not yet eligible",
 });
 await p.hrCore.lifecycle.promotions.complete({ id });
 
 await p.hrCore.lifecycle.transfers.create({
-  input: {
-    employeeId: "EMP-001",
-    fromDepartment: "dept-eng",
-    toDepartment: "dept-prod",
-    effectiveDate: "2026-04-01",
-  },
+	input: {
+		employeeId: "EMP-001",
+		fromDepartment: "dept-eng",
+		toDepartment: "dept-prod",
+		effectiveDate: "2026-04-01",
+	},
 });
 await p.hrCore.lifecycle.transfers.approve({ id, approvedBy: "mgr-1" });
 
 await p.hrCore.lifecycle.separations.create({
-  input: { employeeId: "EMP-001", exitDate: "2026-06-30" },
+	input: { employeeId: "EMP-001", exitDate: "2026-06-30" },
 });
 await p.hrCore.lifecycle.exitInterviews.create({
-  input: { employeeId: "EMP-001", separationId: id, scheduledDate: "2026-06-15T10:00:00Z" },
+	input: { employeeId: "EMP-001", separationId: id, scheduledDate: "2026-06-15T10:00:00Z" },
 });
 await p.hrCore.lifecycle.fullAndFinal.create({
-  input: {
-    employeeId: "EMP-001",
-    separationId: id,
-    pendingSalary: "50000",
-    leaveEncashment: "10000",
-  },
+	input: {
+		employeeId: "EMP-001",
+		separationId: id,
+		pendingSalary: "50000",
+		leaveEncashment: "10000",
+	},
 });
 await p.hrCore.lifecycle.fullAndFinal.approve({ id, approvedBy: "mgr-1" });
 await p.hrCore.lifecycle.fullAndFinal.markPaid({ id, paymentEntry: "PE-001" });
@@ -170,12 +170,12 @@ Job slots, dated assignments with history, and structure views. Each resource is
 
 ```ts title="position — slots and assignments"
 await p.hrCore.position.positions.create({
-  input: { name: "Tech Lead", department: "dept-eng", branch: "branch-hq", headcount: 2 },
+	input: { name: "Tech Lead", department: "dept-eng", branch: "branch-hq", headcount: 2 },
 });
 await p.hrCore.position.assignments.assign({
-  positionId,
-  employeeId: "EMP-001",
-  input: { fromDate: "2024-01-15", isPrimary: true },
+	positionId,
+	employeeId: "EMP-001",
+	input: { fromDate: "2024-01-15", isPrimary: true },
 });
 await p.hrCore.position.assignments.transfer({ assignmentId, input: { toPositionId: "pos-2" } });
 await p.hrCore.position.assignments.unassign({ assignmentId, toDate: "2026-03-31" });
@@ -230,7 +230,7 @@ Monthly payroll export (`export`): per-employee payable days, loss-of-pay days, 
 
 ```ts title="payroll — monthly export"
 const payroll = await p.hrCore.payroll.export({
-  input: { branch: "hq", company: "Acme", month: "2026-09" },
+	input: { branch: "hq", company: "Acme", month: "2026-09" },
 });
 // payroll.employees[0]: { payableDays, lopDays, attendance, leavesByType, overtime, encashment, fullAndFinal }
 // payroll.totals: { employeeCount, payableDays, lopDays, overtimeAmount, encashmentAmount }
