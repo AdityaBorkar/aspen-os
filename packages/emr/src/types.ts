@@ -188,4 +188,4 @@ export {
 	QUEUE_TOKEN_STATUS,
 	TASK_STATUS,
 } from "#/utils/constants";
-export interface EmrConfig {}
+export type EmrConfig = Record<string, unknown>;

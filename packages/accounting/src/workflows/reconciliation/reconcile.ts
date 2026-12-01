@@ -62,8 +62,7 @@ export const reconcilePayment = Workflow.name("accounting.reconciliation.reconci
 				db: tx,
 				paymentId: payment.id,
 			});
-			paidSales = applied.paidSales;
-			paidPurchases = applied.paidPurchases;
+			({ paidSales, paidPurchases } = applied);
 			const nextAllocated = roundMoney(
 				parseMoney(payment.allocated_amount) + applied.totalAllocated,
 			);

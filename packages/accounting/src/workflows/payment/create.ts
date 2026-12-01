@@ -126,8 +126,7 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				db: tx,
 				paymentId: entry.id,
 			});
-			paidSales = applied.paidSales;
-			paidPurchases = applied.paidPurchases;
+			({ paidSales, paidPurchases } = applied);
 
 			await postGlEntries({
 				db: tx,

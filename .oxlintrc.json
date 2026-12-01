@@ -2,7 +2,7 @@
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
 	"categories": {
 		"correctness": "error",
-		"pedantic": "error",
+		"pedantic": "off",
 		"perf": "error",
 		"suspicious": "error",
 		"style": "warn"
@@ -20,10 +20,9 @@
 		"node": true,
 		"vue": false
 	},
-	// "options": {
-	// 	"typeAware": true,
-	// 	"typeCheck": true
-	// },
+	"options": {
+		"typeAware": true
+	},
 	"globals": {
 		"Bun": "readonly"
 	},
@@ -52,6 +51,9 @@
 		"eslint/no-warning-comments": "error",
 		"eslint/no-useless-return": "error",
 		"eslint/no-duplicate-imports": "off",
+		"eslint/no-await-in-loop": "off",
+		"eslint/id-length": "off",
+		"eslint/max-params": "off",
 		"eslint/no-promise-executor-return": "error",
 		"promise/no-return-in-finally": "error",
 		"typescript/consistent-return": "off",

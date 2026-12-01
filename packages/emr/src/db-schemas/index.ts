@@ -1,76 +1,5 @@
 import type { SchemaMap } from "@aspen-os/platform/server";
 
-export {
-	healthcareSoapNote,
-	healthcareExamFinding,
-	healthcareChronicLog,
-	healthcareImmunization,
-	healthcareRegisterEntry,
-	healthcareTriageEntry,
-	healthcareProblem,
-} from "#/db-schemas/allopathy";
-export {
-	healthcareDentalChart,
-	healthcareTreatmentPlan,
-	healthcarePlanStage,
-	healthcareQuote,
-	healthcareDentalConsent,
-	healthcareChairSlot,
-	healthcareLabJob,
-} from "#/db-schemas/dental";
-export {
-	healthcareAyushCaseSheet,
-	healthcareRepertorization,
-	healthcareTherapyPackage,
-	healthcareTherapySitting,
-	healthcareDietPlan,
-	healthcareYogaBatch,
-	healthcareYogaEnrollment,
-} from "#/db-schemas/ayush";
-export {
-	healthcareRehabEpisode,
-	healthcareRehabAssessment,
-	healthcareRehabGoal,
-	healthcareRehabSitting,
-	healthcareExerciseSheet,
-	healthcareOutcomeScore,
-	healthcareRehabDischarge,
-} from "#/db-schemas/rehab";
-export {
-	healthcarePsychAssessment,
-	healthcareScaleResult,
-	healthcareRiskFlag,
-	healthcareSafetyPlan,
-	healthcareCounsellingSession,
-	healthcareAddictionChart,
-	healthcareRelapsePlan,
-	healthcareControlledPrescription,
-	healthcareSideEffectCheck,
-	healthcareCaregiverConsent,
-} from "#/db-schemas/psych";
-export {
-	healthcareEncounter,
-	healthcareEncounterDiagnosis,
-	healthcarePrescription,
-	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
-} from "#/db-schemas/encounters";
-export { healthcareObservation } from "#/db-schemas/observation";
-export { healthcareCondition } from "#/db-schemas/condition";
-export {
-	healthcarePatient,
-	healthcareFamilyLink,
-	healthcareAllergy,
-	healthcareConsent,
-	healthcareFlag,
-	healthcareMergeRequest,
-	healthcareCommunication,
-	healthcareRecall,
-	healthcareShareSlip,
-} from "#/db-schemas/patient";
-
 import {
 	healthcareChronicLog,
 	healthcareExamFinding,
@@ -141,6 +70,77 @@ import {
 	healthcareRehabGoal,
 	healthcareRehabSitting,
 } from "#/db-schemas/rehab";
+
+export {
+	healthcareSoapNote,
+	healthcareExamFinding,
+	healthcareChronicLog,
+	healthcareImmunization,
+	healthcareRegisterEntry,
+	healthcareTriageEntry,
+	healthcareProblem,
+} from "#/db-schemas/allopathy";
+export {
+	healthcareDentalChart,
+	healthcareTreatmentPlan,
+	healthcarePlanStage,
+	healthcareQuote,
+	healthcareDentalConsent,
+	healthcareChairSlot,
+	healthcareLabJob,
+} from "#/db-schemas/dental";
+export {
+	healthcareAyushCaseSheet,
+	healthcareRepertorization,
+	healthcareTherapyPackage,
+	healthcareTherapySitting,
+	healthcareDietPlan,
+	healthcareYogaBatch,
+	healthcareYogaEnrollment,
+} from "#/db-schemas/ayush";
+export {
+	healthcareRehabEpisode,
+	healthcareRehabAssessment,
+	healthcareRehabGoal,
+	healthcareRehabSitting,
+	healthcareExerciseSheet,
+	healthcareOutcomeScore,
+	healthcareRehabDischarge,
+} from "#/db-schemas/rehab";
+export {
+	healthcarePsychAssessment,
+	healthcareScaleResult,
+	healthcareRiskFlag,
+	healthcareSafetyPlan,
+	healthcareCounsellingSession,
+	healthcareAddictionChart,
+	healthcareRelapsePlan,
+	healthcareControlledPrescription,
+	healthcareSideEffectCheck,
+	healthcareCaregiverConsent,
+} from "#/db-schemas/psych";
+export {
+	healthcareEncounter,
+	healthcareEncounterDiagnosis,
+	healthcarePrescription,
+	healthcareVitals,
+	healthcareClinicOrder,
+	healthcareFollowUp,
+	healthcareEncounterAddendum,
+} from "#/db-schemas/encounters";
+export { healthcareObservation } from "#/db-schemas/observation";
+export { healthcareCondition } from "#/db-schemas/condition";
+export {
+	healthcarePatient,
+	healthcareFamilyLink,
+	healthcareAllergy,
+	healthcareConsent,
+	healthcareFlag,
+	healthcareMergeRequest,
+	healthcareCommunication,
+	healthcareRecall,
+	healthcareShareSlip,
+} from "#/db-schemas/patient";
 
 export const emrTables: SchemaMap = {
 	healthcareAddictionChart,

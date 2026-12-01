@@ -220,14 +220,12 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				entityType: AUDIT_ENTITY_TYPE.PURCHASE_INVOICE,
 				newState: { status: "unpaid" },
 			});
-			if (invoice.is_return) {
-				await ctx.pubsub.publish(DEBIT_NOTE_EVENTS.ISSUED, {
-					purchaseInvoiceId: id,
-					sourceInvoiceId: invoice.return_against,
-				});
-			} else {
-				await ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.CREATED, { purchaseInvoiceId: id });
-			}
+			await (invoice.is_return
+				? ctx.pubsub.publish(DEBIT_NOTE_EVENTS.ISSUED, {
+						purchaseInvoiceId: id,
+						sourceInvoiceId: invoice.return_against,
+					})
+				: ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.CREATED, { purchaseInvoiceId: id }));
 		});
 
 		return row;

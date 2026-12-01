@@ -51,13 +51,15 @@ function lintHeader(header: string, errors: Finding[]): void {
 			rule: "header-max-length",
 		});
 	}
-	const match = /^([^():! \t]+)(?:\(([^()]*)\))?(!)?:(.*)$/u.exec(text);
+	const match = /^(?<type>[^():! \t]+)(?:\((?<scope>[^()]*)\))?(?<breaking>!)?:(?<rest>.*)$/u.exec(
+		text,
+	);
 	if (!match) {
 		errors.push({ message: "header must be `<type>[(scope)][!]: <subject>`", rule: "type-empty" });
 		return;
 	}
-	const type = match[1] ?? "";
-	const rest = match[4] ?? "";
+	const type = match.groups?.type ?? "";
+	const rest = match.groups?.rest ?? "";
 	if (type === "") {
 		errors.push({ message: "header must start with a type", rule: "type-empty" });
 	} else {
@@ -128,7 +130,7 @@ if (!editFile) {
 	process.exit(2);
 }
 
-let raw: string;
+let raw = "";
 try {
 	raw = await Bun.file(editFile).text();
 } catch {

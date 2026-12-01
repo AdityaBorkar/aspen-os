@@ -1,49 +1,5 @@
 import type { SchemaMap } from "@aspen-os/platform/server";
 
-export {
-	healthcareNursingTask,
-	healthcareNursingNote,
-	healthcareNursingVitals,
-	healthcareIoEntry,
-	healthcarePainScore,
-	healthcareNursingRiskScreen,
-	healthcareDrugAdministration,
-	healthcareNursingEscalation,
-	healthcareDaycareSitting,
-	healthcareNursingChecklist,
-	healthcareHandover,
-	healthcareTriageTag,
-} from "#/db-schemas/nursing";
-export {
-	healthcareResident,
-	healthcareBedAssignment,
-	healthcareGeriatricScore,
-	healthcarePolypharmacyReview,
-	healthcareDailyLog,
-	healthcareRound,
-	healthcareVisitLog,
-	healthcareStayCharge,
-} from "#/db-schemas/residents";
-export {
-	healthcareEncounter,
-	healthcareEncounterDiagnosis,
-	healthcarePrescription,
-	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
-} from "#/db-schemas/encounters";
-export { healthcareObservation } from "#/db-schemas/observation";
-export {
-	healthcareInvoice,
-	healthcareReceipt,
-	healthcarePackageBalance,
-	healthcarePricelist,
-	healthcareCreditDebitNote,
-	healthcareAdvance,
-} from "#/db-schemas/billing";
-export { healthcareCounter } from "#/db-schemas/counter";
-
 import {
 	healthcareAdvance,
 	healthcareCreditDebitNote,
@@ -87,6 +43,50 @@ import {
 	healthcareStayCharge,
 	healthcareVisitLog,
 } from "#/db-schemas/residents";
+
+export {
+	healthcareNursingTask,
+	healthcareNursingNote,
+	healthcareNursingVitals,
+	healthcareIoEntry,
+	healthcarePainScore,
+	healthcareNursingRiskScreen,
+	healthcareDrugAdministration,
+	healthcareNursingEscalation,
+	healthcareDaycareSitting,
+	healthcareNursingChecklist,
+	healthcareHandover,
+	healthcareTriageTag,
+} from "#/db-schemas/nursing";
+export {
+	healthcareResident,
+	healthcareBedAssignment,
+	healthcareGeriatricScore,
+	healthcarePolypharmacyReview,
+	healthcareDailyLog,
+	healthcareRound,
+	healthcareVisitLog,
+	healthcareStayCharge,
+} from "#/db-schemas/residents";
+export {
+	healthcareEncounter,
+	healthcareEncounterDiagnosis,
+	healthcarePrescription,
+	healthcareVitals,
+	healthcareClinicOrder,
+	healthcareFollowUp,
+	healthcareEncounterAddendum,
+} from "#/db-schemas/encounters";
+export { healthcareObservation } from "#/db-schemas/observation";
+export {
+	healthcareInvoice,
+	healthcareReceipt,
+	healthcarePackageBalance,
+	healthcarePricelist,
+	healthcareCreditDebitNote,
+	healthcareAdvance,
+} from "#/db-schemas/billing";
+export { healthcareCounter } from "#/db-schemas/counter";
 
 export const inpatientTables: SchemaMap = {
 	healthcareAdvance,

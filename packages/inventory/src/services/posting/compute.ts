@@ -76,7 +76,9 @@ export async function computePosting(
 	await validateLegWarehouses(db, unpriced, entry);
 	const pricedIssues = await priceIssueLegs(db, unpriced, entry);
 	const receiptUnpriced = unpriced.filter((leg) => leg.movement === "in");
-	const receiptLegs: PricedLeg[] = receiptUnpriced.map((leg) => ({ ...leg, rate: leg.basicRate }));
+	const receiptLegs: PricedLeg[] = receiptUnpriced.map((leg) =>
+		Object.assign(leg, { rate: leg.basicRate }),
+	);
 	const totalAdditional = costs.reduce((sum, cost) => sum + (cost.amount ?? 0), 0);
 	priceReceiptLegs(pricedIssues, receiptLegs, totalAdditional, entry);
 	const { extraLegs, splits } = await applyPutawayToReceipts(db, receiptLegs, entry);

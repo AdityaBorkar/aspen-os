@@ -263,9 +263,9 @@ async function main() {
 		// copy and every call fails with "Context was not initialized". Keep workspace
 		// deps external so all packages resolve the same platform instance at runtime.
 		const dependencyNames = Object.keys(pkg.dependencies ?? {});
-		const workspaceExternals = dependencyNames
-			.filter((dep) => dep.startsWith("@aspen-os/"))
-			.flatMap((dep) => [dep, `${dep}/*`]);
+		const workspaceExternals = dependencyNames.flatMap((dep) =>
+			dep.startsWith("@aspen-os/") ? [dep, `${dep}/*`] : [],
+		);
 		// drizzle-kit lazily imports optional drivers (Aurora DSQL connectors,
 		// per-platform duckdb bindings) behind checkPackage guards. Those are never
 		// installed, so bundling it always fails; it is a direct dependency where

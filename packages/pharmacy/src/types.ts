@@ -68,4 +68,4 @@ export {
 	PO_STATUS,
 	SALE_STATUS,
 } from "#/utils/constants";
-export interface PharmacyConfig {}
+export type PharmacyConfig = Record<string, unknown>;

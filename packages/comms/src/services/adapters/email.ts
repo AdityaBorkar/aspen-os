@@ -34,37 +34,13 @@ function assertEmailKind(kind: ProviderKind): void {
 }
 
 export function createEmailAdapter(): DeliveryAdapter {
-	async function send({
-		channel,
-		credential,
-		kind,
-		message,
-	}: SendInput): Promise<{ providerMessageId: string }> {
-		assertEmailKind(kind);
-		const from = channel.sender_address;
-		switch (kind) {
-			case PROVIDER_KIND.SES: {
-				return sendViaSes(credential, from, message);
-			}
-			case PROVIDER_KIND.RESEND: {
-				return sendViaResend(credential, from, message);
-			}
-			case PROVIDER_KIND.POSTMARK: {
-				return sendViaPostmark(credential, from, message);
-			}
-			default: {
-				throw new Error(`Email delivery is not configured for provider kind "${kind}".`);
-			}
-		}
-	}
-
 	return {
-		send,
+		send: sendEmail,
 		async test({ channel, credential, kind, recipientAddress }: TestInput): Promise<void> {
 			if (!recipientAddress) {
 				throw new Error("recipientAddress is required to verify an email channel.");
 			}
-			await send({
+			await sendEmail({
 				channel,
 				credential,
 				kind,
@@ -76,6 +52,30 @@ export function createEmailAdapter(): DeliveryAdapter {
 			});
 		},
 	};
+}
+
+async function sendEmail({
+	channel,
+	credential,
+	kind,
+	message,
+}: SendInput): Promise<{ providerMessageId: string }> {
+	assertEmailKind(kind);
+	const from = channel.sender_address;
+	switch (kind) {
+		case PROVIDER_KIND.SES: {
+			return sendViaSes(credential, from, message);
+		}
+		case PROVIDER_KIND.RESEND: {
+			return sendViaResend(credential, from, message);
+		}
+		case PROVIDER_KIND.POSTMARK: {
+			return sendViaPostmark(credential, from, message);
+		}
+		default: {
+			throw new Error(`Email delivery is not configured for provider kind "${kind}".`);
+		}
+	}
 }
 
 async function sendViaSes(

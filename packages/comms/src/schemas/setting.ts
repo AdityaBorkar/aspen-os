@@ -1,4 +1,14 @@
-import { boolean, literal, nullable, object, picklist, record, string, variant } from "valibot";
+import {
+	boolean,
+	literal,
+	never,
+	nullable,
+	object,
+	picklist,
+	record,
+	string,
+	variant,
+} from "valibot";
 import type { InferOutput } from "valibot";
 
 import { JsonValueSchema } from "#/schemas/json";
@@ -29,7 +39,7 @@ export const SetSettingSchema = variant("key", [
 
 export type SetSettingInput = InferOutput<typeof SetSettingSchema>;
 
-export const ListSettingsSchema = object({});
+export const ListSettingsSchema = record(string(), never());
 
 export type ListSettingsInput = InferOutput<typeof ListSettingsSchema>;
 

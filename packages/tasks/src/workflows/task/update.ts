@@ -129,16 +129,13 @@ export const updateTask = Workflow.name("task.update")
 			];
 
 			if (statusChanged && input.patch.statusId) {
+				const [statusRow] = await ctx.db
+					.select({ category: status.category })
+					.from(status)
+					.where(eq(status.id, input.patch.statusId))
+					.limit(1);
 				const toStatusCategory =
-					input.transitionCheck?.toStatusCategory ??
-					(
-						await ctx.db
-							.select({ category: status.category })
-							.from(status)
-							.where(eq(status.id, input.patch.statusId))
-							.limit(1)
-					)[0]?.category ??
-					null;
+					input.transitionCheck?.toStatusCategory ?? statusRow?.category ?? null;
 				notifications.push(
 					ctx.pubsub.publish(TASK_EVENTS.STATUS_CHANGED, {
 						fromStatus: current.status_id,

@@ -11,7 +11,9 @@ import { TASK_LINK_TYPE } from "#/utils/constants";
 import { wouldCreateCycle } from "#/workflow-steps/dependency-graph";
 import { linkTypeInverse } from "#/workflows/utils";
 
-type Db = WorkflowContext["db"];
+type Db =
+	| WorkflowContext["db"]
+	| Parameters<Parameters<WorkflowContext["db"]["transaction"]>[0]>[0];
 
 const CreateInputSchema = object({
 	input: CreateTaskLinkSchema,

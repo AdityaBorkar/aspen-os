@@ -29,7 +29,7 @@ export async function priceIssueLegs(
 		const key = `${leg.itemId}::${leg.warehouseId}`;
 		const state = states.get(key) ?? { available: 0, onHand: 0, reserved: 0, value: 0 };
 		const currentAvg = state.onHand > 0 ? state.value / state.onHand : 0;
-		let rate: number;
+		let rate = 0;
 		if (leg.valuationMethod === VALUATION_METHOD.FIFO) {
 			const oldest = await getOldestReceiptRate(db, leg.itemId, leg.warehouseId);
 			const latest = await getLatestValuationRate(db, leg.itemId, leg.warehouseId);

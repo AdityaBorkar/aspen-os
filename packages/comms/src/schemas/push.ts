@@ -1,4 +1,4 @@
-import { minLength, object, optional, pipe, string } from "valibot";
+import { minLength, never, object, optional, pipe, record, string } from "valibot";
 import type { InferOutput } from "valibot";
 
 /**
@@ -23,6 +23,6 @@ export const UnsubscribeSchema = object({
 
 export type UnsubscribeInput = InferOutput<typeof UnsubscribeSchema>;
 
-export const ListPushSubscriptionsSchema = object({});
+export const ListPushSubscriptionsSchema = record(string(), never());
 
 export type ListPushSubscriptionsInput = InferOutput<typeof ListPushSubscriptionsSchema>;

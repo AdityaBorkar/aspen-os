@@ -136,8 +136,7 @@ export async function insertAllocationReferences(input: ApplyAllocationsInput): 
 export async function applyAllocationsToInvoices(
 	input: ApplyAllocationsInput,
 ): Promise<ApplyAllocationsResult> {
-	const { allocations, db, paymentId } = input;
-	void paymentId;
+	const { allocations, db } = input;
 	const paidSales: string[] = [];
 	const paidPurchases: string[] = [];
 	let totalAllocated = 0;

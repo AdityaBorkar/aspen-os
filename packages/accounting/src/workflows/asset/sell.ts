@@ -44,14 +44,12 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 			db: ctx.db,
 			label: "fixed asset",
 		});
-		const accumulatedAccount =
-			(
-				await ctx.db
-					.select()
-					.from(accountingAssetCategory)
-					.where(eq(accountingAssetCategory.id, asset.category_id))
-					.limit(1)
-			)[0]?.accumulated_account ?? fixedAssetAccount;
+		const [category] = await ctx.db
+			.select()
+			.from(accountingAssetCategory)
+			.where(eq(accountingAssetCategory.id, asset.category_id))
+			.limit(1);
+		const accumulatedAccount = category?.accumulated_account ?? fixedAssetAccount;
 		const gainAccount = await resolveControlAccount({
 			accountType: "income",
 			db: ctx.db,

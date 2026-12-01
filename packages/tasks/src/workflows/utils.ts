@@ -13,7 +13,9 @@ import { TASK_LINK_TYPE } from "#/utils/constants";
 
 export const MAX_NESTING_DEPTH = 3;
 
-type Db = WorkflowContext["db"];
+type Db =
+	| WorkflowContext["db"]
+	| Parameters<Parameters<WorkflowContext["db"]["transaction"]>[0]>[0];
 
 export function requireRow<TRow>(rows: readonly TRow[], label: string, id: string): TRow {
 	const [result] = rows;

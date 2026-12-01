@@ -6,7 +6,9 @@ import { taskLink } from "#/db-schemas/task-link";
 import type { CriticalPathResult, TaskDependencyNode } from "#/types";
 import { TASK_LINK_TYPE } from "#/utils/constants";
 
-type Db = WorkflowContext["db"];
+type Db =
+	| WorkflowContext["db"]
+	| Parameters<Parameters<WorkflowContext["db"]["transaction"]>[0]>[0];
 
 interface BlocksSubgraph {
 	adj: Map<string, string[]>;

@@ -238,9 +238,9 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 			}),
 		};
 
-		// SAFETY: pushSchema's schema type is structural (drizzle table definitions);
-		// @ts-expect-error DB Type Mismatch
-		const result = await pushSchema(schemas, adapter);
+		// SAFETY: pushSchema expects a Drizzle instance; the adapter only implements
+		// `execute`, which is all pushSchema uses.
+		const result = await pushSchema(schemas, adapter as unknown as DrizzleDB);
 		if (result.sqlStatements.length > 0) {
 			console.log(`Applying ${result.sqlStatements.length} Statements`);
 			if (result.hints.length > 0) {

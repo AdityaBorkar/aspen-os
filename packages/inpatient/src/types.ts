@@ -112,4 +112,4 @@ export {
 	RESIDENT_STATUS,
 	TASK_STATUS,
 } from "#/utils/constants";
-export interface InpatientConfig {}
+export type InpatientConfig = Record<string, unknown>;

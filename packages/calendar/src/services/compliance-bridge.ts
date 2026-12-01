@@ -11,8 +11,10 @@ import {
 	REMINDER_TYPE,
 } from "#/utils/constants";
 
+type Db = PostgresJsDatabase | Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
+
 export interface ComplianceBridgeDeps {
-	db: PostgresJsDatabase;
+	db: Db;
 	pubsub: PubSubUnit;
 }
 
@@ -43,10 +45,7 @@ const ComplianceDocumentDeletedSchema = object({
 	documentId: string(),
 });
 
-async function deletePendingComplianceReminders(
-	db: PostgresJsDatabase,
-	documentId: string,
-): Promise<void> {
+async function deletePendingComplianceReminders(db: Db, documentId: string): Promise<void> {
 	await db
 		.delete(calendarReminder)
 		.where(

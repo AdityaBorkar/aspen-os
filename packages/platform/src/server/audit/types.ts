@@ -2,7 +2,9 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import type { JsonValue } from "#/server/types";
 
-export type AuditDatabase = PostgresJsDatabase;
+export type AuditDatabase =
+	| PostgresJsDatabase
+	| Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
 
 export type CrudAction = "create" | "update" | "delete";
 

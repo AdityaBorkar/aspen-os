@@ -31,14 +31,15 @@ function resolveIcon(icon: string | undefined): ReactElement | undefined {
 
 const iconNameSchema = z.string();
 
-function tablerIconPlugin(): LoaderPlugin {
-	function replaceIcon<TNode extends { icon?: unknown }>(node: TNode): TNode {
-		const parsedIcon = iconNameSchema.safeParse(node.icon);
-		if (parsedIcon.success || node.icon === undefined) {
-			node.icon = resolveIcon(parsedIcon.success ? parsedIcon.data : undefined);
-		}
-		return node;
+function replaceIcon<TNode extends { icon?: unknown }>(node: TNode): TNode {
+	const parsedIcon = iconNameSchema.safeParse(node.icon);
+	if (parsedIcon.success || node.icon === undefined) {
+		node.icon = resolveIcon(parsedIcon.success ? parsedIcon.data : undefined);
 	}
+	return node;
+}
+
+function tablerIconPlugin(): LoaderPlugin {
 	return {
 		name: "tabler-icons",
 		transformPageTree: {

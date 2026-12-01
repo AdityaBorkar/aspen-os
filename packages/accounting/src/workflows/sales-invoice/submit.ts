@@ -210,14 +210,12 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 				entityType: AUDIT_ENTITY_TYPE.SALES_INVOICE,
 				newState: { status: "unpaid" },
 			});
-			if (invoice.is_return) {
-				await ctx.pubsub.publish(CREDIT_NOTE_EVENTS.ISSUED, {
-					salesInvoiceId: id,
-					sourceInvoiceId: invoice.return_against,
-				});
-			} else {
-				await ctx.pubsub.publish(SALES_INVOICE_EVENTS.CREATED, { salesInvoiceId: id });
-			}
+			await (invoice.is_return
+				? ctx.pubsub.publish(CREDIT_NOTE_EVENTS.ISSUED, {
+						salesInvoiceId: id,
+						sourceInvoiceId: invoice.return_against,
+					})
+				: ctx.pubsub.publish(SALES_INVOICE_EVENTS.CREATED, { salesInvoiceId: id }));
 		});
 
 		return row;

@@ -16,8 +16,10 @@ import {
 	REMINDER_TYPE,
 } from "#/utils/constants";
 
+type Db = PostgresJsDatabase | Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
+
 export interface TaskBridgeDeps {
-	db: PostgresJsDatabase;
+	db: Db;
 	/** Isolated-tenancy routing: resolves the event's tenant database. */
 	dbUnit?: DatabaseUnit;
 	pubsub: PubSubUnit;
@@ -58,7 +60,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DUE_DATE_OFFSETS_MS = [DAY_MS, HOUR_MS, 0];
 
-async function deletePendingTaskReminders(db: PostgresJsDatabase, taskId: string): Promise<void> {
+async function deletePendingTaskReminders(db: Db, taskId: string): Promise<void> {
 	await db
 		.delete(calendarReminder)
 		.where(
@@ -70,10 +72,7 @@ async function deletePendingTaskReminders(db: PostgresJsDatabase, taskId: string
 		);
 }
 
-async function resolveTenantDb(
-	deps: TaskBridgeDeps,
-	tenantId: string | undefined,
-): Promise<PostgresJsDatabase> {
+async function resolveTenantDb(deps: TaskBridgeDeps, tenantId: string | undefined): Promise<Db> {
 	if (tenantId && deps.dbUnit) {
 		try {
 			return await deps.dbUnit.getTenantDb(tenantId);

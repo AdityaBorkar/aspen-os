@@ -1,27 +1,5 @@
 import type { SchemaMap } from "@aspen-os/platform/server";
 
-export { healthcareCounter } from "#/db-schemas/counter";
-export {
-	healthcareLabTest,
-	healthcareLabPanel,
-	healthcareLabOrder,
-	healthcareLabSample,
-	healthcareLabResult,
-	healthcareRadioBooking,
-	healthcareRadioReport,
-	healthcareQcLog,
-} from "#/db-schemas/diagnostics";
-export {
-	healthcareEncounter,
-	healthcareEncounterDiagnosis,
-	healthcarePrescription,
-	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
-} from "#/db-schemas/encounters";
-export { healthcareObservation } from "#/db-schemas/observation";
-
 import { healthcareCounter } from "#/db-schemas/counter";
 import {
 	healthcareLabOrder,
@@ -43,6 +21,28 @@ import {
 	healthcareVitals,
 } from "#/db-schemas/encounters";
 import { healthcareObservation } from "#/db-schemas/observation";
+
+export { healthcareCounter } from "#/db-schemas/counter";
+export {
+	healthcareLabTest,
+	healthcareLabPanel,
+	healthcareLabOrder,
+	healthcareLabSample,
+	healthcareLabResult,
+	healthcareRadioBooking,
+	healthcareRadioReport,
+	healthcareQcLog,
+} from "#/db-schemas/diagnostics";
+export {
+	healthcareEncounter,
+	healthcareEncounterDiagnosis,
+	healthcarePrescription,
+	healthcareVitals,
+	healthcareClinicOrder,
+	healthcareFollowUp,
+	healthcareEncounterAddendum,
+} from "#/db-schemas/encounters";
+export { healthcareObservation } from "#/db-schemas/observation";
 
 export const diagnosticsTables: SchemaMap = {
 	healthcareClinicOrder,

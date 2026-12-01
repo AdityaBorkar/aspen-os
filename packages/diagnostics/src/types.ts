@@ -68,4 +68,4 @@ export {
 	LAB_ORDER_STATUS,
 	RADIO_ORDER_STATUS,
 } from "#/utils/constants";
-export interface DiagnosticsConfig {}
+export type DiagnosticsConfig = Record<string, unknown>;
