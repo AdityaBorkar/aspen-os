@@ -27,9 +27,9 @@
 		"check:lint": "oxlint --fix",
 		"check:tailwind": "bunx tailwind-lint",
 		"check:types": "tsrs -b",
-		"clean": "bunx rimraf --glob \"**/{node_modules,.nx,.output,.local,bun.lock}\"",
+		"clean": "bunx rimraf --glob \"**/{node_modules,.nx,.output,.source,.local,.tanstack,.cloudflare,.nitro,bun.lock}\"",
 		"update-deps": "taze -rw --maturity-period 3 && bun install",
-		"verify": "bun check:format && bun check:lint && bun check:types && bun run build"
+		"verify": "bun scripts/verify.ts"
 	},
 	"dependencies": {
 		"@nx/web": "24.1.0",

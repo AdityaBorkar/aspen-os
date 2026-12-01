@@ -1,12 +1,13 @@
 {
 	"file_scan_exclusions": [
-		"**/.nx",
+		"**/.cloudflare",
+		"**/.generated",
 		"**/.git",
 		"**/.local",
+		"**/.nitro",
+		"**/.nx",
 		"**/.output",
 		"**/.source",
-		"**/.coverage",
-		"**/.wrangler",
 		"**/.tanstack",
 		"**/node_modules",
 		"tsconfig.tsbuildinfo"

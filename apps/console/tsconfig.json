@@ -1,9 +1,11 @@
 {
+	"extends": "../../tsconfig.json",
 	"include": ["**/*.ts", "**/*.tsx"],
 	"compilerOptions": {
 		"target": "ES2022",
 		"jsx": "react-jsx",
 		"module": "ESNext",
+		"declarationDir": "../../.local/types/console",
 		"paths": {
 			"#/*": ["./src/*"],
 			"@/*": ["./src/*"]
@@ -17,7 +19,6 @@
 		"allowSyntheticDefaultImports": true,
 		"esModuleInterop": true,
 		"verbatimModuleSyntax": true,
-		"noEmit": true,
 
 		/* Linting */
 		"skipLibCheck": true,

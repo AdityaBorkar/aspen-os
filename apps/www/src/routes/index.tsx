@@ -15,20 +15,20 @@ function Home() {
 		<HomeLayout {...LAYOUT_BASE_OPTIONS}>
 			<div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8 text-center">
 				<div className="flex flex-col items-center gap-4">
-					<h1 className="font-bold text-4xl">Aspen OS</h1>
+					<h1 className="text-4xl font-bold">Aspen OS</h1>
 					<p className="text-fd-muted-foreground text-lg">
 						A business platform with pluggable units and modules.
 					</p>
 				</div>
 				<div className="flex gap-3">
 					<Link
-						className="rounded-lg bg-fd-primary px-6 py-3 font-medium text-fd-primary-foreground text-sm"
+						className="bg-fd-primary text-fd-primary-foreground rounded-lg px-6 py-3 text-sm font-medium"
 						params={docsLinkParams}
 						to="/docs/$"
 					>
 						Read the Docs
 					</Link>
-					<Link className="rounded-lg border bg-fd-card px-6 py-3 font-medium text-sm" to="/ref">
+					<Link className="bg-fd-card rounded-lg border px-6 py-3 text-sm font-medium" to="/ref">
 						Reference
 					</Link>
 				</div>

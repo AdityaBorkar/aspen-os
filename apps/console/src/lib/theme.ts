@@ -6,7 +6,7 @@ export function resolveTheme(mode: ThemeMode): "dark" | "light" {
 	if (mode !== "system") {
 		return mode;
 	}
-	return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+	return globalThis.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function applyTheme(mode: ThemeMode) {
@@ -21,10 +21,10 @@ export function applyTheme(mode: ThemeMode) {
 }
 
 export function readStoredTheme(): ThemeMode {
-	const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+	const stored = globalThis.localStorage.getItem(THEME_STORAGE_KEY);
 	return stored === "dark" || stored === "system" ? stored : "light";
 }
 
 export function storeTheme(mode: ThemeMode) {
-	window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+	globalThis.localStorage.setItem(THEME_STORAGE_KEY, mode);
 }

@@ -31,8 +31,8 @@ function WorkflowViewToggle({
 				aria-selected={view === "table"}
 				className={
 					view === "table"
-						? "rounded bg-fd-primary px-3 py-1 text-sm font-medium text-fd-primary-foreground"
-						: "rounded px-3 py-1 text-sm text-fd-muted-foreground hover:text-fd-foreground"
+						? "bg-fd-primary text-fd-primary-foreground rounded px-3 py-1 text-sm font-medium"
+						: "text-fd-muted-foreground hover:text-fd-foreground rounded px-3 py-1 text-sm"
 				}
 				onClick={onTable}
 				role="tab"
@@ -44,8 +44,8 @@ function WorkflowViewToggle({
 				aria-selected={view === "diagram"}
 				className={
 					view === "diagram"
-						? "rounded bg-fd-primary px-3 py-1 text-sm font-medium text-fd-primary-foreground"
-						: "rounded px-3 py-1 text-sm text-fd-muted-foreground hover:text-fd-foreground"
+						? "bg-fd-primary text-fd-primary-foreground rounded px-3 py-1 text-sm font-medium"
+						: "text-fd-muted-foreground hover:text-fd-foreground rounded px-3 py-1 text-sm"
 				}
 				onClick={onDiagram}
 				role="tab"

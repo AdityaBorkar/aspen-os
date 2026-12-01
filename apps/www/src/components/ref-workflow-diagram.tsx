@@ -237,7 +237,7 @@ export function WorkflowDiagram({ workflows }: { workflows: WorkflowDiagramEntry
 	}, []);
 
 	if (packageOptions.length === 0) {
-		return <p className="text-sm text-fd-muted-foreground">No workflows found.</p>;
+		return <p className="text-fd-muted-foreground text-sm">No workflows found.</p>;
 	}
 
 	return (
@@ -247,7 +247,7 @@ export function WorkflowDiagram({ workflows }: { workflows: WorkflowDiagramEntry
 					Module
 				</label>
 				<select
-					className="rounded-md border bg-fd-card px-2 py-1.5 text-sm"
+					className="bg-fd-card rounded-md border px-2 py-1.5 text-sm"
 					id="workflow-diagram-module"
 					onChange={handlePackageChange}
 					value={activePackage}
@@ -258,7 +258,7 @@ export function WorkflowDiagram({ workflows }: { workflows: WorkflowDiagramEntry
 						</option>
 					))}
 				</select>
-				<span className="text-sm text-fd-muted-foreground">
+				<span className="text-fd-muted-foreground text-sm">
 					{elements.leafCount} workflows · {elements.groupCount} groups
 				</span>
 			</div>
@@ -276,7 +276,7 @@ export function WorkflowDiagram({ workflows }: { workflows: WorkflowDiagramEntry
 						<MiniMap />
 					</ReactFlow>
 				) : (
-					<div className="flex h-full items-center justify-center text-sm text-fd-muted-foreground">
+					<div className="text-fd-muted-foreground flex h-full items-center justify-center text-sm">
 						Loading diagram…
 					</div>
 				)}

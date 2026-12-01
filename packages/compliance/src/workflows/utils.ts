@@ -34,7 +34,7 @@ export function getKvStore(config: Record<string, JsonValue>): WorkflowKvStore |
 	const candidate = config.kvStore;
 	if (z.safeParse(kvStoreSchema, candidate).success) {
 		// SAFETY: kvStoreSchema verifies get/set/del are functions; the optional clear is only called after a runtime check.
-		return candidate as unknown as WorkflowKvStore;
+		return candidate;
 	}
 	return undefined;
 }

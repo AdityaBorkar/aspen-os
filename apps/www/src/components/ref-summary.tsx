@@ -16,13 +16,13 @@ import {
 } from "#/lib/ref";
 
 function SummaryEmpty() {
-	return <p className="font-mono text-xs text-fd-muted-foreground">—</p>;
+	return <p className="text-fd-muted-foreground font-mono text-xs">—</p>;
 }
 
 function SummarySection({ children, title }: { children: ReactNode; title: string }) {
 	return (
 		<details className="ml-4 rounded-md border border-dashed">
-			<summary className="cursor-pointer px-3 py-2 font-mono text-xs font-medium hover:bg-fd-muted/50">
+			<summary className="hover:bg-fd-muted/50 cursor-pointer px-3 py-2 font-mono text-xs font-medium">
 				{title}
 			</summary>
 			<div className="border-t px-3 py-2">{children}</div>
@@ -37,16 +37,16 @@ function SummaryModule({ defaultOpen, summary }: { defaultOpen: boolean; summary
 
 	return (
 		<details className="rounded-lg border" id={getModuleAnchor(module)} open={defaultOpen}>
-			<summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-fd-muted/50">
+			<summary className="hover:bg-fd-muted/50 flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
 				<span className="font-mono text-sm font-semibold">{module.name}</span>
-				<span className="font-mono text-xs text-fd-muted-foreground">{module.package}</span>
-				<span className="ml-auto font-mono text-xs text-fd-muted-foreground">
+				<span className="text-fd-muted-foreground font-mono text-xs">{module.package}</span>
+				<span className="text-fd-muted-foreground ml-auto font-mono text-xs">
 					{total} items · {schemas.length} schemas · {dbSchemas.length} db · {workflows.length}{" "}
 					workflows · {steps.length} steps · {events.length} events
 				</span>
 			</summary>
 			<div className="space-y-3 border-t px-4 py-3">
-				<div className="ml-4 space-y-1 border-l pl-4 font-mono text-xs text-fd-muted-foreground">
+				<div className="text-fd-muted-foreground ml-4 space-y-1 border-l pl-4 font-mono text-xs">
 					<GitHubLink file={module.file} />
 					{module.dependencies.length > 0 ? (
 						<p>depends on: {module.dependencies.join(", ")}</p>
@@ -169,27 +169,27 @@ export function SummaryView({ data }: { data: RefData }) {
 			<div className="mb-4 flex flex-wrap items-center gap-2">
 				<input
 					aria-label="Filter modules"
-					className="rounded-md border bg-fd-card px-2 py-1.5 text-sm"
+					className="bg-fd-card rounded-md border px-2 py-1.5 text-sm"
 					onChange={handleFilterChange}
 					placeholder="Filter modules…"
 					type="search"
 					value={filter}
 				/>
 				<button
-					className="rounded-md border px-3 py-1.5 text-sm text-fd-muted-foreground hover:text-fd-foreground"
+					className="text-fd-muted-foreground hover:text-fd-foreground rounded-md border px-3 py-1.5 text-sm"
 					onClick={expandAll}
 					type="button"
 				>
 					Expand all
 				</button>
 				<button
-					className="rounded-md border px-3 py-1.5 text-sm text-fd-muted-foreground hover:text-fd-foreground"
+					className="text-fd-muted-foreground hover:text-fd-foreground rounded-md border px-3 py-1.5 text-sm"
 					onClick={collapseAll}
 					type="button"
 				>
 					Collapse all
 				</button>
-				<span className="text-sm text-fd-muted-foreground">
+				<span className="text-fd-muted-foreground text-sm">
 					{summaries.length} of {data.modules.length} modules
 				</span>
 			</div>
@@ -202,7 +202,7 @@ export function SummaryView({ data }: { data: RefData }) {
 					/>
 				))}
 				{summaries.length === 0 ? (
-					<p className="text-sm text-fd-muted-foreground">No modules match “{filter}”.</p>
+					<p className="text-fd-muted-foreground text-sm">No modules match “{filter}”.</p>
 				) : null}
 			</div>
 		</div>

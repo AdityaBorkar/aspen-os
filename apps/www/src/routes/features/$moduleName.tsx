@@ -116,7 +116,7 @@ const clientLoader = createClientLoader(mergedEntries, {
 				<div className="-mt-4 flex flex-row items-center gap-2 border-b pb-6">
 					<MarkdownCopyButton markdownUrl={markdownUrl} />
 					<Link
-						className="text-fd-muted-foreground text-sm underline hover:text-fd-foreground"
+						className="text-fd-muted-foreground hover:text-fd-foreground text-sm underline"
 						// oxlint-disable-next-line react-perf/jsx-no-new-object-as-prop -- each module links to its own docs page.
 						params={{ _splat: docsSplat }}
 						to="/docs/$"
@@ -162,9 +162,9 @@ function FeaturesPage() {
 	return (
 		// oxlint-disable-next-line react/jsx-props-no-spreading
 		<DocsLayout {...LAYOUT_BASE_OPTIONS} nav={nav} tree={data.tree}>
-			<p className="mb-4 text-fd-muted-foreground text-sm">
+			<p className="text-fd-muted-foreground mb-4 text-sm">
 				<Link
-					className="underline hover:text-fd-foreground"
+					className="hover:text-fd-foreground underline"
 					// oxlint-disable-next-line react-perf/jsx-no-new-object-as-prop -- each module links to its own docs index page.
 					params={{ _splat: data.docsIndexSplat }}
 					to="/docs/$"

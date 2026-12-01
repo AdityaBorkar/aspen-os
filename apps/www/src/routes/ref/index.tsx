@@ -34,7 +34,7 @@ function RefOverviewPage() {
 						</li>
 					))}
 				</ul>
-				<p className="text-sm text-fd-muted-foreground">
+				<p className="text-fd-muted-foreground text-sm">
 					Endpoint: <code>{`${REF_ROUTE}/*`}</code>. Each table row is anchored (e.g.{" "}
 					<code>{REF_ROUTE}/workflows#task.create</code>). Data source is generated at build time
 					(gitignored, verified with <code>bun run gen:ref --check</code>).
