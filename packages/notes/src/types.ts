@@ -18,5 +18,5 @@ export {
 } from "#/schemas";
 export type { AuditAction, AuditEntityType, NotesAccess } from "#/utils/constants";
 export { AUDIT_ACTION, AUDIT_ENTITY_TYPE, NOTES_ACCESS } from "#/utils/constants";
-export type { NoteType } from "@aspen-os/constants";
-export { NOTE_TYPE } from "@aspen-os/constants";
+export type { NoteType } from "@aspen-os/foundation";
+export { NOTE_TYPE } from "@aspen-os/foundation";

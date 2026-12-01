@@ -23,7 +23,7 @@ export const getAnnouncementStats = Workflow.name("announcement.stats.get")
 		const deliveredUserCount = recipients.filter((recipient) => recipient.hasUser !== null).length;
 		const employeeOnlyCount = totalRecipients - deliveredUserCount;
 
-		// NOTE: notification is owned by @aspen-os/comms. Its drizzle table
+		// NOTE: notification is owned by the platform comms unit. Its drizzle table
 		// cannot be imported here: comms' built declarations reference the
 		// package-local `#/*` alias, which would resolve to hr's own sources.
 		// Query the table directly so the dependency stays one-directional.

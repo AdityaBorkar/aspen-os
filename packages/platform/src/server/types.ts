@@ -3,6 +3,8 @@ import type { AnyRelations } from "drizzle-orm/relations";
 
 import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
+import type { CommsTemplateDefinition } from "#/server/comms/templates";
+import type { CommsUnit } from "#/server/comms/unit";
 import type { DatabaseUnit } from "#/server/db";
 import type { KvStoreUnit } from "#/server/kv-store";
 import type { LogUnit } from "#/server/log";
@@ -33,6 +35,9 @@ export interface TenantResolver {
 export interface ModuleInfra<TCP extends SchemaMap = SchemaMap, TT extends SchemaMap = SchemaMap> {
 	auth: {
 		acl: Record<string, readonly string[]>;
+	};
+	comms?: {
+		templates: readonly CommsTemplateDefinition[];
 	};
 	db: {
 		control_plane_schemas: TCP;
@@ -78,6 +83,7 @@ export interface Module<
 export interface PlatformUnits<TSchemas extends SchemaMap = Record<string, never>> {
 	audit: AuditUnit;
 	auth: AuthUnit;
+	comms: CommsUnit;
 	db: DatabaseUnit<TSchemas>;
 	kvStore: KvStoreUnit;
 	logs: LogUnit;

@@ -7,7 +7,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 // payload): it scopes every clinical table via branch_id, default "main".
 // It is not the organization hierarchy: Organization Branch / masters
 // orgBranch (code-unique tree with headquarters/office/warehouse types and
-// masters.org_branch_* events) lives in @aspen-os/masters. See
+// masters.org_branch_* events) lives in @aspen-os/foundation. See
 // .working-docs/bounded-contexts/healthcare.md language section.
 import { healthcareBranch } from "#/db-schemas/branch";
 

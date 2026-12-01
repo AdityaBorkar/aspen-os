@@ -1,0 +1,133 @@
+---
+title: Reference
+description: Every constant, type, and utility exported by @aspen-os/foundation.
+icon: IconNumber123
+---
+
+Shared `as const` enum objects, derived union types, and ISO 3166-1 country code utilities consumed by every domain module.
+
+<Callout type="info">
+	Build exception: `scripts/build.ts` leaves `exports` at `./src/index.ts` and only emits
+	declarations into `.output`. Consumers always resolve TypeScript source, never bundled JS.
+</Callout>
+
+Every domain module follows one pattern — an `as const` object plus a derived union:
+
+```ts title="packages/foundation/src/constants/organization.ts"
+export const ORG_BRANCH_TYPE = {
+	FACTORY: "factory",
+	HEADQUARTERS: "headquarters",
+	OFFICE: "office",
+	OTHER: "other",
+	REMOTE: "remote",
+	STORE: "store",
+	WAREHOUSE: "warehouse",
+} as const;
+
+export type OrgBranchType = (typeof ORG_BRANCH_TYPE)[keyof typeof ORG_BRANCH_TYPE];
+```
+
+```ts title="packages/foundation/src/constants/country-codes.ts"
+export const COUNTRY_CODES = [...] as const; // ISO 3166-1 alpha-2
+
+export type CountryCode = (typeof COUNTRY_CODES)[number];
+
+export function isValidCountryCode(code: string): code is CountryCode;
+export function parseCountryCode(input: string): CountryCode | undefined;
+```
+
+```ts
+import { ORG_BRANCH_TYPE, type OrgBranchType } from "@aspen-os/foundation";
+
+const type: OrgBranchType = ORG_BRANCH_TYPE.HEADQUARTERS; // "headquarters"
+```
+
+## Scope conventions
+
+Import from the package root (`@aspen-os/foundation`) — every module re-exports from `src/index.ts` (6 modules: `organization`, `masters`, `notes`, `compliance`, `comms`, `country-codes`). Country codes are ISO 3166-1 alpha-2, normalized to uppercase at the `parseCountryCode` boundary and stored uppercase.
+
+## Features
+
+### Organization (`src/organization.ts`)
+
+| Enum              | Values                                                                       |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `ORG_BRANCH_TYPE` | `factory`, `headquarters`, `office`, `other`, `remote`, `store`, `warehouse` |
+
+### Masters (`src/masters.ts`)
+
+| Enum                       | Values                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONTACT_TYPE`             | `bank`, `client`, `insurer`, `investor`, `other`, `parent_company`, `partner`, `regulator`, `subsidiary`, `vendor`                                                              |
+| `INTEGRATION_TYPE`         | `api_key`, `basic_auth`, `database`, `oauth2`, `other`, `webhook`                                                                                                               |
+| `CONNECTION_STATUS`        | `active`, `expired`, `inactive`, `revoked`                                                                                                                                      |
+| `MASTER_ENTITY_TYPE`       | `branch`, `connection`, `contact`, `entity`, `organization`, `org_branch`                                                                                                       |
+| `MASTER_ENTITY_KIND`       | `bank`, `clinic`, `customer`, `government`, `hospital`, `insurer`, `laboratory`, `other`, `partner`, `pharmacy`, `regulator`, `staffing_agency`, `training_institute`, `vendor` |
+| `ENTITY_STATUS`            | `active`, `archived`, `inactive`                                                                                                                                                |
+| `UOM_CATEGORY`             | `area`, `count`, `data`, `length`, `mass`, `other`, `session`, `temperature`, `time`, `volume`                                                                                  |
+| `PAYMENT_METHOD_TYPE`      | `bank_account`, `card`, `cheque`, `imps`, `upi`                                                                                                                                 |
+| `PAYMENT_METHOD_STATUS`    | `active`, `archived`, `inactive`                                                                                                                                                |
+| `PAYMENT_METHOD_DIRECTION` | `both`, `inbound`, `outbound`                                                                                                                                                   |
+| `CARD_BRAND`               | `amex`, `mastercard`, `other`, `rupay`, `visa`                                                                                                                                  |
+
+### Notes (`src/notes.ts`)
+
+| Enum        | Values                                                             |
+| ----------- | ------------------------------------------------------------------ |
+| `NOTE_TYPE` | `call`, `contract_renewal`, `email`, `general`, `issue`, `meeting` |
+
+### Compliance (`src/compliance.ts`)
+
+| Enum                  | Values                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `COMPLIANCE_CATEGORY` | `audit`, `certificate`, `data_privacy`, `environmental`, `financial`, `hr`, `insurance`, `legal`, `license`, `other`, `permit`, `property`, `regulatory`, `safety`, `tax`, `vehicle` |
+| `RENEWAL_FREQUENCY`   | `annual`, `biennial`, `monthly`, `one_time`, `quarterly`, `semi_annual`, `triennial`                                                                                                 |
+
+### Comms (`src/comms.ts`)
+
+| Enum                    | Values                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `CHANNEL_TYPE`          | `email`, `other`, `push`, `sms`, `whatsapp`                                     |
+| `CHANNEL_SOURCE`        | `host`, `tenant`                                                                |
+| `CHANNEL_STATUS`        | `active`, `expired`, `inactive`, `revoked`                                      |
+| `PROVIDER_KIND`         | `other`, `postmark`, `resend`, `ses`, `smtp`, `twilio`, `whatsapp_business_api` |
+| `RECIPIENT_TYPE`        | `contact`, `user`                                                               |
+| `NOTIFICATION_STATUS`   | `dismissed`, `read`, `unread`                                                   |
+| `NOTIFICATION_SEVERITY` | `important`, `normal`, `urgent`                                                 |
+| `MESSAGE_STATUS`        | `delivered`, `failed`, `queued`, `sending`, `sent`                              |
+
+### Country codes (`src/country-codes.ts`)
+
+```ts
+import {
+	COUNTRY_CODES,
+	type CountryCode,
+	isValidCountryCode,
+	parseCountryCode,
+} from "@aspen-os/foundation";
+
+const code: CountryCode = "US";
+
+function setCountry(input: string): CountryCode {
+	const parsed = parseCountryCode(input);
+	if (parsed === undefined) {
+		throw new Error(`Unknown country code: ${input}`);
+	}
+	return parsed; // normalized to uppercase CountryCode
+}
+
+function isCountry(input: string): input is CountryCode {
+	return isValidCountryCode(input); // strict: only uppercase codes narrow
+}
+
+COUNTRY_CODES; // readonly ISO 3166-1 alpha-2 codes
+```
+
+<Callout type="warn">
+	`parseCountryCode` uppercases before matching, but `isValidCountryCode` does not — lowercase input
+	never narrows. Normalize first when the input is untrusted.
+</Callout>
+
+## Links
+
+- Package: `@aspen-os/foundation` — Masters module (`$name = "masters"`, `p.masters`) plus shared constants

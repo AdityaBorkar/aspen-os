@@ -1,0 +1,9 @@
+{
+	"compilerOptions": {
+		"declarationDir": "../../.local/types/foundation",
+		"paths": {
+			"#/*": ["./src/*"]
+		}
+	},
+	"extends": "../../tsconfig.json"
+}

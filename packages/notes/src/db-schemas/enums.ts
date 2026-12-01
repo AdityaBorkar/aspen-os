@@ -1,4 +1,4 @@
-import { NOTE_TYPE } from "@aspen-os/constants";
+import { NOTE_TYPE } from "@aspen-os/foundation";
 import { pgEnum } from "drizzle-orm/pg-core";
 
 import { NOTES_ACCESS } from "#/utils/constants";

@@ -1,5 +1,5 @@
-export { COMPLIANCE_CATEGORY, RENEWAL_FREQUENCY } from "@aspen-os/constants";
-export type { ComplianceCategory, RenewalFrequency } from "@aspen-os/constants";
+export { COMPLIANCE_CATEGORY, RENEWAL_FREQUENCY } from "@aspen-os/foundation";
+export type { ComplianceCategory, RenewalFrequency } from "@aspen-os/foundation";
 
 export const VERIFICATION_STATUS = {
 	ARCHIVED: "archived",

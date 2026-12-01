@@ -1,4 +1,4 @@
-import { masterLabel } from "@aspen-os/masters";
+import { masterLabel } from "@aspen-os/foundation";
 
 import { makeFetchStep } from "#/workflow-steps/fetch-entity";
 

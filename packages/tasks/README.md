@@ -1,6 +1,6 @@
 # `@aspen-os/tasks`
 
-A domain module for the Aspen OS framework providing project/task management: projects, tasks with sub-tasks and multi-assignees, status workflows with transition rules, typed task links (dependency DAGs), time tracking, comments, attachments, automation rules, and collaboration (watchers, activity log). Saved views live in `@aspen-os/masters` (`p.masters.filterViews`, `domain: "tasks:task"`).
+A domain module for the Aspen OS framework providing project/task management: projects, tasks with sub-tasks and multi-assignees, status workflows with transition rules, typed task links (dependency DAGs), time tracking, comments, attachments, automation rules, and collaboration (watchers, activity log). Saved views live in `@aspen-os/foundation` (`p.masters.filterViews`, `domain: "tasks:task"`).
 
 > **Task reminders live in `@aspen-os/calendar`** — they are `calendar_reminder` rows with `targetType = task`, materialized by the calendar task bridge from `task.due_date_changed`. This module no longer owns any reminder surface.
 

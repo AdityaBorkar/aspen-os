@@ -1,4 +1,4 @@
-import type { NoteType } from "@aspen-os/constants";
+import type { NoteType } from "@aspen-os/foundation";
 import type { JsonValue } from "@aspen-os/platform/server";
 
 import type { NotesAccess } from "#/utils/constants";

@@ -75,7 +75,7 @@ flowchart TB
   P --- AR
 ```
 
-Control (`task_project`, `task_project_member`, `task_status`, `task_status_transition`, `task_type`) and tenant tables (`task`, `task_assignee`, `task_link`, `task_time_entry`, `task_comment`, `task_attachment`, `task_watcher`, `task_activity_log`, `task_automation_rule`); no `task_label_def` — labels live in `@aspen-os/masters`.
+Control (`task_project`, `task_project_member`, `task_status`, `task_status_transition`, `task_type`) and tenant tables (`task`, `task_assignee`, `task_link`, `task_time_entry`, `task_comment`, `task_attachment`, `task_watcher`, `task_activity_log`, `task_automation_rule`); no `task_label_def` — labels live in `@aspen-os/foundation`.
 
 ## Projects and keys
 
@@ -121,7 +121,7 @@ flowchart LR
 All relationships are logical (text FKs), workflow-enforced; `task` parent depth and cycle checks are code guards.
 
 <Callout type="info">
-	Saved views live in `@aspen-os/masters` as `p.masters.filterViews` (`domain: "tasks:task"`). Task
+	Saved views live in `@aspen-os/foundation` as `p.masters.filterViews` (`domain: "tasks:task"`). Task
 	reminders live in `@aspen-os/calendar` (`targetType = task`) via the `task.due_date_changed`
 	bridge — this module owns no reminder surface.
 </Callout>

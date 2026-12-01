@@ -261,7 +261,7 @@ The HR module integrates with other framework units and modules:
 ### Dependencies
 
 - **Required**: `@aspen-os/platform`, `drizzle-orm`, `valibot`
-- **Optional**: `@aspen-os/constants` (for shared enums if promoted from local)
+- **Optional**: `@aspen-os/foundation` (for shared enums if promoted from local)
 - **Cross-module**: Tasks module optionally depends on HR for employee resolution and business-day logic
 
 ## Package Structure

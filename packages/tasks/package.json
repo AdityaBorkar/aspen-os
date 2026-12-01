@@ -23,8 +23,7 @@
 		"check:types": "tsc -b"
 	},
 	"dependencies": {
-		"@aspen-os/constants": "workspace:*",
-		"@aspen-os/masters": "workspace:*",
+		"@aspen-os/foundation": "workspace:*",
 		"@aspen-os/platform": "workspace:*",
 		"drizzle-orm": "catalog:",
 		"valibot": "catalog:"

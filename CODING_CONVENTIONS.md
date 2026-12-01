@@ -10,11 +10,11 @@ Runtime: Bun (not Node.js). Language: TypeScript, ESM only (`"type": "module"` i
 
 Workspace layout: `packages/*`, `examples/*`, `docs`. `packages/` holds 26 real packages. `examples/` holds only the empty dir `examples/recruiter/seaweedfs-s3.json/` (no manifest, not a build participant, safe to ignore). `docs` is the Fumadocs site. There is no `website/` directory on disk and no root `README.md`; `CONTEXT.md` (ubiquitous language), `.working-docs/`, and this file are the docs. `.working-docs/` holds `domain-model/`, `bounded-contexts/`, `adr/` plus top-level `DOMAIN_MODEL.md`/`BOUNDED_CONTEXTS.md`.
 
-Build-step packages (have `build` script `bun run ../../scripts/build.ts` → `.output/`, 21 total): `platform`, `masters`, `notes`, `calendar`, `management`, `comms`, `dms`, `workspace`, `healthcare`, `constants`, `tasks`, `hr-core`, `hr-attendance`, `hr-leave`, `diagnostics`, `emr`, `inpatient`, `pharmacy`, `accounting`, `products`, `inventory`. Raw-src packages (no build, export `./src/index.ts`, 2 total): `announcement`, `compliance`. Stub packages (`crm`, `fleet`, `reports`): `package.json` holds only `name`; `src/index.ts` is empty (0 bytes); each has only `docs/` plus `package.json`/`src/index.ts`/`tsconfig.json` tracked (`reports` additionally tracks a `README.md`).
+Build-step packages (have `build` script `bun run ../../scripts/build.ts` → `.output/`, 19 total): `platform`, `foundation`, `notes`, `calendar`, `management`, `dms`, `workspace`, `healthcare`, `tasks`, `hr-core`, `hr-attendance`, `hr-leave`, `diagnostics`, `emr`, `inpatient`, `pharmacy`, `accounting`, `products`, `inventory`. Raw-src packages (no build, export `./src/index.ts`, 2 total): `announcement`, `compliance`. Stub packages (`crm`, `fleet`, `reports`): `package.json` holds only `name`; `src/index.ts` is empty (0 bytes); each has only `docs/` plus `package.json`/`src/index.ts`/`tsconfig.json` tracked (`reports` additionally tracks a `README.md`).
 
 Workspace catalog (`package.json` `workspaces.catalog`): `@aws-sdk/client-ses`, `@standard-schema/spec`, `@standard-schema/utils`, `@types/bun`, `@types/web-push`, `bun`, `drizzle-kit`, `drizzle-orm`, `fflate`, `typescript`, `valibot`, `web-push`. Packages reference shared versions via `catalog:`.
 
-Workspace inter-package dependencies use `workspace:*` (`@aspen-os/platform`, `@aspen-os/constants`, `@aspen-os/masters`, etc.). Shared versions resolve via `catalog:` (`drizzle-orm`, `valibot`, `typescript`, `@types/bun`, `bun`, `drizzle-kit`, etc.). Infra deps are caret-pinned: `postgres`, `pg-boss`, `better-auth` + `@better-auth/api-key`/`@better-auth/passkey`, `@aws-sdk/client-s3`, `pino`, `@orpc/server`, `zod`. No package declares `packageManager`; `bun` itself is only catalog dep of `@aspen-os/platform`.
+Workspace inter-package dependencies use `workspace:*` (`@aspen-os/platform`, `@aspen-os/foundation`, etc.). Shared versions resolve via `catalog:` (`drizzle-orm`, `valibot`, `typescript`, `@types/bun`, `bun`, `drizzle-kit`, etc.). Infra deps are caret-pinned: `postgres`, `pg-boss`, `better-auth` + `@better-auth/api-key`/`@better-auth/passkey`, `@aws-sdk/client-s3`, `pino`, `@orpc/server`, `zod`. No package declares `packageManager`; `bun` itself is only catalog dep of `@aspen-os/platform`.
 
 Config files and effective settings:
 
@@ -208,7 +208,7 @@ Pair each prohibition with its replacement:
 - Never add cross-package barrel files — module-internal aggregates (`src/index.ts`, `schemas/index.ts`, `db-schemas/index.ts`, `workflows/index.ts`) are the only allowed barrels.
 - Never use `delete` in auth REST API — use `remove`.
 - Never recreate `drive` package or parallel file/tag/share/trash model — `@aspen-os/dms` is single document/file surface (12-table `dms_*` tenant surface via `db-schemas/index.ts` `tenant_schemas`).
-- Never recreate `notifications` package or parallel `comms.deliver` topic — `@aspen-os/comms` is single notification/inbox surface; delivery is cron-scan `comms.message-sweeper` outbox worker, never direct publish.
+- Never recreate `notifications` package or parallel `comms.deliver` topic — the platform `comms` unit is the single notification/inbox surface; delivery is cron-scan `comms.message-sweeper` outbox worker, never direct publish.
 - Never add second `task_reminder` surface — `@aspen-os/calendar` owns single reminder surface (`calendar_reminder`); `@aspen-os/tasks` publishes `task.*` events consumed by calendar's task bridge, never direct cross-module calls.
 - Never own `master_note` or duplicate notes — `@aspen-os/notes` owns notes (`notes_note`).
 - Never add overloaded `run()` signature — all server platforms use uniform `run(tenantId, fn)` (`"$global"` = control plane).
@@ -228,7 +228,7 @@ Pair each prohibition with its replacement:
 | Event topics             | `domain.event_name`    | `dms.file_uploaded`, `task.due_date_changed`, `announcement.published`                               |
 | Private fields           | `#` prefix             | `#db`, `#pubsub`, `#topics`                                                                          |
 | Unit/module lifecycle    | `$` prefix             | `$name`, `$dependencies`, `$initialize`, `$prepareInfra`, `$prepareRuntime`, `$cleanup`, `$consumes` |
-| Package exports          | `@aspen-os/<name>`     | `@aspen-os/platform`, `@aspen-os/dms`, `@aspen-os/constants`                                         |
+| Package exports          | `@aspen-os/<name>`     | `@aspen-os/platform`, `@aspen-os/dms`, `@aspen-os/foundation`                                        |
 | Module `$name`           | `kebab-case` string    | `"dms"`, `"compliance"`, `"hr-core"`                                                                 |
 | Indexes                  | `idx_<table>_<column>` | `idx_dms_file_folder`, `idx_dms_share_entity`, `idx_dms_file_search`                                 |
 | GIN search indexes       | `idx_<table>_search`   | `idx_dms_file_search`                                                                                |

@@ -1,4 +1,4 @@
-import type { MasterLabel, NewMasterLabel } from "@aspen-os/masters";
+import type { MasterLabel, NewMasterLabel } from "@aspen-os/foundation";
 
 import type { DmsAccessLog, NewDmsAccessLog } from "#/db-schemas/access-log";
 import type { DmsFile, NewDmsFile } from "#/db-schemas/file";

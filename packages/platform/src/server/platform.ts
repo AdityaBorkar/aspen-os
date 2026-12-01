@@ -1,6 +1,10 @@
 import { AuditUnit } from "#/server/audit";
 import { AuthUnit } from "#/server/auth";
 import type { AuthConfig } from "#/server/auth";
+import { acl as commsAcl } from "#/server/comms/auth";
+import type { CommsTemplateDefinition } from "#/server/comms/templates";
+import { CommsUnit } from "#/server/comms/unit";
+import type { CommsUnitConfig } from "#/server/comms/unit";
 import { DatabaseUnit, toDatabaseConfig } from "#/server/db";
 import type { TenantDatabaseConfig } from "#/server/db";
 import { KvStoreUnit } from "#/server/kv-store";
@@ -60,6 +64,7 @@ export interface CoreUnits<TModules extends Module[], TSchemas extends SchemaMap
 
 export interface CommonConfig {
 	auth: AuthConfig;
+	comms?: CommsUnitConfig;
 	kvStore: KvStoreConfig;
 	logs: LogConfig;
 	pubsub: PubSubConfig;
@@ -80,6 +85,7 @@ export type TenantPlatformInstance<
 
 interface CollectedInfra {
 	acl: Record<string, readonly string[]>;
+	commsTemplates: CommsTemplateDefinition[];
 	controlPlaneSchemas: SchemaMap;
 	tenantSchemas: SchemaMap;
 }
@@ -104,6 +110,10 @@ function collectModuleInfra(modules: readonly Module[]): CollectedInfra {
 	const controlPlaneSchemas: SchemaMap = {};
 	const tenantSchemas: SchemaMap = {};
 	const actionsByResource = new Map<string, Set<string>>();
+	const commsByKey = new Map<string, { def: CommsTemplateDefinition; owner: string }>();
+	for (const [resource, actions] of Object.entries(commsAcl)) {
+		actionsByResource.set(resource, new Set(actions));
+	}
 	for (const mod of modules) {
 		const infra = mod.$prepareInfra?.();
 		if (!infra) {
@@ -125,12 +135,34 @@ function collectModuleInfra(modules: readonly Module[]): CollectedInfra {
 				seen.add(action);
 			}
 		}
+		for (const def of infra.comms?.templates ?? []) {
+			const key = `${def.channelType}:${def.name}`;
+			const prior = commsByKey.get(key);
+			if (prior) {
+				const same =
+					prior.def.body === def.body &&
+					(prior.def.subject ?? null) === (def.subject ?? null) &&
+					(prior.def.providerTemplateId ?? null) === (def.providerTemplateId ?? null);
+				if (!same) {
+					throw new Error(
+						`Template collision: "${key}" is provided by both "${prior.owner}" and "${mod.$name}" with different content`,
+					);
+				}
+				continue;
+			}
+			commsByKey.set(key, { def, owner: mod.$name });
+		}
 	}
 	const acl: Record<string, readonly string[]> = {};
 	for (const [resource, seen] of actionsByResource) {
 		acl[resource] = [...seen];
 	}
-	return { acl, controlPlaneSchemas, tenantSchemas };
+	return {
+		acl,
+		commsTemplates: [...commsByKey.values()].map((entry) => entry.def),
+		controlPlaneSchemas,
+		tenantSchemas,
+	};
 }
 
 async function prepareWithLabel(name: string, fn: () => Promise<void>): Promise<void> {
@@ -150,6 +182,7 @@ export class TenantPlatform<
 > implements UnitAccessors<TSchemas> {
 	declare readonly audit: PlatformUnits<TSchemas>["audit"];
 	declare readonly auth: PlatformUnits<TSchemas>["auth"];
+	declare readonly comms: PlatformUnits<TSchemas>["comms"];
 	declare readonly db: PlatformUnits<TSchemas>["db"];
 	declare readonly kvStore: PlatformUnits<TSchemas>["kvStore"];
 	declare readonly logs: PlatformUnits<TSchemas>["logs"];
@@ -195,7 +228,8 @@ export class TenantPlatform<
 		// tenant databases in any process — not only ones that ran $prepareInfra.
 		// (Previously tenants onboarded from the dev server/seed got platform
 		// tables only, silently missing all domain tables.)
-		const { controlPlaneSchemas, tenantSchemas } = collectModuleInfra(modules);
+		const { commsTemplates, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(modules);
+		core.units.comms.registerTemplates(commsTemplates);
 		db.setStoredSchemas(controlPlaneSchemas, tenantSchemas);
 		// SAFETY: create() returned an instance whose units/modules match the merged schema type.
 		return new TenantPlatform<TModules>(
@@ -217,8 +251,9 @@ export class TenantPlatform<
 		const storage = new StorageUnit(config.storage, { db });
 		const kvStore = new KvStoreUnit(config.kvStore, { db });
 		const rpc = new RpcUnit({ auth, db, logs, pubsub }, config.rpc);
+		const comms = new CommsUnit({ audit, auth, db, kvStore, logs, pubsub }, config.comms);
 
-		const units = { audit, auth, db, kvStore, logs, pubsub, rpc, storage };
+		const units = { audit, auth, comms, db, kvStore, logs, pubsub, rpc, storage };
 
 		const moduleNames = new Set(modules.map((module) => module.$name));
 		for (const mod of modules) {
@@ -234,7 +269,10 @@ export class TenantPlatform<
 	}
 
 	async $prepareInfra(): Promise<void> {
-		const { acl, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(this.modules);
+		const { acl, commsTemplates, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(
+			this.modules,
+		);
+		this.units.comms.registerTemplates(commsTemplates);
 		await this.prepareUnits(controlPlaneSchemas, tenantSchemas, acl);
 		await this.prepareRuntimeModules();
 		await this.prepareTenantModules();
@@ -316,6 +354,16 @@ export class TenantPlatform<
 					);
 				}
 			});
+			try {
+				await this.units.comms.syncTemplates();
+			} catch (error) {
+				failures.push(
+					new Error(
+						`Failed to prepare tenant "${tenantId}" for comms templates: ${error instanceof Error ? error.message : String(error)}`,
+						{ cause: error },
+					),
+				);
+			}
 			if (failures.length > 0) {
 				throw new AggregateError(
 					failures,

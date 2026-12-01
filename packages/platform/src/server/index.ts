@@ -34,6 +34,15 @@ export type { AuditUnit } from "#/server/audit";
 export type { AclDeclaration } from "#/server/auth";
 export { defineAcl } from "#/server/auth";
 export * from "#/server/db/schema";
+export { CommsUnit } from "#/server/comms/unit";
+export type { CommsUnitConfig, CommsUnitDeps } from "#/server/comms/unit";
+export {
+	defineCommsTemplates,
+	getRegisteredTemplates,
+	registerTemplates as registerCommsTemplates,
+	syncTemplates as syncCommsTemplates,
+} from "#/server/comms/templates";
+export type { CommsTemplateDefinition, CommsTemplateSyncResult } from "#/server/comms/templates";
 export { getContext, isGlobalTenantId } from "#/server/utils";
 export type { Context, ContextOverrides } from "#/server/utils";
 export { generateUuidv7, uuidv7 } from "#/server/db/schema/data-types";

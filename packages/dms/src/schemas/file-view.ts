@@ -71,7 +71,7 @@ const DirectionSchema = union([
 ]);
 
 // Condition/sort shapes shared by search. Filter view *persistence* moved to
-// `@aspen-os/masters` (`p.masters.filterViews`, domain "dms:file"); this file
+// `@aspen-os/foundation` (`p.masters.filterViews`, domain "dms:file"); this file
 // keeps only the shapes that `search` options and `condition-service` validate
 // against — the same `{ field, operator, value }` contract masters stores.
 export const FileViewConditionSchema = object({

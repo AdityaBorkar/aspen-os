@@ -1,0 +1,16 @@
+{
+	"icon": "IconDatabase",
+	"pages": [
+		"overview",
+		"features",
+		"workflows",
+		"workflow-steps",
+		"access-control",
+		"events",
+		"db-schemas",
+		"reference"
+	],
+	"pagesIndex": "index",
+	"root": true,
+	"title": "Foundation"
+}

@@ -1,4 +1,4 @@
-import { NOTIFICATION_SEVERITY } from "@aspen-os/constants";
+import { NOTIFICATION_SEVERITY } from "@aspen-os/foundation";
 import { pgEnum } from "drizzle-orm/pg-core";
 
 export const announcementStatusEnum = pgEnum("announcement_status", [

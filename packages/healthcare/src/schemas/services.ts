@@ -1,4 +1,4 @@
-import { UOM_CATEGORY } from "@aspen-os/constants";
+import { UOM_CATEGORY } from "@aspen-os/foundation";
 import {
 	array,
 	boolean,

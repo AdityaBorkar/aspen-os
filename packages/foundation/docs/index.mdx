@@ -1,0 +1,57 @@
+---
+title: Foundation
+description: Shared constants and polymorphic master data module.
+icon: IconDatabase
+---
+
+The Foundation package merges the former `@aspen-os/constants` and `@aspen-os/masters` surfaces: shared `as const` enums plus the Masters module (contacts, addresses, connections, entities, payment methods, units of measure, labels, org branches, settings).
+
+```ts
+import { Masters, ORG_BRANCH_TYPE, type OrgBranchType } from "@aspen-os/foundation";
+```
+
+## Documentation
+
+<Cards>
+	<Card
+		title="Overview"
+		href="/docs/foundation/overview"
+		description="Architecture and module structure"
+	/>
+	<Card
+		title="Features"
+		href="/docs/foundation/features"
+		description="What you can do — feature overview in plain language"
+	/>
+	<Card
+		title="Workflows"
+		href="/docs/foundation/workflows"
+		description="Domain workflows and operations"
+	/>
+	<Card
+		title="Workflow Steps"
+		href="/docs/foundation/workflow-steps"
+		description="Reusable fetch and invariant steps"
+	/>
+</Cards>
+
+## Reference
+
+<Cards>
+	<Card
+		title="Access Control"
+		href="/docs/foundation/access-control"
+		description="Resources and operations"
+	/>
+	<Card title="Events" href="/docs/foundation/events" description="Domain events and topics" />
+	<Card
+		title="Database Schema"
+		href="/docs/foundation/db-schemas"
+		description="Tables, enums, and relationships"
+	/>
+	<Card
+		title="Constants Reference"
+		href="/docs/foundation/reference"
+		description="All shared constants, types, and country code utilities"
+	/>
+</Cards>

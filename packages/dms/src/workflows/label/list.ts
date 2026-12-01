@@ -1,4 +1,4 @@
-import { masterLabel } from "@aspen-os/masters";
+import { masterLabel } from "@aspen-os/foundation";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or } from "drizzle-orm";
 import { object, optional } from "valibot";
