@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePractitioner } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { UpdatePractitionerSchema } from "#/schemas/practitioners";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toPractitionerDto } from "#/workflow-steps/fetch-practitioner";
 
-const UpdatePractitionerInputSchema = object({ input: UpdatePractitionerSchema });
-
+const UpdatePractitionerInputSchema = z.object({ input: UpdatePractitionerSchema });
 export const updatePractitioner = Workflow.name("healthcare.practitioners.update")
 	.input(UpdatePractitionerInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdatePractitionerSchema, input);
+		const parsed = z.parse(UpdatePractitionerSchema, input);
 		const existing = await ctx.step.run(fetchPractitionerStep, { id: parsed.id });
 		const overallYrs = parsed.patch.overallYrs ?? existing.overall_yrs ?? undefined;
 		const specialistYrs = parsed.patch.specialistYrs ?? existing.specialist_yrs ?? undefined;

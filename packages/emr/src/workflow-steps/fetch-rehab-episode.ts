@@ -1,11 +1,10 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabEpisode } from "#/db-schemas/rehab";
 
-const FetchRehabEpisodeInputSchema = object({ id: string() });
-
+const FetchRehabEpisodeInputSchema = z.object({ id: z.string() });
 export const fetchRehabEpisodeStep = WorkflowStep.name("emr-fetch-rehab-episode")
 	.input(FetchRehabEpisodeInputSchema)
 	.handler(async (input, ctx) => {

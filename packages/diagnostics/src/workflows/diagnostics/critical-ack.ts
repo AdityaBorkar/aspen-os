@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -9,8 +9,7 @@ import { CriticalAckSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const CriticalAckInputSchema = object({ input: CriticalAckSchema });
-
+const CriticalAckInputSchema = z.object({ input: CriticalAckSchema });
 interface AckEntry {
 	[key: string]: string | null;
 	ackBy: string;
@@ -18,27 +17,22 @@ interface AckEntry {
 	note: string | null;
 	testCode: string;
 }
-
-const AckEntrySchema = object({ ackBy: string(), ackedAt: string(), testCode: string() });
-
+const AckEntrySchema = z.object({ ackBy: z.string(), ackedAt: z.string(), testCode: z.string() });
 function isAckEntry(value: JsonValue): value is AckEntry {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(AckEntrySchema, value);
+	return z.safeParse(AckEntrySchema, value).success;
 }
-
 export const criticalAck = Workflow.name("diagnostics.critical-ack")
 	.input(CriticalAckInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CriticalAckSchema, input);
+		const parsed = z.parse(CriticalAckSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
 		}
-
 		await ctx.step.run("record-ack", async () => {
 			const rawLog = order.payload.criticalAckLog;
 			const log: AckEntry[] = Array.isArray(rawLog) ? rawLog.filter(isAckEntry) : [];
@@ -61,7 +55,6 @@ export const criticalAck = Workflow.name("diagnostics.critical-ack")
 				})
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = { orderId: order.id, testCode: parsed.testCode };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

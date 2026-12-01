@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingSupplierQuotation,
@@ -11,13 +11,11 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateSupplierQuotationSchema });
-
+const InputSchema = z.object({ input: CreateSupplierQuotationSchema });
 export const createSupplierQuotation = Workflow.name("accounting.supplier-quotation.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSupplierQuotationSchema, input);
-
+		const parsed = z.parse(CreateSupplierQuotationSchema, input);
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -29,7 +27,6 @@ export const createSupplierQuotation = Workflow.name("accounting.supplier-quotat
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const [quotation] = await ctx.db
 			.insert(accountingSupplierQuotation)
 			.values({
@@ -43,11 +40,9 @@ export const createSupplierQuotation = Workflow.name("accounting.supplier-quotat
 				valid_until: parsed.validUntil ?? null,
 			})
 			.returning();
-
 		if (!quotation) {
 			throw new Error("Failed to create supplier quotation.");
 		}
-
 		await ctx.db.insert(accountingSupplierQuotationItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item))),
@@ -59,7 +54,6 @@ export const createSupplierQuotation = Workflow.name("accounting.supplier-quotat
 				supplier_quotation_id: quotation.id,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -72,6 +66,5 @@ export const createSupplierQuotation = Workflow.name("accounting.supplier-quotat
 				supplierQuotationId: quotation.id,
 			});
 		});
-
 		return quotation;
 	});

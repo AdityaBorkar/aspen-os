@@ -1,186 +1,150 @@
-import {
-	array,
-	maxLength,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const AttachDocumentSchema = object({
+const Id = z.string().min(1, "ID is required");
+const AttachDocumentSchema = z.object({
 	branchId: BranchIdSchema,
-	dmsFileId: pipe(string(), minLength(1, "dms.file id is required")),
-	encounterId: optional(string()),
-	fileType: pipe(string(), minLength(1, "File type is required")),
-	label: optional(string()),
+	dmsFileId: z.string().min(1, "dms.file id is required"),
+	encounterId: z.optional(z.string()),
+	fileType: z.string().min(1, "File type is required"),
+	label: z.optional(z.string()),
 	patientId: Id,
 	uploadedBy: Id,
 });
-
-const UpdateDocumentSchema = object({
+const UpdateDocumentSchema = z.object({
 	docId: Id,
-	label: optional(string()),
+	label: z.optional(z.string()),
 });
-
-const DocumentFiltersSchema = object({
-	...PaginationSchema.entries,
+const DocumentFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
-	patientId: optional(string()),
+	encounterId: z.optional(z.string()),
+	patientId: z.optional(z.string()),
 });
-
-const ShareRecordSchema = object({
+const ShareRecordSchema = z.object({
 	branchId: BranchIdSchema,
-	channel: picklist(["email", "print", "whatsapp"]),
-	docId: optional(string()),
-	patientId: optional(string()),
-	recipient: pipe(string(), minLength(1, "Recipient is required")),
-	recipientConfirm: picklist(["no", "yes"]),
+	channel: z.enum(["email", "print", "whatsapp"]),
+	docId: z.optional(z.string()),
+	patientId: z.optional(z.string()),
+	recipient: z.string().min(1, "Recipient is required"),
+	recipientConfirm: z.enum(["no", "yes"]),
 	sharedBy: Id,
 });
-
-const ShareLogFiltersSchema = object({
-	...PaginationSchema.entries,
+const ShareLogFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const AppendAddendumSchema = object({
+const AppendAddendumSchema = z.object({
 	authorId: Id,
 	branchId: BranchIdSchema,
 	encounterId: Id,
-	note: pipe(string(), minLength(1, "Addendum note is required")),
+	note: z.string().min(1, "Addendum note is required"),
 });
-
-const AddendumFiltersSchema = object({
-	...PaginationSchema.entries,
+const AddendumFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
+	encounterId: z.optional(z.string()),
 });
-
-const AppendRegisterSchema = object({
+const AppendRegisterSchema = z.object({
 	branchId: BranchIdSchema,
-	certifierId: optional(Id),
-	details: pipe(string(), minLength(1, "Entry details are required")),
-	encounterId: optional(string()),
+	certifierId: z.optional(Id),
+	details: z.string().min(1, "Entry details are required"),
+	encounterId: z.optional(z.string()),
 	enteredBy: Id,
-	occurredAt: optional(pipe(string(), minLength(1))),
-	register: picklist(["birth", "death", "lab", "mlc", "opd", "pharmacy", "radio", "referral"]),
+	occurredAt: z.optional(z.string().min(1)),
+	register: z.enum(["birth", "death", "lab", "mlc", "opd", "pharmacy", "radio", "referral"]),
 });
-
-const VoidRegisterSchema = object({
+const VoidRegisterSchema = z.object({
 	branchId: BranchIdSchema,
 	entryId: Id,
-	reason: pipe(string(), minLength(1, "Void reason is required")),
+	reason: z.string().min(1, "Void reason is required"),
 	voidedBy: Id,
 });
-
-const RegisterFiltersSchema = object({
-	...PaginationSchema.entries,
+const RegisterFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	register: optional(string()),
+	register: z.optional(z.string()),
 });
-
-const MergeRecordsSchema = object({
+const MergeRecordsSchema = z.object({
 	branchId: BranchIdSchema,
 	duplicateId: Id,
 	mergedBy: Id,
 	primaryId: Id,
 });
-
-const CheckRetentionSchema = object({
+const CheckRetentionSchema = z.object({
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
-	recordClass: optional(picklist(["ipd", "mlc", "opd"])),
+	patientId: z.optional(z.string()),
+	recordClass: z.optional(z.enum(["ipd", "mlc", "opd"])),
 });
-
-const DischargePendingFiltersSchema = object({
+const DischargePendingFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
-	ward: optional(string()),
+	patientId: z.optional(z.string()),
+	ward: z.optional(z.string()),
 });
-
-const RecentRxQuerySchema = object({
+const RecentRxQuerySchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), minValue(1))),
+	limit: z.optional(z.number().min(1)),
 	patientId: Id,
 });
-
-const TimelineQuerySchema = object({
+const TimelineQuerySchema = z.object({
 	branchId: BranchIdSchema,
 	patientId: Id,
 });
-
-const FamilySummaryMultiSchema = object({
+const FamilySummaryMultiSchema = z.object({
 	branchId: BranchIdSchema,
-	patientIds: pipe(
-		array(pipe(string(), minLength(1))),
-		minLength(1, "Select at least one resident"),
-		maxLength(200, "Too many residents in one summary"),
-	),
+	patientIds: z
+		.array(z.string().min(1))
+		.min(1, "Select at least one resident")
+		.max(200, "Too many residents in one summary"),
 });
-
-const EncounterGetSchema = object({
+const EncounterGetSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: Id,
 });
-
-const SearchRecordsSchema = object({
+const SearchRecordsSchema = z.object({
 	branchId: BranchIdSchema,
 	// oxlint-disable eslint/id-length
-	q: pipe(string(), minLength(1, "Search text is required")),
+	q: z.string().min(1, "Search text is required"),
 	// oxlint-enable eslint/id-length
 });
-
-const IssueDischargeSchema = object({
+const IssueDischargeSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: Id,
 	issuedBy: Id,
-	summary: pipe(string(), minLength(1, "Discharge summary is required")),
+	summary: z.string().min(1, "Discharge summary is required"),
 });
-
-const DischargeFiltersSchema = object({
-	...PaginationSchema.entries,
+const DischargeFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
+	encounterId: z.optional(z.string()),
 });
-
-const RecordsIdSchema = object({
+const RecordsIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-type AttachDocumentInput = InferOutput<typeof AttachDocumentSchema>;
-type UpdateDocumentInput = InferOutput<typeof UpdateDocumentSchema>;
-type DocumentFilters = InferOutput<typeof DocumentFiltersSchema>;
-type ShareRecordInput = InferOutput<typeof ShareRecordSchema>;
-type ShareLogFilters = InferOutput<typeof ShareLogFiltersSchema>;
-type AppendAddendumInput = InferOutput<typeof AppendAddendumSchema>;
-type AddendumFilters = InferOutput<typeof AddendumFiltersSchema>;
-type AppendRegisterInput = InferOutput<typeof AppendRegisterSchema>;
-type VoidRegisterInput = InferOutput<typeof VoidRegisterSchema>;
-type RegisterFilters = InferOutput<typeof RegisterFiltersSchema>;
-type MergeRecordsInput = InferOutput<typeof MergeRecordsSchema>;
-type CheckRetentionInput = InferOutput<typeof CheckRetentionSchema>;
-type TimelineQueryInput = InferOutput<typeof TimelineQuerySchema>;
-type FamilySummaryMultiInput = InferOutput<typeof FamilySummaryMultiSchema>;
-type DischargePendingFilters = InferOutput<typeof DischargePendingFiltersSchema>;
-type RecentRxQueryInput = InferOutput<typeof RecentRxQuerySchema>;
-type EncounterGetInput = InferOutput<typeof EncounterGetSchema>;
-type SearchRecordsInput = InferOutput<typeof SearchRecordsSchema>;
-type IssueDischargeInput = InferOutput<typeof IssueDischargeSchema>;
-type DischargeFilters = InferOutput<typeof DischargeFiltersSchema>;
-type RecordsIdInput = InferOutput<typeof RecordsIdSchema>;
-
+type AttachDocumentInput = z.infer<typeof AttachDocumentSchema>;
+type UpdateDocumentInput = z.infer<typeof UpdateDocumentSchema>;
+type DocumentFilters = z.infer<typeof DocumentFiltersSchema>;
+type ShareRecordInput = z.infer<typeof ShareRecordSchema>;
+type ShareLogFilters = z.infer<typeof ShareLogFiltersSchema>;
+type AppendAddendumInput = z.infer<typeof AppendAddendumSchema>;
+type AddendumFilters = z.infer<typeof AddendumFiltersSchema>;
+type AppendRegisterInput = z.infer<typeof AppendRegisterSchema>;
+type VoidRegisterInput = z.infer<typeof VoidRegisterSchema>;
+type RegisterFilters = z.infer<typeof RegisterFiltersSchema>;
+type MergeRecordsInput = z.infer<typeof MergeRecordsSchema>;
+type CheckRetentionInput = z.infer<typeof CheckRetentionSchema>;
+type TimelineQueryInput = z.infer<typeof TimelineQuerySchema>;
+type FamilySummaryMultiInput = z.infer<typeof FamilySummaryMultiSchema>;
+type DischargePendingFilters = z.infer<typeof DischargePendingFiltersSchema>;
+type RecentRxQueryInput = z.infer<typeof RecentRxQuerySchema>;
+type EncounterGetInput = z.infer<typeof EncounterGetSchema>;
+type SearchRecordsInput = z.infer<typeof SearchRecordsSchema>;
+type IssueDischargeInput = z.infer<typeof IssueDischargeSchema>;
+type DischargeFilters = z.infer<typeof DischargeFiltersSchema>;
+type RecordsIdInput = z.infer<typeof RecordsIdSchema>;
 export {
 	AddendumFiltersSchema,
 	AppendAddendumSchema,
@@ -204,7 +168,6 @@ export {
 	UpdateDocumentSchema,
 	VoidRegisterSchema,
 };
-
 export type {
 	AddendumFilters,
 	AppendAddendumInput,

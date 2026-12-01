@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageBalance } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { DuesAgingFiltersSchema } from "#/schemas/billing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { packageIsLapsed } from "#/workflows/shared/package-lifecycle";
 
-const PackageExpireRunInputSchema = object({ input: DuesAgingFiltersSchema });
-
+const PackageExpireRunInputSchema = z.object({ input: DuesAgingFiltersSchema });
 export const packageExpireRun = Workflow.name("healthcare.billing.package-expire-run")
 	.input(PackageExpireRunInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DuesAgingFiltersSchema, input);
+		const parsed = z.parse(DuesAgingFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const sales = await ctx.step.run("load-packages", async () =>
 			ctx.db

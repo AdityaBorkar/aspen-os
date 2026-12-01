@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { workspaceDashboard, workspaceWidget } from "#/db-schemas";
 import { DASHBOARD_EVENTS } from "#/pubsub";
@@ -9,20 +9,17 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, WORKSPACE_ACCESS } from "#/utils/const
 import { assertCanAccess, resolveActorId } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 
-const DuplicateInputSchema = object({ id: IdSchema });
-
+const DuplicateInputSchema = z.object({ id: IdSchema });
 export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 	.input(DuplicateInputSchema)
 	.handler(async ({ id }, ctx) => {
 		const dashboard = await ctx.step.run(fetchDashboardStep, { id });
 		assertCanAccess(dashboard, ctx.actorId);
 		const ownerId = resolveActorId(ctx.actorId);
-
 		const widgets = await ctx.db
 			.select()
 			.from(workspaceWidget)
 			.where(eq(workspaceWidget.dashboard_id, id));
-
 		const [duplicate] = await ctx.db
 			.insert(workspaceDashboard)
 			.values({
@@ -33,13 +30,10 @@ export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 				owner_id: ownerId,
 			})
 			.returning();
-
 		if (!duplicate) {
 			throw new Error("Failed to duplicate dashboard.");
 		}
-
 		const idMap = new Map<string, string>();
-
 		await ctx.step.run("copy-widgets", async () => {
 			const results = await Promise.all(
 				widgets.map(async (widget) => {
@@ -64,7 +58,6 @@ export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 				}
 			}
 		});
-
 		// oxlint-disable eslint/id-length
 		const layout = dashboard.layout
 			.map((placement) => {
@@ -81,12 +74,10 @@ export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 			})
 			.filter((placement): placement is NonNullable<typeof placement> => placement !== null);
 		// oxlint-enable eslint/id-length
-
 		await ctx.db
 			.update(workspaceDashboard)
 			.set({ layout, updated_at: new Date() })
 			.where(eq(workspaceDashboard.id, duplicate.id));
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.DUPLICATED,
 			crudAction: "create",
@@ -94,11 +85,9 @@ export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 			entityType: AUDIT_ENTITY_TYPE.DASHBOARD,
 			metadata: { sourceDashboardId: id, widgetCount: widgets.length },
 		});
-
 		await ctx.pubsub.publish(DASHBOARD_EVENTS.DUPLICATED, {
 			dashboardId: id,
 			duplicateId: duplicate.id,
 		});
-
 		return duplicate;
 	});

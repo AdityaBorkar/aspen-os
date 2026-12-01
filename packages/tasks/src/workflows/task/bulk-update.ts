@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { inArray } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { task } from "#/db-schemas/task";
 import { BulkUpdateTaskSchema } from "#/types";
 
-const BulkUpdateInputSchema = object({
+const BulkUpdateInputSchema = z.object({
 	input: BulkUpdateTaskSchema,
 });
-
 export const bulkUpdateTask = Workflow.name("task.bulk-update")
 	.input(BulkUpdateInputSchema)
 	.handler(async ({ input }, ctx) => {

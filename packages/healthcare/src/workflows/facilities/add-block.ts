@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacilityBlock } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateFacilityBlockSchema } from "#/schemas/facilities";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchFacilityStep, toFacilityBlockDto } from "#/workflow-steps/fetch-facility";
 
-const AddBlockInputSchema = object({ input: CreateFacilityBlockSchema });
-
+const AddBlockInputSchema = z.object({ input: CreateFacilityBlockSchema });
 export const addFacilityBlock = Workflow.name("healthcare.facilities.add-block")
 	.input(AddBlockInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateFacilityBlockSchema, input);
+		const parsed = z.parse(CreateFacilityBlockSchema, input);
 		const fromAt = new Date(parsed.from);
 		const toAt = new Date(parsed.to);
 		if (Number.isNaN(fromAt.getTime()) || Number.isNaN(toAt.getTime())) {

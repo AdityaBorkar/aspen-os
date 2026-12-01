@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, gte, lte, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { healthcareLeaveBlock } from "#/db-schemas/practitioners";
 import { PractitionerConflictQuerySchema } from "#/schemas/practitioners";
 import { fetchPractitionerStep, toLeaveBlockDto } from "#/workflow-steps/fetch-practitioner";
 
-const ConflictInputSchema = object({ input: PractitionerConflictQuerySchema });
-
+const ConflictInputSchema = z.object({ input: PractitionerConflictQuerySchema });
 export const checkPractitionerConflict = Workflow.name("healthcare.practitioners.conflict")
 	.input(ConflictInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PractitionerConflictQuerySchema, input);
+		const parsed = z.parse(PractitionerConflictQuerySchema, input);
 		if (parsed.to < parsed.from) {
 			throw new Error(`Range end (${parsed.to}) cannot be before start (${parsed.from}).`);
 		}

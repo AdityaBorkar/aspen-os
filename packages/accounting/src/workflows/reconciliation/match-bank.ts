@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingBankStatementLine, accountingPaymentEntry } from "#/db-schemas/payment";
 import { BANK_EVENTS } from "#/pubsub";
@@ -9,13 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ input: MatchBankLineSchema });
-
+const InputSchema = z.object({ input: MatchBankLineSchema });
 export const matchBankLine = Workflow.name("accounting.reconciliation.match-bank")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MatchBankLineSchema, input);
-
+		const parsed = z.parse(MatchBankLineSchema, input);
 		const [line] = await ctx.db
 			.select()
 			.from(accountingBankStatementLine)
@@ -27,7 +25,6 @@ export const matchBankLine = Workflow.name("accounting.reconciliation.match-bank
 		if (line.match_status !== "unmatched") {
 			throw new Error("Only unmatched statement lines can be matched.");
 		}
-
 		const [payment] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)
@@ -39,15 +36,12 @@ export const matchBankLine = Workflow.name("accounting.reconciliation.match-bank
 		if (Math.abs(parseMoney(line.amount) - parseMoney(payment.paid_amount)) > 0.005) {
 			throw new Error("Bank line amount must match the payment amount.");
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingBankStatementLine)
 			.set({ match_status: "matched", matched_payment_id: payment.id })
 			.where(eq(accountingBankStatementLine.id, line.id))
 			.returning();
-
 		const row = assertUpdated(updated, `Bank statement line "${line.id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.MATCHED,
@@ -61,6 +55,5 @@ export const matchBankLine = Workflow.name("accounting.reconciliation.match-bank
 				statementLineId: line.id,
 			});
 		});
-
 		return row;
 	});

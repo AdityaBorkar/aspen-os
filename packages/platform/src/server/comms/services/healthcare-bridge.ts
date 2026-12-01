@@ -1,5 +1,5 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { nullish, object, optional, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { commsMessage, commsNotification } from "#/server/comms/db-schemas";
 import { MESSAGE_EVENTS, NOTIFICATION_EVENTS } from "#/server/comms/pubsub";
@@ -8,11 +8,10 @@ import type { PubSubUnit } from "#/server/pubsub";
 import type { InferSchemaOutput } from "#/server/workflows";
 
 export interface HealthcareBridgeDeps {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	log?: LogUnit;
 	pubsub: PubSubUnit;
 }
-
 // Healthcare ACL adoption (HEALTHCARE-SPEC §15): the event envelope and
 // `data.fhir` hint shape are owned by @aspen-os/healthcare for
 // `healthcare.*` topics and by @aspen-os/inpatient for `inpatient.*` topics
@@ -23,34 +22,31 @@ export interface HealthcareBridgeDeps {
 // importable without pulling workflow graphs), so the shapes below
 // duplicate the ACL values. On drift the ACL is the owner. Channel mapping
 // stays comms-owned; healthcare statuses are never re-mapped here.
-const HealthcareFhirHintSchema = object({
-	id: string(),
-	mapsTo: optional(string()),
-	resourceType: string(),
+const HealthcareFhirHintSchema = z.object({
+	id: z.string(),
+	mapsTo: z.optional(z.string()),
+	resourceType: z.string(),
 });
-
-const HealthcareEntityEventSchema = object({
-	actorId: optional(string()),
-	at: string(),
-	branchId: string(),
-	data: optional(
-		object({
-			channel: optional(string()),
-			docId: nullish(string()),
+const HealthcareEntityEventSchema = z.object({
+	actorId: z.optional(z.string()),
+	at: z.string(),
+	branchId: z.string(),
+	data: z.optional(
+		z.object({
+			channel: z.optional(z.string()),
+			docId: z.nullish(z.string()),
 			// Additive ACL hint (HEALTHCARE-SPEC §15); ignored by this bridge.
-			fhir: optional(HealthcareFhirHintSchema),
-			healthcareMessageId: optional(string()),
-			healthcareShareId: optional(string()),
-			patientId: nullish(string()),
-			residentId: optional(string()),
-			to: optional(string()),
+			fhir: z.optional(HealthcareFhirHintSchema),
+			healthcareMessageId: z.optional(z.string()),
+			healthcareShareId: z.optional(z.string()),
+			patientId: z.nullish(z.string()),
+			residentId: z.optional(z.string()),
+			to: z.optional(z.string()),
 		}),
 	),
-	id: string(),
+	id: z.string(),
 });
-
 type HealthcareEntityEvent = InferSchemaOutput<typeof HealthcareEntityEventSchema>;
-
 function asMessageChannelType(channel: string | undefined): "sms" | "whatsapp" | "other" {
 	if (channel === "whatsapp") {
 		return "whatsapp";
@@ -60,7 +56,6 @@ function asMessageChannelType(channel: string | undefined): "sms" | "whatsapp" |
 	}
 	return "other";
 }
-
 async function handleHealthcareMessage(
 	event: HealthcareEntityEvent,
 	deps: HealthcareBridgeDeps,
@@ -75,7 +70,6 @@ async function handleHealthcareMessage(
 	const channelType = asMessageChannelType(data?.channel);
 	const patientId = data?.patientId ?? null;
 	const now = new Date();
-
 	const [notification] = await deps.db
 		.insert(commsNotification)
 		.values({
@@ -98,7 +92,6 @@ async function handleHealthcareMessage(
 	if (!notification) {
 		return;
 	}
-
 	const [message] = await deps.db
 		.insert(commsMessage)
 		.values({
@@ -118,7 +111,6 @@ async function handleHealthcareMessage(
 	if (!message) {
 		return;
 	}
-
 	await deps.pubsub.publish(NOTIFICATION_EVENTS.CREATED, {
 		channelTypes: [channelType],
 		notificationId: notification.id,
@@ -132,7 +124,6 @@ async function handleHealthcareMessage(
 		to: message.to,
 	});
 }
-
 async function subscribeHealthcareTopic(deps: HealthcareBridgeDeps, topic: string): Promise<void> {
 	await deps.pubsub.subscribe(topic, async (message) => {
 		const result = await HealthcareEntityEventSchema["~standard"].validate(message.data);
@@ -144,19 +135,16 @@ async function subscribeHealthcareTopic(deps: HealthcareBridgeDeps, topic: strin
 		await handleHealthcareMessage(result.value, deps);
 	});
 }
-
 const HEALTHCARE_MESSAGE_TOPICS = [
 	"healthcare.records_created",
 	"inpatient.resident_updated",
 ] as const;
-
 export async function registerHealthcareBridge(deps: HealthcareBridgeDeps): Promise<string[]> {
 	await Promise.all(
 		HEALTHCARE_MESSAGE_TOPICS.map(async (topic) => subscribeHealthcareTopic(deps, topic)),
 	);
 	return [...HEALTHCARE_MESSAGE_TOPICS];
 }
-
 export async function unregisterHealthcareBridge(
 	topics: string[],
 	deps: Pick<HealthcareBridgeDeps, "pubsub">,

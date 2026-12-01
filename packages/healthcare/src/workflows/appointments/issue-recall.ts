@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFollowUp } from "#/db-schemas/encounters";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { IssueRecallSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toFollowUpDto } from "#/workflow-steps/fetch-encounter";
 
-const IssueRecallInputSchema = object({ input: IssueRecallSchema });
-
+const IssueRecallInputSchema = z.object({ input: IssueRecallSchema });
 export const issueRecall = Workflow.name("healthcare.appointments.issue-recall")
 	.input(IssueRecallInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(IssueRecallSchema, input);
+		const parsed = z.parse(IssueRecallSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.at)) {
 			throw new Error(`Recall date "${parsed.at}" must be YYYY-MM-DD.`);

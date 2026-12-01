@@ -1,5 +1,5 @@
 import type { JsonValue } from "@aspen-os/platform/server";
-import { instance, object, safeParse, string } from "valibot";
+import { z } from "zod";
 
 export interface AuditRow {
 	action: string;
@@ -15,23 +15,19 @@ export interface AuditRow {
 	seq?: number;
 	[key: string]: JsonValue;
 }
-
-const AuditRowSchema = object({
-	action: string(),
-	entity_id: string(),
-	entity_type: string(),
-	id: string(),
-	performed_at: instance(Date),
+const AuditRowSchema = z.object({
+	action: z.string(),
+	entity_id: z.string(),
+	entity_type: z.string(),
+	id: z.string(),
+	performed_at: z.instanceof(Date),
 });
-
 export function isAuditRow(value: JsonValue): value is AuditRow {
-	return safeParse(AuditRowSchema, value).success;
+	return z.safeParse(AuditRowSchema, value).success;
 }
-
 export function mapEntityType(type: string): string {
 	return type;
 }
-
 export function normalize(row: AuditRow) {
 	return {
 		action: row.action,

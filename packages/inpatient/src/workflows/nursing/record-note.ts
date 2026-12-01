@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingNote } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { CreateNursingNoteSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RecordNoteInputSchema = object({ input: CreateNursingNoteSchema });
-
+const RecordNoteInputSchema = z.object({ input: CreateNursingNoteSchema });
 export const recordNote = Workflow.name("inpatient.nursing.record-note")
 	.input(RecordNoteInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateNursingNoteSchema, input);
+		const parsed = z.parse(CreateNursingNoteSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-note", async () =>
 			ctx.db

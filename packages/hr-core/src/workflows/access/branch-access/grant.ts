@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { hrUserBranchAccess } from "#/db-schemas";
 import { GrantBranchAccessSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: GrantBranchAccessSchema,
 });
-
 export const grantBranchAccess = Workflow.name("hr.access.grant-branch-access")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(hrUserBranchAccess)
 			.values({

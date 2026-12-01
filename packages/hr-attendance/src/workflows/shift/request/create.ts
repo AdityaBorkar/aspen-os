@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { shiftRequest } from "#/db-schemas";
 import { CreateShiftRequestSchema } from "#/types";
 import { fetchShiftType } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateShiftRequestSchema,
 });
-
 export const createShiftRequest = Workflow.name("hr.shift.request.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Verify shift type exists
 		await fetchShiftType(ctx.db, parsed.shiftType);
-
 		const [result] = await ctx.db
 			.insert(shiftRequest)
 			.values({
@@ -27,6 +24,5 @@ export const createShiftRequest = Workflow.name("hr.shift.request.create")
 				to_date: parsed.toDate ?? null,
 			})
 			.returning();
-
 		return result;
 	});

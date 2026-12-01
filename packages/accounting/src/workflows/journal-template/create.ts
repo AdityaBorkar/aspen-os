@@ -1,26 +1,24 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { array, minLength, nullable, number, object, optional, parse, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { accountingJournalTemplate } from "#/db-schemas/settings";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const TemplateLineSchema = object({
-	accountId: pipe(string(), minLength(1, "accountId is required")),
-	credit: optional(number(), 0),
-	debit: optional(number(), 0),
+const TemplateLineSchema = z.object({
+	accountId: z.string().min(1, "accountId is required"),
+	credit: z.optional(z.number()).default(0),
+	debit: z.optional(z.number()).default(0),
 });
-
-const CreateInputSchema = object({
-	entryType: optional(nullable(string()), "journal"),
-	lines: pipe(array(TemplateLineSchema), minLength(2, "At least two lines are required")),
-	name: pipe(string(), minLength(1, "name is required")),
-	narration: optional(nullable(string())),
+const CreateInputSchema = z.object({
+	entryType: z.optional(z.nullable(z.string())).default("journal"),
+	lines: z.array(TemplateLineSchema).min(2, "At least two lines are required"),
+	name: z.string().min(1, "name is required"),
+	narration: z.optional(z.nullable(z.string())),
 });
-
 export const createJournalTemplate = Workflow.name("accounting.journal-template.create")
 	.input(CreateInputSchema)
 	.handler(async (input, ctx) => {
-		const parsed = parse(CreateInputSchema, input);
+		const parsed = z.parse(CreateInputSchema, input);
 		const [row] = await ctx.db
 			.insert(accountingJournalTemplate)
 			.values({

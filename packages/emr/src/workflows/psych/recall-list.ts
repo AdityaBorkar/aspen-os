@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRiskFlag } from "#/db-schemas/psych";
 import { RecallListFiltersSchema } from "#/schemas/psych";
 
-const RecallListInputSchema = object({ input: RecallListFiltersSchema });
-
+const RecallListInputSchema = z.object({ input: RecallListFiltersSchema });
 export const recallList = Workflow.name("emr.psych.recall-list")
 	.input(RecallListInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecallListFiltersSchema, input);
+		const parsed = z.parse(RecallListFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const rows = await ctx.step.run("list-risk-flags", async () => {
 			const conditions = [eq(healthcareRiskFlag.branch_id, branchId)];
 			if (parsed.riskLevel) {
@@ -25,7 +23,6 @@ export const recallList = Workflow.name("emr.psych.recall-list")
 				.orderBy(desc(healthcareRiskFlag.created_at))
 				.limit(parsed.limit ?? 50);
 		});
-
 		const now = Date.now();
 		return rows
 			.map((row) => ({

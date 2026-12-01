@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDiscountRule } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateDiscountRuleSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toDiscountRuleDto } from "#/workflow-steps/fetch-service";
 
-const AddDiscountRuleInputSchema = object({ input: CreateDiscountRuleSchema });
-
+const AddDiscountRuleInputSchema = z.object({ input: CreateDiscountRuleSchema });
 export const addDiscountRule = Workflow.name("healthcare.services.add-discount-rule")
 	.input(AddDiscountRuleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDiscountRuleSchema, input);
+		const parsed = z.parse(CreateDiscountRuleSchema, input);
 		if (parsed.pct < 0 || parsed.pct > 100) {
 			throw new Error(`Discount percent (${parsed.pct}) must be between 0 and 100.`);
 		}

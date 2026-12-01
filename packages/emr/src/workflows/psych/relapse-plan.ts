@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRelapsePlan } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
 import { CreateRelapsePlanSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RelapsePlanInputSchema = object({ input: CreateRelapsePlanSchema });
-
+const RelapsePlanInputSchema = z.object({ input: CreateRelapsePlanSchema });
 export const relapsePlan = Workflow.name("emr.psych.relapse-plan")
 	.input(RelapsePlanInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRelapsePlanSchema, input);
+		const parsed = z.parse(CreateRelapsePlanSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const [row] = await ctx.step.run("insert-relapse-plan", async () =>
 			ctx.db
 				.insert(healthcareRelapsePlan)
@@ -32,7 +30,6 @@ export const relapsePlan = Workflow.name("emr.psych.relapse-plan")
 		if (!row) {
 			throw new Error("Failed to save the relapse plan.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -48,7 +45,6 @@ export const relapsePlan = Workflow.name("emr.psych.relapse-plan")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

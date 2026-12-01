@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicOrder } from "#/db-schemas/encounters";
 import { ENCOUNTER_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { PlaceOrderSchema } from "#/schemas/encounters";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep, toClinicOrderDto } from "#/workflow-steps/fetch-encounter";
 
-const PlaceOrderInputSchema = object({ input: PlaceOrderSchema });
-
+const PlaceOrderInputSchema = z.object({ input: PlaceOrderSchema });
 export const placeOrder = Workflow.name("healthcare.encounters.place-order")
 	.input(PlaceOrderInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PlaceOrderSchema, input);
+		const parsed = z.parse(PlaceOrderSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

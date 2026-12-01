@@ -37,7 +37,7 @@ All eight are constructed inside `TenantPlatform.createCore()`. `audit` takes no
 
 | Key       | Unit class     | `$name`     | Depends on                   | Purpose                                       |
 | --------- | -------------- | ----------- | ---------------------------- | --------------------------------------------- |
-| `db`      | `DatabaseUnit` | `"db"`      | —                            | postgres-js pool + Drizzle ORM, tenancy state |
+| `db`      | `DatabaseUnit` | `"db"`      | —                            | built-in Postgres pool + Drizzle ORM, tenancy state |
 | `audit`   | `AuditUnit`    | `"audit"`   | `{ db }`                     | Field-level audit log                         |
 | `logs`    | `LogUnit`      | `"logs"`    | `{ db }`                     | Structured logging                            |
 | `pubsub`  | `PubSubUnit`   | `"pubsub"`  | `{ audit, db, log }`         | Pub/sub + schedules                           |

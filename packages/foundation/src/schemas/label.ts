@@ -1,95 +1,66 @@
-import {
-	boolean,
-	check,
-	integer,
-	maxLength,
-	minLength,
-	minValue,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { HexColorSchema, IdSchema } from "#/schemas/utils";
 
-export const LabelNameSchema = pipe(
-	string(),
-	minLength(1, "Label name is required"),
-	maxLength(100, "Must be at most 100 characters"),
-);
-
-export const CreateLabelSchema = pipe(
-	object({
-		color: optional(nullable(HexColorSchema)),
+export const LabelNameSchema = z
+	.string()
+	.min(1, "Label name is required")
+	.max(100, "Must be at most 100 characters");
+export const CreateLabelSchema = z
+	.object({
+		color: z.optional(z.nullable(HexColorSchema)),
 		name: LabelNameSchema,
-		scopeId: optional(nullable(IdSchema)),
-		scopeType: optional(nullable(pipe(string(), maxLength(64, "Must be at most 64 characters")))),
-	}),
-	check(
+		scopeId: z.optional(z.nullable(IdSchema)),
+		scopeType: z.optional(z.nullable(z.string().max(64, "Must be at most 64 characters"))),
+	})
+	.refine(
 		(value) =>
 			(value.scopeType == null && value.scopeId == null) ||
 			(value.scopeType != null && value.scopeId != null),
 		"scopeType and scopeId must both be set or both be null for global labels",
-	),
-);
-
-export type CreateLabelInput = InferOutput<typeof CreateLabelSchema>;
-
-export const UpdateLabelSchema = pipe(
-	object({
-		color: optional(nullable(HexColorSchema)),
-		name: optional(LabelNameSchema),
-		scopeId: optional(nullable(IdSchema)),
-		scopeType: optional(nullable(pipe(string(), maxLength(64, "Must be at most 64 characters")))),
-	}),
-	check(
+	);
+export type CreateLabelInput = z.infer<typeof CreateLabelSchema>;
+export const UpdateLabelSchema = z
+	.object({
+		color: z.optional(z.nullable(HexColorSchema)),
+		name: z.optional(LabelNameSchema),
+		scopeId: z.optional(z.nullable(IdSchema)),
+		scopeType: z.optional(z.nullable(z.string().max(64, "Must be at most 64 characters"))),
+	})
+	.refine(
 		(value) =>
 			value.scopeType === undefined ||
 			value.scopeId === undefined ||
 			(value.scopeType == null && value.scopeId == null) ||
 			(value.scopeType != null && value.scopeId != null),
 		"scopeType and scopeId must both be set or both be null",
-	),
-);
-
-export type UpdateLabelInput = InferOutput<typeof UpdateLabelSchema>;
-
-export const LabelFiltersSchema = object({
-	scopeId: optional(nullable(IdSchema)),
-	scopeType: optional(nullable(string())),
-	search: optional(string()),
+	);
+export type UpdateLabelInput = z.infer<typeof UpdateLabelSchema>;
+export const LabelFiltersSchema = z.object({
+	scopeId: z.optional(z.nullable(IdSchema)),
+	scopeType: z.optional(z.nullable(z.string())),
+	search: z.optional(z.string()),
 });
-
-export type LabelFilters = InferOutput<typeof LabelFiltersSchema>;
-
-export const ListLabelsSchema = object({
-	filters: optional(LabelFiltersSchema),
-	includeGlobal: optional(boolean(), true),
-	limit: optional(pipe(number(), integer(), minValue(1))),
-	offset: optional(pipe(number(), integer(), minValue(0))),
-	scopeId: optional(nullable(IdSchema)),
-	scopeType: optional(nullable(string())),
+export type LabelFilters = z.infer<typeof LabelFiltersSchema>;
+export const ListLabelsSchema = z.object({
+	filters: z.optional(LabelFiltersSchema),
+	includeGlobal: z.optional(z.boolean()).default(true),
+	limit: z.optional(z.number().int().min(1)),
+	offset: z.optional(z.number().int().min(0)),
+	scopeId: z.optional(z.nullable(IdSchema)),
+	scopeType: z.optional(z.nullable(z.string())),
 });
-
-export type ListLabelsInput = InferOutput<typeof ListLabelsSchema>;
-
-export const ApplyLabelSchema = object({
-	appliedBy: pipe(string(), minLength(1, "appliedBy is required")),
-	entityId: pipe(string(), minLength(1, "entityId is required")),
-	entityType: pipe(string(), minLength(1, "entityType is required")),
-	labelId: pipe(string(), minLength(1, "labelId is required")),
+export type ListLabelsInput = z.infer<typeof ListLabelsSchema>;
+export const ApplyLabelSchema = z.object({
+	appliedBy: z.string().min(1, "appliedBy is required"),
+	entityId: z.string().min(1, "entityId is required"),
+	entityType: z.string().min(1, "entityType is required"),
+	labelId: z.string().min(1, "labelId is required"),
 });
-
-export type ApplyLabelInput = InferOutput<typeof ApplyLabelSchema>;
-
-export const RemoveLabelSchema = object({
-	entityId: pipe(string(), minLength(1, "entityId is required")),
-	entityType: pipe(string(), minLength(1, "entityType is required")),
-	labelId: pipe(string(), minLength(1, "labelId is required")),
+export type ApplyLabelInput = z.infer<typeof ApplyLabelSchema>;
+export const RemoveLabelSchema = z.object({
+	entityId: z.string().min(1, "entityId is required"),
+	entityType: z.string().min(1, "entityType is required"),
+	labelId: z.string().min(1, "labelId is required"),
 });
-
-export type RemoveLabelInput = InferOutput<typeof RemoveLabelSchema>;
+export type RemoveLabelInput = z.infer<typeof RemoveLabelSchema>;

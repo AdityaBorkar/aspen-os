@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDashboard, workspaceWidget } from "#/db-schemas";
 import { DASHBOARD_EVENTS } from "#/pubsub";
@@ -10,14 +10,12 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, WORKSPACE_ACCESS } from "#/utils/const
 import { resolveActorId } from "#/workflow-steps/access-service";
 import { parseWidgetConfig } from "#/workflows/dashboard/widget/utils";
 
-const ImportInputSchema = object({ input: ImportDashboardSchema });
-
+const ImportInputSchema = z.object({ input: ImportDashboardSchema });
 export const importDashboard = Workflow.name("workspace.dashboard.import")
 	.input(ImportInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ImportDashboardSchema, input);
+		const parsed = z.parse(ImportDashboardSchema, input);
 		const ownerId = resolveActorId(ctx.actorId);
-
 		const [dashboard] = await ctx.db
 			.insert(workspaceDashboard)
 			.values({
@@ -28,13 +26,10 @@ export const importDashboard = Workflow.name("workspace.dashboard.import")
 				owner_id: ownerId,
 			})
 			.returning();
-
 		if (!dashboard) {
 			throw new Error("Failed to import dashboard.");
 		}
-
 		const idMap = new Map<string, string>();
-
 		await ctx.step.run("insert-widgets", async () => {
 			const results = await Promise.all(
 				parsed.widgets.map(async (snapshot, index) => {
@@ -61,7 +56,6 @@ export const importDashboard = Workflow.name("workspace.dashboard.import")
 				}
 			}
 		});
-
 		// oxlint-disable eslint/id-length
 		const layout = parsed.layout
 			.map((placement) => {
@@ -78,12 +72,10 @@ export const importDashboard = Workflow.name("workspace.dashboard.import")
 			})
 			.filter((placement): placement is WidgetPlacement => placement !== null);
 		// oxlint-enable eslint/id-length
-
 		await ctx.db
 			.update(workspaceDashboard)
 			.set({ layout, updated_at: new Date() })
 			.where(eq(workspaceDashboard.id, dashboard.id));
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.IMPORTED,
 			crudAction: "create",
@@ -91,12 +83,10 @@ export const importDashboard = Workflow.name("workspace.dashboard.import")
 			entityType: AUDIT_ENTITY_TYPE.DASHBOARD,
 			metadata: { widgetCount: parsed.widgets.length },
 		});
-
 		await ctx.pubsub.publish(DASHBOARD_EVENTS.CREATED, {
 			access: dashboard.access,
 			dashboardId: dashboard.id,
 			ownerId: dashboard.owner_id,
 		});
-
 		return dashboard;
 	});

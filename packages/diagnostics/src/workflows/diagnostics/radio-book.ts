@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRadioBooking } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,14 +8,12 @@ import { RadioBookSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const RadioBookInputSchema = object({ input: RadioBookSchema });
-
+const RadioBookInputSchema = z.object({ input: RadioBookSchema });
 export const radioBook = Workflow.name("diagnostics.radio-book")
 	.input(RadioBookInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RadioBookSchema, input);
+		const parsed = z.parse(RadioBookSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const clash = await ctx.step.run("check-slot", async () => {
 			const [row] = await ctx.db
 				.select({ id: healthcareRadioBooking.id, payload: healthcareRadioBooking.payload })
@@ -39,7 +37,6 @@ export const radioBook = Workflow.name("diagnostics.radio-book")
 				"Slot already booked for this machine-day; pick another slot or reschedule with override.",
 			);
 		}
-
 		const bookingNo = await ctx.step.run(nextHealthcareSeries, {
 			input: { series: "radio-booking" },
 		});
@@ -62,7 +59,6 @@ export const radioBook = Workflow.name("diagnostics.radio-book")
 			}
 			return row;
 		});
-
 		const dto = {
 			bookingNo: created.booking_no,
 			createdAt: created.created_at.toISOString(),

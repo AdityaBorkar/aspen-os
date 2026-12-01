@@ -1,28 +1,22 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { LogoStorageKeySchema } from "#/schemas/logo";
 import { HexColorSchema, LimitSchema, NameSchema, OffsetSchema, SlugSchema } from "#/schemas/utils";
 
-export const OrganizationBrandingSchema = object({
-	logo: optional(nullable(LogoStorageKeySchema)),
-	primaryColor: optional(HexColorSchema),
+export const OrganizationBrandingSchema = z.object({
+	logo: z.optional(z.nullable(LogoStorageKeySchema)),
+	primaryColor: z.optional(HexColorSchema),
 });
-
-export type OrganizationBranding = InferOutput<typeof OrganizationBrandingSchema>;
-
-export const UpdateOrganizationSchema = object({
-	branding: optional(nullable(OrganizationBrandingSchema)),
-	name: optional(NameSchema),
-	slug: optional(SlugSchema),
+export type OrganizationBranding = z.infer<typeof OrganizationBrandingSchema>;
+export const UpdateOrganizationSchema = z.object({
+	branding: z.optional(z.nullable(OrganizationBrandingSchema)),
+	name: z.optional(NameSchema),
+	slug: z.optional(SlugSchema),
 });
-
-export type UpdateOrganizationInput = InferOutput<typeof UpdateOrganizationSchema>;
-
-export const OrganizationFiltersSchema = object({
+export type UpdateOrganizationInput = z.infer<typeof UpdateOrganizationSchema>;
+export const OrganizationFiltersSchema = z.object({
 	limit: LimitSchema,
 	offset: OffsetSchema,
-	search: optional(string()),
+	search: z.optional(z.string()),
 });
-
-export type OrganizationFilters = InferOutput<typeof OrganizationFiltersSchema>;
+export type OrganizationFilters = z.infer<typeof OrganizationFiltersSchema>;

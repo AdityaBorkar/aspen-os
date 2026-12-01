@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -9,12 +9,11 @@ import { BookAppointmentSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toAppointmentDto } from "#/workflow-steps/fetch-appointment";
 
-const BookInputSchema = object({ input: BookAppointmentSchema });
-
+const BookInputSchema = z.object({ input: BookAppointmentSchema });
 export const bookAppointment = Workflow.name("healthcare.appointments.book")
 	.input(BookInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BookAppointmentSchema, input);
+		const parsed = z.parse(BookAppointmentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const slotStart = new Date(parsed.slotStart);
 		if (Number.isNaN(slotStart.getTime())) {

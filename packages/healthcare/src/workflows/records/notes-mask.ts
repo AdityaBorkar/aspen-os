@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument } from "#/db-schemas/records";
 import { TimelineQuerySchema } from "#/schemas/records";
 
-const NotesMaskInputSchema = object({ input: TimelineQuerySchema });
-
+const NotesMaskInputSchema = z.object({ input: TimelineQuerySchema });
 export const notesMask = Workflow.name("healthcare.records.notes-mask")
 	.input(NotesMaskInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TimelineQuerySchema, input);
+		const parsed = z.parse(TimelineQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		// Generic masking policy aligns with notes.note access levels; the psych
 		// sensitivity heuristic below stays clinical (psych masking rules,
@@ -33,7 +32,7 @@ export const notesMask = Workflow.name("healthcare.records.notes-mask")
 			const specialty = row.payload?.specialty;
 			return (
 				row.file_type.toLowerCase().includes("psych") ||
-				(is(string(), specialty) && specialty.toLowerCase() === "psych")
+				z.safeParse(z.string(), specialty).data?.toLowerCase() === "psych"
 			);
 		});
 		return { masked, patientId: parsed.patientId };

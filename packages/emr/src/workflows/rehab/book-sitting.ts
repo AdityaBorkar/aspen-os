@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { is, number, object, optional, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabSitting } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -15,43 +15,38 @@ import {
 	remainingSessions,
 } from "#/workflows/shared/package-lifecycle";
 
-const BookSittingInputSchema = object({ input: BookRehabSittingSchema });
-
+const BookSittingInputSchema = z.object({ input: BookRehabSittingSchema });
 const OPEN_STATUSES = [...REHAB_OPEN_STATUSES];
 const FALLBACK_SLOTS = ["morning", "afternoon", "evening"];
-
 interface PackageState {
 	remaining: number | null;
 	expiry: string | null;
 	expiryWarning: string | null;
 }
-
 interface PackageNumbers {
 	soldAt: string | null;
 	total: number | null;
 	used: number;
 	validityDays: number | null;
 }
-
-const RehabPackageStateSchema = object({
-	soldAt: optional(string()),
-	totalSessions: optional(number()),
-	usedSessions: optional(number()),
-	validityDays: optional(number()),
+const RehabPackageStateSchema = z.object({
+	soldAt: z.optional(z.string()),
+	totalSessions: z.optional(z.number()),
+	usedSessions: z.optional(z.number()),
+	validityDays: z.optional(z.number()),
 });
-
 function readPackagePayload(payload: JsonValue): PackageNumbers {
-	if (!is(RehabPackageStateSchema, payload)) {
+	const parsed = z.safeParse(RehabPackageStateSchema, payload);
+	if (!parsed.success) {
 		return { soldAt: null, total: null, used: 0, validityDays: null };
 	}
 	return {
-		soldAt: payload.soldAt ?? null,
-		total: payload.totalSessions ?? null,
-		used: payload.usedSessions ?? 0,
-		validityDays: payload.validityDays ?? null,
+		soldAt: parsed.data.soldAt ?? null,
+		total: parsed.data.totalSessions ?? null,
+		used: parsed.data.usedSessions ?? 0,
+		validityDays: parsed.data.validityDays ?? null,
 	};
 }
-
 function packageState(payload: JsonValue, bookingDate: string): PackageState {
 	const { soldAt, total, used, validityDays } = readPackagePayload(payload);
 	const remaining = total === null ? null : remainingSessions(total, used);
@@ -73,14 +68,12 @@ function packageState(payload: JsonValue, bookingDate: string): PackageState {
 	}
 	return { expiry, expiryWarning, remaining };
 }
-
 export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 	.input(BookSittingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BookRehabSittingSchema, input);
+		const parsed = z.parse(BookRehabSittingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -90,9 +83,7 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 		if (episode.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		const pkg = packageState(episode.payload.rehabPackage, parsed.date);
-
 		// Conflict detection: the same therapist cannot take two sittings in one
 		// slot (even across branches), and equipment cannot double-book per branch.
 		if (parsed.slot && (parsed.therapistId || parsed.equipmentId)) {
@@ -110,8 +101,8 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 					.limit(50);
 				return rows.find((row) => {
 					const { payload } = row;
-					const therapist = is(string(), payload.therapistId) ? payload.therapistId : null;
-					const equipment = is(string(), payload.equipmentId) ? payload.equipmentId : null;
+					const therapist = z.safeParse(z.string(), payload.therapistId).data ?? null;
+					const equipment = z.safeParse(z.string(), payload.equipmentId).data ?? null;
 					if (parsed.therapistId && therapist === parsed.therapistId) {
 						return true;
 					}
@@ -141,8 +132,8 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 						rows
 							.filter((row) => {
 								const { payload } = row;
-								const therapist = is(string(), payload.therapistId) ? payload.therapistId : null;
-								const equipment = is(string(), payload.equipmentId) ? payload.equipmentId : null;
+								const therapist = z.safeParse(z.string(), payload.therapistId).data ?? null;
+								const equipment = z.safeParse(z.string(), payload.equipmentId).data ?? null;
 								return (
 									(parsed.therapistId && therapist === parsed.therapistId) ||
 									(parsed.equipmentId &&
@@ -165,12 +156,10 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 				);
 			}
 		}
-
 		const sittingPayload = {
 			equipmentId: parsed.equipmentId ?? null,
 			therapistId: parsed.therapistId ?? null,
 		} satisfies Record<string, JsonValue>;
-
 		const [row] = await ctx.step.run("insert-rehab-sitting", async () =>
 			ctx.db
 				.insert(healthcareRehabSitting)
@@ -190,7 +179,6 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 		if (!row) {
 			throw new Error("Failed to book the rehab sitting.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -212,7 +200,6 @@ export const bookSitting = Workflow.name("emr.rehab.book-sitting")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

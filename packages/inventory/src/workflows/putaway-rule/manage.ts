@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryPutawayRule } from "#/db-schemas/putaway-rule";
 import { getOnHandQty, requireWarehouse } from "#/services/stock-service";
@@ -20,7 +20,11 @@ import { assertReturned, paginationOf, whereFrom } from "#/workflows/utils";
 export async function getPutawayAvailability(
 	db: DbOrTx,
 	ruleId: string,
-): Promise<{ freeSpace: number; onHandQty: number; ruleId: string }> {
+): Promise<{
+	freeSpace: number;
+	onHandQty: number;
+	ruleId: string;
+}> {
 	const [rule] = await db
 		.select()
 		.from(inventoryPutawayRule)
@@ -30,16 +34,14 @@ export async function getPutawayAvailability(
 	const onHand = await getOnHandQty(db, source.item_id, source.warehouse_id);
 	return { freeSpace: source.capacity - onHand, onHandQty: onHand, ruleId };
 }
-
 export const createPutawayRule = Workflow.name("inventory.putaway-rule.create")
-	.input(object({ input: CreatePutawayRuleSchema }))
+	.input(z.object({ input: CreatePutawayRuleSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePutawayRuleSchema, input);
+		const parsed = z.parse(CreatePutawayRuleSchema, input);
 		await requireWarehouse(ctx.db, parsed.warehouseId);
 		if (parsed.capacity <= 0) {
 			throw new Error("Putaway capacity must be greater than zero.");
 		}
-
 		const [rule] = await ctx.db
 			.insert(inventoryPutawayRule)
 			.values({
@@ -51,7 +53,6 @@ export const createPutawayRule = Workflow.name("inventory.putaway-rule.create")
 			})
 			.returning();
 		const created = assertReturned(rule, "Failed to create putaway rule.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -59,22 +60,19 @@ export const createPutawayRule = Workflow.name("inventory.putaway-rule.create")
 			entityType: AUDIT_ENTITY_TYPE.PUTAWAY_RULE,
 			newState: { id: created.id, item_id: created.item_id, warehouse_id: created.warehouse_id },
 		});
-
 		return created;
 	});
-
 export const getPutawayRule = Workflow.name("inventory.putaway-rule.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const rule = await ctx.step.run(fetchPutawayRuleStep, { id: input.id });
 		const availability = await getPutawayAvailability(ctx.db, rule.id);
 		return { freeSpace: availability.freeSpace, onHandQty: availability.onHandQty, rule };
 	});
-
 export const listPutawayRules = Workflow.name("inventory.putaway-rule.list")
-	.input(object({ filters: PutawayRuleFiltersSchema }))
+	.input(z.object({ filters: PutawayRuleFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(PutawayRuleFiltersSchema, filters);
+		const parsed = z.parse(PutawayRuleFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (!parsed.includeDisabled) {
 			conditions.push(eq(inventoryPutawayRule.is_disabled, false));
@@ -94,11 +92,10 @@ export const listPutawayRules = Workflow.name("inventory.putaway-rule.list")
 			.offset(offset);
 		return rows;
 	});
-
 export const updatePutawayRule = Workflow.name("inventory.putaway-rule.update")
-	.input(object({ id: IdSchema, patch: UpdatePutawayRuleSchema }))
+	.input(z.object({ id: IdSchema, patch: UpdatePutawayRuleSchema }))
 	.handler(async ({ id, patch }, ctx) => {
-		const parsed = parse(UpdatePutawayRuleSchema, patch);
+		const parsed = z.parse(UpdatePutawayRuleSchema, patch);
 		const current = await ctx.step.run(fetchPutawayRuleStep, { id });
 		if (current.is_disabled) {
 			throw new Error(
@@ -108,7 +105,6 @@ export const updatePutawayRule = Workflow.name("inventory.putaway-rule.update")
 		if (parsed.capacity !== undefined && parsed.capacity <= 0) {
 			throw new Error("Putaway capacity must be greater than zero.");
 		}
-
 		const values: Partial<typeof inventoryPutawayRule.$inferInsert> = {};
 		if (parsed.capacity !== undefined) {
 			values.capacity = parsed.capacity;
@@ -122,14 +118,12 @@ export const updatePutawayRule = Workflow.name("inventory.putaway-rule.update")
 		if (parsed.priority !== undefined) {
 			values.priority = parsed.priority;
 		}
-
 		const [updated] = await ctx.db
 			.update(inventoryPutawayRule)
 			.set({ ...values, updated_at: new Date() })
 			.where(eq(inventoryPutawayRule.id, id))
 			.returning();
 		const next = assertReturned(updated, "Failed to update putaway rule.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -137,12 +131,10 @@ export const updatePutawayRule = Workflow.name("inventory.putaway-rule.update")
 			entityType: AUDIT_ENTITY_TYPE.PUTAWAY_RULE,
 			newState: { id, is_disabled: next.is_disabled },
 		});
-
 		return next;
 	});
-
 export const disablePutawayRule = Workflow.name("inventory.putaway-rule.disable")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchPutawayRuleStep, { id: input.id });
 		if (current.is_disabled) {
@@ -163,9 +155,8 @@ export const disablePutawayRule = Workflow.name("inventory.putaway-rule.disable"
 		});
 		return next;
 	});
-
 export const previewPutaway = Workflow.name("inventory.putaway-rule.preview")
-	.input(object({ id: IdSchema, qty: PositiveQuantitySchema }))
+	.input(z.object({ id: IdSchema, qty: PositiveQuantitySchema }))
 	.handler(async (input, ctx) => {
 		const availability = await getPutawayAvailability(ctx.db, input.id);
 		return {

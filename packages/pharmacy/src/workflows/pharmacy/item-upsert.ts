@@ -1,19 +1,17 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { boolean, is, object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyItem } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
 import { ItemUpsertSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ItemUpsertInputSchema = object({ input: ItemUpsertSchema });
-
+const ItemUpsertInputSchema = z.object({ input: ItemUpsertSchema });
 function readColdChain(payload: Record<string, JsonValue>): boolean {
-	return is(boolean(), payload.coldChain) ? payload.coldChain : false;
+	return z.safeParse(z.boolean(), payload.coldChain).data ?? false;
 }
-
 function toDto(row: typeof healthcarePharmacyItem.$inferSelect) {
 	return {
 		branchId: row.branch_id,
@@ -33,13 +31,11 @@ function toDto(row: typeof healthcarePharmacyItem.$inferSelect) {
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export const itemUpsert = Workflow.name("pharmacy.item-upsert")
 	.input(ItemUpsertInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ItemUpsertSchema, input);
+		const parsed = z.parse(ItemUpsertSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const duplicate = await ctx.step.run("find-duplicate", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -55,7 +51,6 @@ export const itemUpsert = Workflow.name("pharmacy.item-upsert")
 				.limit(1);
 			return row ?? null;
 		});
-
 		if (duplicate) {
 			const updated = await ctx.step.run("update-duplicate", async () => {
 				const [row] = await ctx.db
@@ -80,7 +75,6 @@ export const itemUpsert = Workflow.name("pharmacy.item-upsert")
 				}
 				return row;
 			});
-
 			const dto = { ...toDto(updated), deduped: true as const };
 			await ctx.step.run("audit-and-notify", async () => {
 				await ctx.audit.write({
@@ -99,7 +93,6 @@ export const itemUpsert = Workflow.name("pharmacy.item-upsert")
 			});
 			return dto;
 		}
-
 		const created = await ctx.step.run("create-item", async () => {
 			const [row] = await ctx.db
 				.insert(healthcarePharmacyItem)
@@ -123,7 +116,6 @@ export const itemUpsert = Workflow.name("pharmacy.item-upsert")
 			}
 			return row;
 		});
-
 		const dto = { ...toDto(created), deduped: false as const };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

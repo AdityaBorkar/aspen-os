@@ -1,14 +1,12 @@
-import { boolean, nullable, object, optional } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 
-export const UpdatePricelistSettingsSchema = object({
-	allowBatchSpecific: optional(boolean()),
-	allowPartySpecific: optional(boolean()),
-	defaultBuyingListId: optional(nullable(IdSchema)),
-	defaultSellingListId: optional(nullable(IdSchema)),
-	requireValidity: optional(boolean()),
+export const UpdatePricelistSettingsSchema = z.object({
+	allowBatchSpecific: z.optional(z.boolean()),
+	allowPartySpecific: z.optional(z.boolean()),
+	defaultBuyingListId: z.optional(z.nullable(IdSchema)),
+	defaultSellingListId: z.optional(z.nullable(IdSchema)),
+	requireValidity: z.optional(z.boolean()),
 });
-
-export type UpdatePricelistSettingsInput = InferOutput<typeof UpdatePricelistSettingsSchema>;
+export type UpdatePricelistSettingsInput = z.infer<typeof UpdatePricelistSettingsSchema>;

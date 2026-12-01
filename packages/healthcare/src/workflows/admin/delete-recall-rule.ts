@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRecallRule } from "#/db-schemas/admin";
 import { RecallRuleIdSchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 
-const DeleteRecallRuleInputSchema = object({ input: RecallRuleIdSchema });
-
+const DeleteRecallRuleInputSchema = z.object({ input: RecallRuleIdSchema });
 export const deleteRecallRule = Workflow.name("healthcare.admin.delete-recall-rule")
 	.input(DeleteRecallRuleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecallRuleIdSchema, input);
+		const parsed = z.parse(RecallRuleIdSchema, input);
 		await ctx.step.run("fetch-recall-rule", async () => {
 			const [row] = await ctx.db
 				.select({ branch_id: healthcareRecallRule.branch_id })

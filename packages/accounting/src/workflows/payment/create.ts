@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentEntry } from "#/db-schemas/payment";
 import { PAYMENT_EVENTS, PURCHASE_INVOICE_EVENTS, SALES_INVOICE_EVENTS } from "#/pubsub";
@@ -19,13 +19,11 @@ import { GL_TOLERANCE, roundMoney, toMoney } from "#/utils/money";
 import { normalizePartyType } from "#/utils/party";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ input: CreatePaymentEntrySchema });
-
+const InputSchema = z.object({ input: CreatePaymentEntrySchema });
 export const createPaymentEntry = Workflow.name("accounting.payment.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePaymentEntrySchema, input);
-
+		const parsed = z.parse(CreatePaymentEntrySchema, input);
 		if (parsed.paidAmount <= 0) {
 			throw new Error("Paid amount must be positive.");
 		}
@@ -39,12 +37,9 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 		if (allocations.length > 0 && parsed.paymentType === "transfer") {
 			throw new Error("Internal transfers cannot allocate to invoices.");
 		}
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: parsed.postingDate });
-
 		let paidFrom = parsed.paidFrom ?? null;
 		let paidTo = parsed.paidTo ?? null;
-
 		if (parsed.paymentType === "receive") {
 			if (!paidTo) {
 				throw new Error("Receive entries require paidTo (bank/cash account).");
@@ -67,14 +62,11 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				throw new Error("Transfer source and destination must differ.");
 			}
 		}
-
 		if (!paidFrom || !paidTo) {
 			throw new Error("Payment requires both paidFrom and paidTo accounts.");
 		}
-
 		await assertLedgerAccount(ctx.db, paidFrom, "paidFrom");
 		await assertLedgerAccount(ctx.db, paidTo, "paidTo");
-
 		let totalAllocated = 0;
 		for (const allocation of allocations) {
 			if (allocation.allocatedAmount <= 0) {
@@ -86,15 +78,12 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 			throw new Error("Allocated amount cannot exceed paid amount.");
 		}
 		await validateAllocationTargets({ allocations, db: ctx.db, partyId: parsed.partyId ?? null });
-
 		const unallocated = roundMoney(parsed.paidAmount - totalAllocated);
 		const partyType = normalizePartyType(parsed.partyType);
 		const partyId = parsed.partyId ?? null;
-
 		let entryId = "";
 		let paidSales: string[] = [];
 		let paidPurchases: string[] = [];
-
 		await ctx.db.transaction(async (tx) => {
 			const [entry] = await tx
 				.insert(accountingPaymentEntry)
@@ -119,7 +108,6 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				throw new Error("Failed to create payment entry.");
 			}
 			entryId = entry.id;
-
 			await insertAllocationReferences({ allocations, db: tx, paymentId: entry.id });
 			const applied = await applyAllocationsToInvoices({
 				allocations,
@@ -127,7 +115,6 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				paymentId: entry.id,
 			});
 			({ paidSales, paidPurchases } = applied);
-
 			await postGlEntries({
 				db: tx,
 				fiscalYear: year.name,
@@ -140,14 +127,12 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				voucherType: "Payment Entry",
 			});
 		});
-
 		const [entry] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)
 			.where(eq(accountingPaymentEntry.id, entryId))
 			.limit(1);
 		const row = assertUpdated(entry, "Payment entry");
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -164,6 +149,5 @@ export const createPaymentEntry = Workflow.name("accounting.payment.create")
 				await ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.PAID, { purchaseInvoiceId });
 			}
 		});
-
 		return row;
 	});

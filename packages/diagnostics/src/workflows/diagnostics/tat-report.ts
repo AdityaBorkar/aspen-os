@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabResult } from "#/db-schemas/diagnostics";
 import { TatReportSchema } from "#/schemas/diagnostics";
 
-const TatReportInputSchema = object({ input: TatReportSchema });
-
+const TatReportInputSchema = z.object({ input: TatReportSchema });
 export const tatReport = Workflow.name("diagnostics.tat-report")
 	.input(TatReportInputSchema)
 	.handler(async ({ input }, ctx) => {
 		// TAT computation stays clinical; rendering/export lives on the shared
 		// reporting surface (workspace, interim; reports when real).
-		const parsed = parse(TatReportSchema, input);
+		const parsed = z.parse(TatReportSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const limit = Math.min(parsed.limit ?? 200, 1000);
-
 		const conditions = [eq(healthcareLabOrder.branch_id, branchId)];
 		if (parsed.from) {
 			conditions.push(gte(healthcareLabOrder.created_at, new Date(parsed.from)));
@@ -46,13 +44,12 @@ export const tatReport = Workflow.name("diagnostics.tat-report")
 				firstResultAt.set(result.order_id, at);
 			}
 		}
-
 		const rows = [];
 		let authorizedCount = 0;
 		let tatSumHrs = 0;
 		for (const order of orders) {
 			const rawAuth = order.payload.authorizedAt;
-			const authorizedAt = is(string(), rawAuth) ? rawAuth : null;
+			const authorizedAt = z.safeParse(z.string(), rawAuth).data ?? null;
 			const end = authorizedAt ?? firstResultAt.get(order.id);
 			const tatHrs =
 				end === undefined || end === null

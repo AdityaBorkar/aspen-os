@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsItem, productsSetting } from "#/db-schemas";
 import { ITEM_EVENTS } from "#/pubsub";
@@ -17,23 +17,18 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchItemStep } from "#/workflow-steps/fetch";
 import { eventChanges, runAuditNotifyStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdateItemSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdateItemSchema });
 export const updateItem = Workflow.name("products.item.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchItemStep, { id: input.id });
-
 		if (current.status === "archived") {
 			throw new Error("Archived items cannot be updated.");
 		}
-
 		const { patch } = input;
-
 		assertImmutableAfterTransactions(current, patch, ITEM_IMMUTABLE_AFTER_TRANSACTIONS);
 		// templateItemId and variantKey are absent from UpdateItemSchema by design:
 		// template binding and variant identity are immutable after creation.
-
 		const nextHasSerial = patch.hasSerialNo ?? current.has_serial_no;
 		const nextHasBatch = patch.hasBatchNo ?? current.has_batch_no;
 		const nextIsStock = patch.isStockItem ?? current.is_stock_item;
@@ -47,10 +42,8 @@ export const updateItem = Workflow.name("products.item.update")
 			isStockItem: nextIsStock,
 			warrantyDays: nextWarranty,
 		});
-
 		const [settingsRow] = await ctx.db.select().from(productsSetting).limit(1);
 		const shouldClean = settingsRow?.clean_description_html ?? true;
-
 		const descriptionInput = patch.description === undefined ? undefined : patch.description;
 		const cleaned =
 			descriptionInput === undefined
@@ -58,7 +51,6 @@ export const updateItem = Workflow.name("products.item.update")
 				: shouldClean
 					? stripHtmlToText(descriptionInput)
 					: descriptionInput;
-
 		const updates = stripUndefined({
 			allow_negative_stock: patch.allowNegativeStock,
 			allowance_percent: patch.allowancePercent,
@@ -130,21 +122,17 @@ export const updateItem = Workflow.name("products.item.update")
 			weight_per_unit: patch.weightPerUnit,
 			weight_uom: patch.weightUom,
 		});
-
 		if (Object.keys(updates).length === 0) {
 			return current;
 		}
-
 		const [updated] = await ctx.db
 			.update(productsItem)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(productsItem.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Item with id "${input.id}" not found.`);
 		}
-
 		await runAuditNotifyStep(
 			ctx,
 			{
@@ -160,6 +148,5 @@ export const updateItem = Workflow.name("products.item.update")
 				item: { id: updated.id, itemCode: updated.item_code },
 			},
 		);
-
 		return updated;
 	});

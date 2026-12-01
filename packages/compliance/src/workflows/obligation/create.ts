@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { complianceObligation } from "#/db-schemas";
 import { COMPLIANCE_EVENTS } from "#/pubsub";
@@ -7,16 +7,13 @@ import { CreateObligationSchema } from "#/schemas";
 import { expiryPolicyDefaults } from "#/utils/constants";
 import { toDateOnly } from "#/utils/dates";
 
-const CreateInputSchema = object({ input: CreateObligationSchema });
-
+const CreateInputSchema = z.object({ input: CreateObligationSchema });
 const createObligation = Workflow.name("obligation.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const defaultExpiryPolicyDays =
 			parsed.defaultExpiryPolicyDays ?? expiryPolicyDefaults(parsed.expiryBased);
-
 		const [result] = await ctx.db
 			.insert(complianceObligation)
 			.values({
@@ -48,11 +45,9 @@ const createObligation = Workflow.name("obligation.create")
 				start_date: toDateOnly(parsed.startDate),
 			})
 			.returning();
-
 		if (!result) {
 			throw new Error("Database operation returned no result");
 		}
-
 		await ctx.audit.write({
 			action: "created",
 			actorId: parsed.createdBy,
@@ -61,7 +56,6 @@ const createObligation = Workflow.name("obligation.create")
 			entityType: "obligation",
 			newState: result,
 		});
-
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.OBLIGATION_CREATED, {
 			obligation: {
 				category: result.category,
@@ -69,8 +63,6 @@ const createObligation = Workflow.name("obligation.create")
 				name: result.name,
 			},
 		});
-
 		return result;
 	});
-
 export { createObligation };

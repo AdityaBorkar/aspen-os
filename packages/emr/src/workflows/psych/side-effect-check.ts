@@ -1,23 +1,21 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareControlledPrescription, healthcareSideEffectCheck } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
 import { CreateSideEffectCheckSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SideEffectCheckInputSchema = object({
+const SideEffectCheckInputSchema = z.object({
 	input: CreateSideEffectCheckSchema,
 });
-
 export const sideEffectCheck = Workflow.name("emr.psych.side-effect-check")
 	.input(SideEffectCheckInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSideEffectCheckSchema, input);
+		const parsed = z.parse(CreateSideEffectCheckSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const rx = await ctx.step.run("fetch-prescription", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -32,7 +30,6 @@ export const sideEffectCheck = Workflow.name("emr.psych.side-effect-check")
 		if (rx.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the prescription; check the selected patient");
 		}
-
 		const [row] = await ctx.step.run("insert-side-effect-check", async () =>
 			ctx.db
 				.insert(healthcareSideEffectCheck)
@@ -55,7 +52,6 @@ export const sideEffectCheck = Workflow.name("emr.psych.side-effect-check")
 		if (!row) {
 			throw new Error("Failed to record the side-effect check.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -76,7 +72,6 @@ export const sideEffectCheck = Workflow.name("emr.psych.side-effect-check")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { dmsFile, dmsShare } from "#/db-schemas";
 import { getDmsConfig } from "#/runtime";
@@ -8,13 +8,11 @@ import { resolveEntity } from "#/services/entity-resolver";
 import { getSignedGetUrl } from "#/services/storage-bridge";
 import { ResolveShareTokenSchema } from "#/types";
 
-const ResolveInputSchema = object({ input: ResolveShareTokenSchema });
-
+const ResolveInputSchema = z.object({ input: ResolveShareTokenSchema });
 export const resolveShareToken = Workflow.name("dms.share.resolve")
 	.input(ResolveInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const config = getDmsConfig();
-
 		const [share] = await ctx.db
 			.select()
 			.from(dmsShare)
@@ -25,11 +23,9 @@ export const resolveShareToken = Workflow.name("dms.share.resolve")
 				),
 			)
 			.limit(1);
-
 		if (!share) {
 			throw new Error("Invalid or expired share token.");
 		}
-
 		const entity = await resolveEntity(ctx.db, share.entity_type, share.entity_id);
 		if (!entity?.isAccessible) {
 			throw new Error(
@@ -38,7 +34,6 @@ export const resolveShareToken = Workflow.name("dms.share.resolve")
 					: "The shared folder is not available.",
 			);
 		}
-
 		if (share.entity_type === "file") {
 			const [file] = await ctx.db
 				.select({ storageKey: dmsFile.storage_key })
@@ -54,7 +49,6 @@ export const resolveShareToken = Workflow.name("dms.share.resolve")
 					key: file.storageKey,
 				}),
 			);
-
 			return {
 				entityId: share.entity_id,
 				entityType: "file" as const,
@@ -62,7 +56,6 @@ export const resolveShareToken = Workflow.name("dms.share.resolve")
 				url,
 			};
 		}
-
 		return {
 			entityId: share.entity_id,
 			entityType: "folder" as const,

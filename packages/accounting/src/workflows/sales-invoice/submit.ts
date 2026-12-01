@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingSalesInvoice,
@@ -22,8 +22,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { GL_TOLERANCE, parseMoney, roundMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -38,17 +37,13 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 		if (invoice.status !== "draft") {
 			throw new Error("Only draft sales invoices can be submitted.");
 		}
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: invoice.posting_date });
-
 		const items = await ctx.db
 			.select()
 			.from(accountingSalesInvoiceItem)
 			.where(eq(accountingSalesInvoiceItem.sales_invoice_id, id));
-
 		const receivableAccount = await resolveReceivableAccount(ctx.db);
 		const defaultIncome = await resolveIncomeAccount(ctx.db);
-
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: items.map((item) => ({
@@ -60,10 +55,8 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 			})),
 			taxTemplateId: invoice.tax_template_id,
 		});
-
 		const grandTotal = parseMoney(invoice.grand_total);
 		const netTotal = parseMoney(invoice.net_total);
-
 		await ctx.db.transaction(async (tx) => {
 			const rows: {
 				accountId: string;
@@ -107,7 +100,6 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 					rows.push({ accountId: tax.accountHead, credit: tax.amount });
 				}
 			}
-
 			await postGlEntries({
 				db: tx,
 				fiscalYear: year.name,
@@ -116,12 +108,10 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 				voucherId: id,
 				voucherType: "Sales Invoice",
 			});
-
 			await tx
 				.update(accountingSalesInvoice)
 				.set({ outstanding_amount: invoice.grand_total, status: "unpaid", updated_at: new Date() })
 				.where(eq(accountingSalesInvoice.id, id));
-
 			if (invoice.is_return && invoice.return_against) {
 				const [original] = await tx
 					.select()
@@ -151,7 +141,6 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 						.where(eq(accountingSalesInvoice.id, id));
 				}
 			}
-
 			if (invoice.sales_order_id) {
 				const orderItems = await tx
 					.select()
@@ -194,14 +183,12 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 				}
 			}
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingSalesInvoice)
 			.where(eq(accountingSalesInvoice.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Sales invoice "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SUBMITTED,
@@ -217,6 +204,5 @@ export const submitSalesInvoice = Workflow.name("accounting.sales-invoice.submit
 					})
 				: ctx.pubsub.publish(SALES_INVOICE_EVENTS.CREATED, { salesInvoiceId: id }));
 		});
-
 		return row;
 	});

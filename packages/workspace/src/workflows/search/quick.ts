@@ -1,28 +1,25 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDashboard, workspaceDraft } from "#/db-schemas";
 import { getWorkspaceConfig } from "#/runtime";
 import { QuickSearchSchema } from "#/types";
 
-const QuickInputSchema = object({ input: QuickSearchSchema });
-
+const QuickInputSchema = z.object({ input: QuickSearchSchema });
 export const quickSearch = Workflow.name("workspace.search.quick")
 	.input(QuickInputSchema)
 	.handler(async ({ input }, ctx) => {
 		if (!ctx.actorId) {
 			throw new Error("Authentication required");
 		}
-		const parsed = parse(QuickSearchSchema, input);
+		const parsed = z.parse(QuickSearchSchema, input);
 		const limit = parsed.limit ?? getWorkspaceConfig().quickSearchLimit;
 		const term = `%${parsed.query}%`;
-
 		const accessScope = or(
 			eq(workspaceDraft.access, "global"),
 			eq(workspaceDraft.owner_id, ctx.actorId),
 		);
-
 		const drafts = await ctx.db
 			.select({
 				access: workspaceDraft.access,
@@ -39,7 +36,6 @@ export const quickSearch = Workflow.name("workspace.search.quick")
 				),
 			)
 			.limit(limit);
-
 		const dashboards = await ctx.db
 			.select({
 				access: workspaceDashboard.access,
@@ -54,6 +50,5 @@ export const quickSearch = Workflow.name("workspace.search.quick")
 				),
 			)
 			.limit(limit);
-
 		return { dashboards, drafts };
 	});

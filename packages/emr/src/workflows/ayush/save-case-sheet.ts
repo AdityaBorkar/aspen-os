@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAyushCaseSheet } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateAyushCaseSheetSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const SaveCaseSheetInputSchema = object({ input: CreateAyushCaseSheetSchema });
-
+const SaveCaseSheetInputSchema = z.object({ input: CreateAyushCaseSheetSchema });
 export const saveCaseSheet = Workflow.name("emr.ayush.save-case-sheet")
 	.input(SaveCaseSheetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAyushCaseSheetSchema, input);
+		const parsed = z.parse(CreateAyushCaseSheetSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-case-sheet", async () =>
 			ctx.db
 				.insert(healthcareAyushCaseSheet)
@@ -50,7 +47,6 @@ export const saveCaseSheet = Workflow.name("emr.ayush.save-case-sheet")
 		if (!row) {
 			throw new Error("Failed to save the AYUSH case sheet.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -71,7 +67,6 @@ export const saveCaseSheet = Workflow.name("emr.ayush.save-case-sheet")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			complaints: row.complaints,

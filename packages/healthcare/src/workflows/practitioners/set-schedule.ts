@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePractitionerSchedule } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toScheduleDto } from "#/workflow-steps/fetch-practitioner";
 import { toMinutes } from "#/workflows/shared/scheduling";
 
-const SetScheduleInputSchema = object({ input: SetPractitionerScheduleSchema });
-
+const SetScheduleInputSchema = z.object({ input: SetPractitionerScheduleSchema });
 export const setPractitionerSchedule = Workflow.name("healthcare.practitioners.set-schedule")
 	.input(SetScheduleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SetPractitionerScheduleSchema, input);
+		const parsed = z.parse(SetPractitionerScheduleSchema, input);
 		const slotMin = parsed.slotMin ?? 15;
 		if (slotMin < 1) {
 			throw new Error(`Slot length (${slotMin}) must be at least 1 minute.`);

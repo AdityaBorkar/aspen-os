@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leaveType } from "#/db-schemas";
 import { CreateLeaveTypeSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeaveTypeSchema,
 });
-
 export const createLeaveType = Workflow.name("hr.leave.type.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(leaveType)
 			.values({
@@ -30,6 +28,5 @@ export const createLeaveType = Workflow.name("hr.leave.type.create")
 				name: parsed.name,
 			})
 			.returning();
-
 		return result;
 	});

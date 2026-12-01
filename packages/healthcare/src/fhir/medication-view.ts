@@ -1,5 +1,4 @@
-import { boolean, is, object, optional } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcarePrescription } from "#/db-schemas/encounters";
 import type { HealthcarePharmacySale } from "#/db-schemas/pharmacy";
@@ -13,12 +12,10 @@ export interface FhirMedicationConcept {
 	display: string;
 	system: string;
 }
-
 export interface FhirDosageInstruction {
 	additionalInstruction: string[];
 	text: string;
 }
-
 export interface FhirMedicationRequestView {
 	authoredOn: string;
 	controlled: boolean;
@@ -38,7 +35,6 @@ export interface FhirMedicationRequestView {
 	subject: string;
 	substitutionAllowed: boolean;
 }
-
 export interface FhirDispenseView {
 	extension: FhirExtensionInput[];
 	id: string;
@@ -51,20 +47,16 @@ export interface FhirDispenseView {
 	whenHandedOver: string | null;
 	whenPrepared: string;
 }
-
 const DISPENSE_STATUS_VIEW = {
 	cancelled: DISPENSE_STATUS_MAP.CANCELLED,
 	fulfilled: DISPENSE_STATUS_MAP.FULFILLED,
 	partial: DISPENSE_STATUS_MAP.PARTIAL,
 	pending: DISPENSE_STATUS_MAP.PENDING,
 } as const;
-
-const ControlledOverlaySchema = object({
-	controlled: optional(boolean()),
+const ControlledOverlaySchema = z.object({
+	controlled: z.optional(z.boolean()),
 });
-
-type ControlledOverlay = InferOutput<typeof ControlledOverlaySchema>;
-
+type ControlledOverlay = z.infer<typeof ControlledOverlaySchema>;
 function readControlled(payload: HealthcarePrescriptionLine["payload"]): boolean {
 	if (payload === null || payload === undefined) {
 		return false;
@@ -73,13 +65,14 @@ function readControlled(payload: HealthcarePrescriptionLine["payload"]): boolean
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return false;
 	}
-	if (!is(ControlledOverlaySchema, raw)) {
+	const parsed = z.safeParse(ControlledOverlaySchema, raw);
+	if (!parsed.success) {
 		return false;
 	}
-	const overlay: ControlledOverlay = raw;
+	// SAFETY: safeParse success guarantees ControlledOverlay shape.
+	const overlay: ControlledOverlay = parsed.data;
 	return overlay.controlled ?? false;
 }
-
 function mapMedreqStatus(raw: string): MedreqStatusCanonical {
 	const normalized = raw.trim().toLowerCase().replace(/_/g, "-");
 	if (normalized === "active") {
@@ -99,7 +92,6 @@ function mapMedreqStatus(raw: string): MedreqStatusCanonical {
 	}
 	return MEDREQ_STATUS_MAP.ACTIVE;
 }
-
 function isKnownMedreqStatus(raw: string): boolean {
 	const normalized = raw.trim().toLowerCase().replace(/_/g, "-");
 	if (normalized === "active") {
@@ -119,7 +111,6 @@ function isKnownMedreqStatus(raw: string): boolean {
 	}
 	return false;
 }
-
 function dosageText(line: HealthcarePrescriptionLine): string {
 	const parts: string[] = [];
 	if (line.dose !== null && line.dose.length > 0) {
@@ -133,7 +124,6 @@ function dosageText(line: HealthcarePrescriptionLine): string {
 	}
 	return parts.join(" ");
 }
-
 export function toFhirMedicationRequestSet(
 	header: HealthcarePrescription,
 	lines: HealthcarePrescriptionLine[],
@@ -181,7 +171,6 @@ export function toFhirMedicationRequestSet(
 		};
 	});
 }
-
 export function toFhirDispenseView(sale: HealthcarePharmacySale): FhirDispenseView {
 	return {
 		extension: [{ url: "urn:aspen-os:sale-mode", valueString: sale.mode }],

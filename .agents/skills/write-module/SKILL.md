@@ -59,7 +59,7 @@ The `workflows/` tree uses REST-style folders: `workflows/<entity>/<verb>.ts` fo
 		"@aspen-os/platform": "workspace:*",
 		"drizzle-kit": "^0.31.10",
 		"drizzle-orm": "catalog:",
-		"valibot": "catalog:"
+		"zod": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
@@ -139,13 +139,13 @@ export type EntityStatus = (typeof ENTITY_STATUS)[keyof typeof ENTITY_STATUS];
 
 Beyond per-entity status enums, dms keeps `AUDIT_ACTION`, `AUDIT_ENTITY_TYPE` (`"dms:file"`-style), `SETTING_KEYS`, and `SCHEDULED_JOBS` (`"dms.auto-purge"`-style, used as pubsub cron topics) here — add whichever your module needs.
 
-**`src/schemas/enums.ts`** — valibot `picklist` schemas that mirror constants, importing from `../utils/constants` and re-exporting the constants objects:
+**`src/schemas/enums.ts`** — zod `z.enum` schemas that mirror constants, importing from `../utils/constants` and re-exporting the constants objects:
 
 ```ts
-import { picklist } from "valibot";
+import { z } from "zod";
 
 import { ENTITY_STATUS } from "../utils/constants";
-export const EntityStatusSchema = picklist(Object.values(ENTITY_STATUS));
+export const EntityStatusSchema = z.enum(Object.values(ENTITY_STATUS) as [string, ...string[]]);
 export { ENTITY_STATUS } from "../utils/constants";
 ```
 
@@ -172,7 +172,7 @@ export const dmsFileStatusEnum = pgEnum("dms_file_status", [
 - Column keys are `snake_case` and **are** the DB names: never repeat the name in params. Write `owner_id: text().notNull()`, never `ownerId: text("owner_id")`. Same for `created_at` / `updated_at` with timestamptz, `notNull().defaultNow()`, `$onUpdate(() => new Date())` on updated_at only
 - Columns sorted alphabetically by (snake_case) key
 - `pgEnum` from `./enums` used with no name (`status: myEnum()`), `date()` for plain dates, `bigint({ mode: "number" })` for sizes, `jsonb()` for metadata; indexes reference snake keys (`table.owner_id`)
-- Valibot/API inputs stay `camelCase`; map explicitly at the DB boundary (`owner_id: input.ownerId`)
+- Zod/API inputs stay `camelCase`; map explicitly at the DB boundary (`owner_id: input.ownerId`)
 - Export types: `type <Entity> = typeof pgTable.$inferSelect` and `type New<Entity> = typeof pgTable.$inferInsert`
 
 **`src/db-schemas/index.ts`** — re-export every table const + enum, then build a named `<name>Tables` aggregate and the schema maps:
@@ -191,7 +191,7 @@ export const control_plane_schemas = {} as const;
 export const tenant_schemas = dmsTables;
 ```
 
-## Step 5 — Valibot schemas
+## Step 5 — Zod schemas
 
 **`src/schemas/utils.ts`** — shared validators from dms: `IdSchema`, `NameSchema`, `FileNameSchema`, `EmailSchema`, `HexColorSchema`, `WithIdSchema` (plus dms's `FileIdSchema`/`WithFileIdSchema` — keep what your module needs).
 
@@ -200,7 +200,7 @@ export const tenant_schemas = dmsTables;
 - `Create<Entity>Schema = object({ … })` with `optional(nullable(string()))` for optional DB fields, `optional(schema, "default")` for field-level defaults, `nullish` for nullable-and-optional
 - `Update<Entity>Schema = object({ … })` with `optional(...)` for patch fields (no nullable — `undefined` = unchanged)
 - `<Entity>FiltersSchema` / options schemas with `optional(pipe(number(), integer()))` for limit/offset — never bare `integer()`
-- Types: `type Create<Entity>Input = InferOutput<typeof Create<Entity>Schema>` per schema
+- Types: `type Create<Entity>Input = z.infer<typeof Create<Entity>Schema>` per schema
 - Separate `export type {}` and `export {}` blocks per verbatimModuleSyntax
 
 **`src/schemas/index.ts`** — re-export all schemas and types from `enums.ts`, `utils.ts`, and each `<entity>.ts`, with separate export-type blocks.
@@ -219,15 +219,15 @@ export const tenant_schemas = dmsTables;
 
 ```ts
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 import { <Entity>Schema } from "../../types";
 
-const CreateInputSchema = object({ input: Create<Entity>Schema });
+const CreateInputSchema = z.object({ input: Create<Entity>Schema });
 
 export const create<Entity> = Workflow.name("<name>.<entity>.create")
   .input(CreateInputSchema)
   .handler(async ({ input }, ctx) => {
-    // 1. const parsed = parse(Create<Entity>Schema, input) — then guard (throw for business rules)
+    // 1. const parsed = z.parse(Create<Entity>Schema, input) — then guard (throw for business rules)
     // 2. Wrap every idempotent unit in ctx.step.run("step-name", async () => { ... })
     // 3. ctx.audit.write({ action, crudAction, entityId, entityType, newState, changes?, previousState?, metadata? })
     // 4. ctx.pubsub.publish(<ENTITY>_EVENTS.CREATED, payload)
@@ -272,7 +272,7 @@ export { dbSchema };
 
 **`src/runtime.ts`** (optional) — module-level singletons for config and units that workflows/services read without `ctx` (dms: `setDmsConfig`/`getDmsConfig`, `setDmsStorage`/`getDmsStorage`). `get*` throws when unset; `set*` called from the module's constructor and `$initialize`.
 
-**`src/types.ts`** — the re-export hub: DB row types, event interfaces, constants, valibot schemas/inputs, service result types, domain interfaces, and the config type. Separate `export type {}` / `export {}` blocks per source (`./db-schemas/*`, `./pubsub`, `./schemas`, `./utils/constants`, `./services/*`).
+**`src/types.ts`** — the re-export hub: DB row types, event interfaces, constants, zod schemas/inputs, service result types, domain interfaces, and the config type. Separate `export type {}` / `export {}` blocks per source (`./db-schemas/*`, `./pubsub`, `./schemas`, `./utils/constants`, `./services/*`).
 
 **`src/module.ts`** — implement `Module` following the dms pattern:
 

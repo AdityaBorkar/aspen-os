@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsTemplate } from "#/server/comms/db-schemas";
 import { TEMPLATE_EVENTS } from "#/server/comms/pubsub";
@@ -11,8 +11,7 @@ import { fetchTemplateStep } from "#/server/comms/workflow-steps/fetch-template"
 import type { JsonValue } from "#/server/types";
 import { Workflow } from "#/server/workflows";
 
-const UpdateInputSchema = object({ input: UpdateTemplateSchema });
-
+const UpdateInputSchema = z.object({ input: UpdateTemplateSchema });
 interface TemplatePatch {
 	body?: string;
 	metadata?: Record<string, JsonValue> | null;
@@ -20,12 +19,10 @@ interface TemplatePatch {
 	providerTemplateId?: string | null;
 	subject?: string | null;
 }
-
 export const updateTemplate = Workflow.name("comms.template.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const current = await ctx.step.run(fetchTemplateStep, { id: input.id });
-
 		const set: TemplatePatch = {};
 		if (input.body !== undefined && input.body !== current.body) {
 			set.body = input.body;
@@ -48,21 +45,17 @@ export const updateTemplate = Workflow.name("comms.template.update")
 		if (input.metadata !== undefined && !metadataEqual(input.metadata, current.metadata)) {
 			set.metadata = input.metadata;
 		}
-
 		if (Object.keys(set).length === 0) {
 			return current;
 		}
-
 		const [updated] = await ctx.db
 			.update(commsTemplate)
 			.set({ ...set, updated_at: new Date() })
 			.where(eq(commsTemplate.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Template with id "${input.id}" not found.`);
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -74,6 +67,5 @@ export const updateTemplate = Workflow.name("comms.template.update")
 			},
 			newState: { channel_type: updated.channel_type, name: updated.name },
 		});
-
 		return updated;
 	});

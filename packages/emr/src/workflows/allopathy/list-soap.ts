@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSoapNote } from "#/db-schemas/allopathy";
 import { SoapNoteFiltersSchema } from "#/schemas/allopathy";
 
-const ListSoapInputSchema = object({ input: SoapNoteFiltersSchema });
-
+const ListSoapInputSchema = z.object({ input: SoapNoteFiltersSchema });
 export const listSoap = Workflow.name("emr.allopathy.list-soap")
 	.input(ListSoapInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SoapNoteFiltersSchema, input);
+		const parsed = z.parse(SoapNoteFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const rows = await ctx.step.run("list-soap-notes", async () => {
 			const conditions = [eq(healthcareSoapNote.branch_id, branchId)];
 			if (parsed.encounterId) {
@@ -29,7 +27,6 @@ export const listSoap = Workflow.name("emr.allopathy.list-soap")
 				.limit(parsed.limit ?? 50)
 				.offset(parsed.offset ?? 0);
 		});
-
 		return rows.map((row) => ({
 			assessment: row.assessment,
 			branchId: row.branch_id,

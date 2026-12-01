@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabPanel, healthcareLabTest } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
 import { PanelSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const PanelInputSchema = object({ input: PanelSchema });
-
+const PanelInputSchema = z.object({ input: PanelSchema });
 export const panelCreate = Workflow.name("diagnostics.panel-create")
 	.input(PanelInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PanelSchema, input);
+		const parsed = z.parse(PanelSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (parsed.testIds.length === 0) {
 			throw new Error("Panel needs at least one test.");
 		}
@@ -34,7 +32,6 @@ export const panelCreate = Workflow.name("diagnostics.panel-create")
 		if (missing.length > 0) {
 			throw new Error(`Unknown test ids: ${missing.join(", ")}; create the test masters first.`);
 		}
-
 		const created = await ctx.step.run("create-panel", async () => {
 			const [row] = await ctx.db
 				.insert(healthcareLabPanel)
@@ -45,7 +42,6 @@ export const panelCreate = Workflow.name("diagnostics.panel-create")
 			}
 			return row;
 		});
-
 		const dto = {
 			createdAt: created.created_at.toISOString(),
 			id: created.id,

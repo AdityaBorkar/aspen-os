@@ -1,12 +1,12 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { workspaceDraft } from "#/db-schemas";
 import type { WorkspaceDraft } from "#/db-schemas/draft";
 import type { DraftStatus } from "#/utils/constants";
 
 export async function transitionDraft(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	input: {
 		fromStatuses: DraftStatus[];
 		id: string;

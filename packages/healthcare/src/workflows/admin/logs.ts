@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { AuditLogsQuerySchema } from "#/schemas/admin";
 
-const LogsInputSchema = object({ input: AuditLogsQuerySchema });
-
+const LogsInputSchema = z.object({ input: AuditLogsQuerySchema });
 export const adminLogs = Workflow.name("healthcare.admin.logs")
 	.input(LogsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AuditLogsQuerySchema, input);
+		const parsed = z.parse(AuditLogsQuerySchema, input);
 		// AuditQuery has no branch filter, so branchId is accepted but only
 		// action/entityType/limit/offset reach the query.
 		const rows = await ctx.step.run("query-audit-logs", async () =>

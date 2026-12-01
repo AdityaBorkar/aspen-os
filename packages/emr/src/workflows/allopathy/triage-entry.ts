@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTriageEntry } from "#/db-schemas/allopathy";
 import { healthcareObservation } from "#/db-schemas/observation";
@@ -12,22 +12,19 @@ import {
 } from "#/workflow-steps/canonical-dual-write";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const TriageEntryInputSchema = object({ input: CreateTriageEntrySchema });
-
+const TriageEntryInputSchema = z.object({ input: CreateTriageEntrySchema });
 export const triageEntry = Workflow.name("emr.allopathy.triage-entry")
 	.input(TriageEntryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTriageEntrySchema, input);
+		const parsed = z.parse(CreateTriageEntrySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		const [row] = await ctx.step.run("insert-triage-entry", async () =>
 			// Dual-write (HEALTHCARE-SPEC §§6, 13): legacy triage entry first,
 			// canonical observation rows second, inside one transaction. The
@@ -88,7 +85,6 @@ export const triageEntry = Workflow.name("emr.allopathy.triage-entry")
 		if (!row) {
 			throw new Error("Failed to record the triage entry.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -108,7 +104,6 @@ export const triageEntry = Workflow.name("emr.allopathy.triage-entry")
 				id: row.id,
 			});
 		});
-
 		return {
 			bpDys: row.bp_dys,
 			bpSys: row.bp_sys,

@@ -1,41 +1,33 @@
-import { boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ProviderCredentialSchema } from "#/server/comms/schemas/channel";
 import { ProviderKindSchema } from "#/server/comms/schemas/enums";
 import { MetadataSchema } from "#/server/comms/schemas/json";
 import { IdSchema, NameSchema } from "#/server/comms/schemas/utils";
 
-export const CreateProviderSchema = object({
+export const CreateProviderSchema = z.object({
 	credential: ProviderCredentialSchema,
-	defaultSenderAddress: optional(nullable(string())),
+	defaultSenderAddress: z.optional(z.nullable(z.string())),
 	kind: ProviderKindSchema,
-	metadata: optional(nullable(MetadataSchema)),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	name: NameSchema,
 });
-
-export type CreateProviderInput = InferOutput<typeof CreateProviderSchema>;
-
-export const UpdateProviderSchema = object({
-	defaultSenderAddress: optional(nullable(string())),
+export type CreateProviderInput = z.infer<typeof CreateProviderSchema>;
+export const UpdateProviderSchema = z.object({
+	defaultSenderAddress: z.optional(z.nullable(z.string())),
 	id: IdSchema,
-	metadata: optional(nullable(MetadataSchema)),
-	name: optional(NameSchema),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	name: z.optional(NameSchema),
 });
-
-export type UpdateProviderInput = InferOutput<typeof UpdateProviderSchema>;
-
-export const ProviderFiltersSchema = object({
-	isActive: optional(boolean()),
-	kind: optional(ProviderKindSchema),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type UpdateProviderInput = z.infer<typeof UpdateProviderSchema>;
+export const ProviderFiltersSchema = z.object({
+	isActive: z.optional(z.boolean()),
+	kind: z.optional(ProviderKindSchema),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type ProviderFilters = InferOutput<typeof ProviderFiltersSchema>;
-
-export const ListProvidersSchema = object({
-	filters: optional(ProviderFiltersSchema),
+export type ProviderFilters = z.infer<typeof ProviderFiltersSchema>;
+export const ListProvidersSchema = z.object({
+	filters: z.optional(ProviderFiltersSchema),
 });
-
-export type ListProvidersInput = InferOutput<typeof ListProvidersSchema>;
+export type ListProvidersInput = z.infer<typeof ListProvidersSchema>;

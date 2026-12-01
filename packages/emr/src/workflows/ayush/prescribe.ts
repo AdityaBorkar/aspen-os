@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { AYUSH_EVENTS } from "#/pubsub";
 import { AyushPrescriptionSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const PrescribeAyushInputSchema = object({ input: AyushPrescriptionSchema });
-
+const PrescribeAyushInputSchema = z.object({ input: AyushPrescriptionSchema });
 export const prescribeAyush = Workflow.name("emr.ayush.prescribe")
 	.input(PrescribeAyushInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AyushPrescriptionSchema, input);
+		const parsed = z.parse(AyushPrescriptionSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
 		const classical = parsed.items.filter((item) => item.kind === "classical");
 		const proprietary = parsed.items.filter((item) => item.kind === "proprietary");
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -37,7 +35,6 @@ export const prescribeAyush = Workflow.name("emr.ayush.prescribe")
 				id: parsed.encounterId,
 			});
 		});
-
 		return {
 			anupana: parsed.anupana ?? null,
 			branchId,

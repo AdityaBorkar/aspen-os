@@ -1,6 +1,6 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, string } from "valibot";
+import { z } from "zod";
 
 import type {
 	healthcareMasterVersion,
@@ -24,7 +24,6 @@ export const fetchCompanyStep = WorkflowStep.name("healthcare-fetch-company")
 		}
 		return row;
 	});
-
 export interface CompanyDto {
 	createdAt: string;
 	id: string;
@@ -33,7 +32,6 @@ export interface CompanyDto {
 	slug: string | null;
 	updatedAt: string;
 }
-
 export function toCompanyDto(row: typeof healthcareCompany.$inferSelect): CompanyDto {
 	return {
 		createdAt: row.created_at.toISOString(),
@@ -44,7 +42,6 @@ export function toCompanyDto(row: typeof healthcareCompany.$inferSelect): Compan
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export const fetchBranchStep = WorkflowStep.name("healthcare-fetch-branch")
 	.input(WithIdSchema)
 	.handler(async (input, ctx) => {
@@ -58,7 +55,6 @@ export const fetchBranchStep = WorkflowStep.name("healthcare-fetch-branch")
 		}
 		return row;
 	});
-
 export interface BranchDto {
 	address: string | null;
 	createdAt: string;
@@ -68,11 +64,10 @@ export interface BranchDto {
 	status: string;
 	subdomain: string;
 }
-
 export function toBranchDto(row: typeof healthcareBranch.$inferSelect): BranchDto {
 	const { address } = row.payload;
 	return {
-		address: is(string(), address) ? address : null,
+		address: z.safeParse(z.string(), address).data ?? null,
 		createdAt: row.created_at.toISOString(),
 		id: row.id,
 		name: row.name,
@@ -81,7 +76,6 @@ export function toBranchDto(row: typeof healthcareBranch.$inferSelect): BranchDt
 		subdomain: row.subdomain,
 	};
 }
-
 export interface MasterVersionDto {
 	branchId: string;
 	createdAt: string;
@@ -90,7 +84,6 @@ export interface MasterVersionDto {
 	payload: string | null;
 	version: string;
 }
-
 export function toMasterVersionDto(
 	row: typeof healthcareMasterVersion.$inferSelect,
 ): MasterVersionDto {
@@ -100,11 +93,10 @@ export function toMasterVersionDto(
 		createdAt: row.created_at.toISOString(),
 		domain: row.domain,
 		id: row.id,
-		payload: is(string(), raw) ? raw : null,
+		payload: z.safeParse(z.string(), raw).data ?? null,
 		version: row.version,
 	};
 }
-
 export interface TemplateDto {
 	body: string;
 	branchId: string;
@@ -114,7 +106,6 @@ export interface TemplateDto {
 	name: string;
 	status: string;
 }
-
 export function toTemplateDto(row: typeof healthcareTemplate.$inferSelect): TemplateDto {
 	return {
 		body: row.body,
@@ -126,7 +117,6 @@ export function toTemplateDto(row: typeof healthcareTemplate.$inferSelect): Temp
 		status: row.status,
 	};
 }
-
 export interface RecallRuleDto {
 	branchId: string;
 	createdAt: string;
@@ -136,7 +126,6 @@ export interface RecallRuleDto {
 	name: string;
 	status: string;
 }
-
 export function toRecallRuleDto(row: typeof healthcareRecallRule.$inferSelect): RecallRuleDto {
 	return {
 		branchId: row.branch_id,

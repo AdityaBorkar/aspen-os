@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareEncounterAddendum } from "#/db-schemas/encounters";
 import { ENCOUNTER_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { AddEncounterAddendumSchema } from "#/schemas/encounters";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchEncounterStep, toEncounterAddendumDto } from "#/workflow-steps/fetch-encounter";
 
-const AddendumInputSchema = object({ input: AddEncounterAddendumSchema });
-
+const AddendumInputSchema = z.object({ input: AddEncounterAddendumSchema });
 export const addEncounterAddendum = Workflow.name("healthcare.encounters.addendum")
 	.input(AddendumInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AddEncounterAddendumSchema, input);
+		const parsed = z.parse(AddEncounterAddendumSchema, input);
 		// Addenda are the only writes allowed after sign, so this uses the plain
 		// fetch step (no open-status gate) deliberately.
 		const encounter = await ctx.step.run(fetchEncounterStep, {

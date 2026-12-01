@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { calendarEvent } from "#/db-schemas";
 import { EVENT_EVENTS } from "#/pubsub";
@@ -8,23 +8,19 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, CALENDAR_AUDIENCE } from "#/utils/cons
 import { validateEventWindow, validateSourceLink } from "#/workflow-steps/event-service";
 import { toEventPayload } from "#/workflow-steps/payloads";
 
-const CreateInputSchema = object({ input: CreateEventSchema });
-
+const CreateInputSchema = z.object({ input: CreateEventSchema });
 export const createEvent = Workflow.name("calendar.event.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateEventSchema, input);
-
+		const parsed = z.parse(CreateEventSchema, input);
 		if (
 			parsed.audienceType !== CALENDAR_AUDIENCE.ORGANIZATION &&
 			(parsed.audienceId === undefined || parsed.audienceId === null || parsed.audienceId === "")
 		) {
 			throw new Error("audienceId is required for group or user audiences");
 		}
-
 		validateEventWindow(parsed);
 		validateSourceLink(parsed.sourceType, parsed.sourceEntityId);
-
 		const [created] = await ctx.db
 			.insert(calendarEvent)
 			.values({
@@ -45,11 +41,9 @@ export const createEvent = Workflow.name("calendar.event.create")
 				title: parsed.title,
 			})
 			.returning();
-
 		if (!created) {
 			throw new Error("Failed to create event.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -62,13 +56,11 @@ export const createEvent = Workflow.name("calendar.event.create")
 					title: created.title,
 				},
 			});
-
 			await ctx.pubsub.publish(EVENT_EVENTS.CREATED, {
 				event: toEventPayload(created),
 				sourceEntityId: created.source_entity_id,
 				sourceType: created.source_type,
 			});
 		});
-
 		return created;
 	});

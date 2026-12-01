@@ -18,7 +18,7 @@ type CalendarDb = WorkflowContext["db"];
  */
 export async function actorGroupIds(db: CalendarDb, actorId: string): Promise<string[]> {
 	try {
-		const rows = await db.execute<{ groupId: string }>(
+		const { rows } = await db.execute<{ groupId: string }>(
 			sql`SELECT gm.group_id AS "groupId"
           FROM employee_group_member gm
           JOIN hr_user hu ON hu.employee_id = gm.employee_id
@@ -79,7 +79,7 @@ export async function audienceRecipientUserIds(
 ): Promise<string[]> {
 	try {
 		if (audienceType === CALENDAR_AUDIENCE.ORGANIZATION) {
-			const rows = await db.execute<{ userId: string }>(
+			const { rows } = await db.execute<{ userId: string }>(
 				sql`SELECT user_id AS "userId" FROM hr_user WHERE is_active = true`,
 			);
 			return [...new Set(rows.map((row) => row.userId))];
@@ -88,7 +88,7 @@ export async function audienceRecipientUserIds(
 			if (!audienceId) {
 				return [];
 			}
-			const rows = await db.execute<{ userId: string }>(
+			const { rows } = await db.execute<{ userId: string }>(
 				sql`SELECT hu.user_id AS "userId"
             FROM employee_group_member gm
             JOIN hr_user hu ON hu.employee_id = gm.employee_id

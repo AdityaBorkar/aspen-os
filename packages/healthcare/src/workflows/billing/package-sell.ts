@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageBalance } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
@@ -10,12 +10,11 @@ import {
 	packageExpiryAt,
 } from "#/workflows/shared/package-lifecycle";
 
-const PackageSellInputSchema = object({ input: CreatePackageBalanceSchema });
-
+const PackageSellInputSchema = z.object({ input: CreatePackageBalanceSchema });
 export const packageSell = Workflow.name("healthcare.billing.package-sell")
 	.input(PackageSellInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePackageBalanceSchema, input);
+		const parsed = z.parse(CreatePackageBalanceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const validityDays = parsed.validityDays ?? BILLING_PACKAGE_DEFAULT_VALIDITY_DAYS;
 		const [row] = await ctx.step.run("insert-package", async () =>

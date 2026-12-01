@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareComplianceEvidence } from "#/db-schemas/operations";
 import { complianceDocumentName } from "#/integrations/compliance";
@@ -7,12 +7,11 @@ import { OPERATIONS_EVENTS } from "#/pubsub";
 import { RecordComplianceEvidenceSchema } from "#/schemas/operations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ComplianceEvidenceInputSchema = object({ input: RecordComplianceEvidenceSchema });
-
+const ComplianceEvidenceInputSchema = z.object({ input: RecordComplianceEvidenceSchema });
 export const complianceEvidence = Workflow.name("healthcare.operations.compliance-evidence")
 	.input(ComplianceEvidenceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordComplianceEvidenceSchema, input);
+		const parsed = z.parse(RecordComplianceEvidenceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-evidence", async () =>
 			ctx.db

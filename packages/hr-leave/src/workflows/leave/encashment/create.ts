@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leaveEncashment } from "#/db-schemas";
 import { CreateLeaveEncashmentSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeaveEncashmentSchema,
 });
-
 export const createLeaveEncashment = Workflow.name("hr.leave.encashment.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(leaveEncashment)
 			.values({
@@ -23,6 +21,5 @@ export const createLeaveEncashment = Workflow.name("hr.leave.encashment.create")
 				leave_type: parsed.leaveType,
 			})
 			.returning();
-
 		return result;
 	});

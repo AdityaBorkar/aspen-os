@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareExplorerGrant } from "#/db-schemas/operations";
 import { OPERATIONS_EVENTS } from "#/pubsub";
 import { GrantExplorerSchema } from "#/schemas/operations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ExplorerGrantInputSchema = object({ input: GrantExplorerSchema });
-
+const ExplorerGrantInputSchema = z.object({ input: GrantExplorerSchema });
 export const explorerGrant = Workflow.name("healthcare.operations.explorer-grant")
 	.input(ExplorerGrantInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(GrantExplorerSchema, input);
+		const parsed = z.parse(GrantExplorerSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-grant", async () =>
 			ctx.db

@@ -1,5 +1,5 @@
 import type { WorkflowContext } from "@aspen-os/platform/server";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import type { AuditTrailFilters } from "#/schemas";
 import { AuditTrailFiltersSchema } from "#/schemas";
@@ -10,9 +10,12 @@ import type { AuditTrailFilter } from "#/workflows/utils";
 export async function fetchAuditEntries(
 	ctx: WorkflowContext,
 	filters?: AuditTrailFilters,
-	entity?: { entityId: string; entityType: AuditEntityType },
+	entity?: {
+		entityId: string;
+		entityType: AuditEntityType;
+	},
 ) {
-	const parsed = filters ? parse(AuditTrailFiltersSchema, filters) : {};
+	const parsed = filters ? z.parse(AuditTrailFiltersSchema, filters) : {};
 	const filter: AuditTrailFilter = toFilter(parsed);
 	if (entity) {
 		filter.entityId = entity.entityId;
@@ -21,7 +24,6 @@ export async function fetchAuditEntries(
 	const rows = await ctx.audit.query(filter);
 	return rows.map(normalize);
 }
-
 export function serializeAuditEntry(entry: ReturnType<typeof normalize>) {
 	return {
 		action: entry.action,

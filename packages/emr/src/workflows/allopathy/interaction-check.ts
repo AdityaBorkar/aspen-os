@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAllergy } from "#/db-schemas/patient";
 import { CheckInteractionSchema } from "#/schemas/allopathy";
 
-const CheckInteractionInputSchema = object({ input: CheckInteractionSchema });
-
+const CheckInteractionInputSchema = z.object({ input: CheckInteractionSchema });
 export interface InteractionWarning {
 	drug: string;
 	kind: "allergy" | "interaction";
 	message: string;
 }
-
 const KNOWN_PAIRS: [string, string, string][] = [
 	["warfarin", "aspirin", "Bleeding risk: warfarin + aspirin"],
 	["warfarin", "nsaid", "Bleeding risk: warfarin + NSAID"],
@@ -20,13 +18,11 @@ const KNOWN_PAIRS: [string, string, string][] = [
 	["lithium", "nsaid", "Lithium toxicity risk with NSAID"],
 	["ace inhibitor", "potassium", "Hyperkalemia risk: ACE inhibitor + potassium"],
 ];
-
 export const checkInteraction = Workflow.name("emr.allopathy.check-interaction")
 	.input(CheckInteractionInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CheckInteractionSchema, input);
+		const parsed = z.parse(CheckInteractionSchema, input);
 		const normalized = parsed.drugs.map((drugName) => drugName.trim().toLowerCase());
-
 		const allergyRows = await ctx.step.run("fetch-allergies", async () =>
 			ctx.db
 				.select()
@@ -37,7 +33,6 @@ export const checkInteraction = Workflow.name("emr.allopathy.check-interaction")
 			...allergyRows.map((allergyRow) => allergyRow.name.trim().toLowerCase()),
 			...parsed.allergies.map((allergy) => allergy.trim().toLowerCase()),
 		]);
-
 		const warnings: InteractionWarning[] = [];
 		for (const drug of parsed.drugs) {
 			const key = drug.trim().toLowerCase();
@@ -58,7 +53,6 @@ export const checkInteraction = Workflow.name("emr.allopathy.check-interaction")
 				warnings.push({ drug: `${firstDrug} + ${secondDrug}`, kind: "interaction", message });
 			}
 		}
-
 		const acked = new Set(parsed.acknowledged);
 		const unacknowledged = warnings.filter(
 			(warning) => !acked.has(`${warning.drug}:${warning.message}`) && !acked.has(warning.message),

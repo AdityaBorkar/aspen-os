@@ -1,20 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import type { UploadBulkInput } from "#/types";
 import { UploadBulkSchema } from "#/types";
 import { uploadFile } from "#/workflows/file/upload";
 
-const UploadBulkInputSchema = object({ input: UploadBulkSchema });
-
+const UploadBulkInputSchema = z.object({ input: UploadBulkSchema });
 type BulkItem = UploadBulkInput["inputs"][number];
-
 export const uploadBulkFiles = Workflow.name("dms.file.upload-bulk")
 	.input(UploadBulkInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UploadBulkSchema, input);
+		const parsed = z.parse(UploadBulkSchema, input);
 		const batchId = parsed.batchId ?? crypto.randomUUID();
-
 		const runOne = async (index: number, item: BulkItem) => {
 			try {
 				const file = await uploadFile.run(
@@ -36,9 +33,11 @@ export const uploadBulkFiles = Workflow.name("dms.file.upload-bulk")
 				};
 			}
 		};
-
 		const files: Awaited<ReturnType<typeof uploadFile.run>>[] = [];
-		const failed: { error: string; index: number }[] = [];
+		const failed: {
+			error: string;
+			index: number;
+		}[] = [];
 		const CONCURRENCY = 5;
 		// oxlint-disable eslint/no-await-in-loop
 		for (let start = 0; start < parsed.inputs.length; start += CONCURRENCY) {
@@ -53,6 +52,5 @@ export const uploadBulkFiles = Workflow.name("dms.file.upload-bulk")
 			}
 		}
 		// oxlint-enable eslint/no-await-in-loop
-
 		return { batchId, failed, files, succeeded: files };
 	});

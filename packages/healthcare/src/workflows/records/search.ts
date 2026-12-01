@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument, healthcareMedicalRegister } from "#/db-schemas/records";
 import { SearchRecordsSchema } from "#/schemas/records";
 
-const SearchInputSchema = object({ input: SearchRecordsSchema });
-
+const SearchInputSchema = z.object({ input: SearchRecordsSchema });
 export const search = Workflow.name("healthcare.records.search")
 	.input(SearchInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SearchRecordsSchema, input);
+		const parsed = z.parse(SearchRecordsSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const query = parsed.q.toLowerCase();
 		const [docs, registers] = await ctx.step.run("load-search", async () =>

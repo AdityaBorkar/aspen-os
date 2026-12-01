@@ -1,23 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { attendanceRequest } from "#/db-schemas";
 import { assertUpdated, fetchAttendanceRequest, requireStatus } from "#/workflows/fetch";
 
-const InputSchema = object({
-	approvedBy: pipe(string(), minLength(1, "approvedBy is required")),
-	id: pipe(string(), minLength(1, "id is required")),
+const InputSchema = z.object({
+	approvedBy: z.string().min(1, "approvedBy is required"),
+	id: z.string().min(1, "id is required"),
 });
-
 export const approveAttendanceRequest = Workflow.name("hr.attendance.request.approve")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, approvedBy } = input;
-
 		const request = await fetchAttendanceRequest(ctx.db, id);
 		requireStatus(request, "pending", `Attendance request "${id}"`);
-
 		const [updated] = await ctx.db
 			.update(attendanceRequest)
 			.set({
@@ -28,6 +25,5 @@ export const approveAttendanceRequest = Workflow.name("hr.attendance.request.app
 			})
 			.where(eq(attendanceRequest.id, id))
 			.returning();
-
 		return assertUpdated(updated, `Attendance request "${id}"`);
 	});

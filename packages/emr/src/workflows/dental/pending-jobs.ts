@@ -1,20 +1,19 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabJob } from "#/db-schemas/dental";
 import { PendingJobsFiltersSchema } from "#/schemas/dental";
 
-const PendingJobsInputSchema = object({ input: PendingJobsFiltersSchema });
-
+const PendingJobsInputSchema = z.object({ input: PendingJobsFiltersSchema });
 export const pendingJobs = Workflow.name("emr.dental.pending-jobs")
 	.input(PendingJobsInputSchema)
 	.handler(async ({ input }, ctx) => {
 		// Dental lab jobs are a clinical read view; fulfilment lives in
 		// tasks.task via the tasks.healthcare-bridge. This view keeps clinical
 		// staging/overdue display without owning status/automation.
-		const parsed = parse(PendingJobsFiltersSchema, input);
+		const parsed = z.parse(PendingJobsFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const clauses = [
 			eq(healthcareLabJob.branch_id, branchId),
@@ -39,7 +38,7 @@ export const pendingJobs = Workflow.name("emr.dental.pending-jobs")
 		const now = Date.now();
 		return jobs.map((row) => {
 			const spec: Record<string, JsonValue> = row.payload;
-			const dueDate = is(string(), spec.dueDate) ? spec.dueDate : null;
+			const dueDate = z.safeParse(z.string(), spec.dueDate).data ?? null;
 			const overdue = dueDate ? new Date(dueDate).getTime() < now : false;
 			return {
 				branchId: row.branch_id,
@@ -49,12 +48,12 @@ export const pendingJobs = Workflow.name("emr.dental.pending-jobs")
 				id: row.id,
 				kind: row.kind,
 				labName: row.lab_name,
-				metal: is(string(), spec.metal) ? spec.metal : null,
+				metal: z.safeParse(z.string(), spec.metal).data ?? null,
 				overdue,
 				patientId: row.patient_id,
 				planId: row.plan_id,
-				qcNote: is(string(), spec.qcNote) ? spec.qcNote : null,
-				shade: is(string(), spec.shade) ? spec.shade : null,
+				qcNote: z.safeParse(z.string(), spec.qcNote).data ?? null,
+				shade: z.safeParse(z.string(), spec.shade).data ?? null,
 				status: row.status,
 				tooth: row.tooth,
 			};

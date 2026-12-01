@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLeaveBlock } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateLeaveBlockSchema } from "#/schemas/practitioners";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toLeaveBlockDto } from "#/workflow-steps/fetch-practitioner";
 
-const BlockLeaveInputSchema = object({ input: CreateLeaveBlockSchema });
-
+const BlockLeaveInputSchema = z.object({ input: CreateLeaveBlockSchema });
 export const blockPractitionerLeave = Workflow.name("healthcare.practitioners.block-leave")
 	.input(BlockLeaveInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateLeaveBlockSchema, input);
+		const parsed = z.parse(CreateLeaveBlockSchema, input);
 		if (parsed.to < parsed.from) {
 			throw new Error(`Leave end (${parsed.to}) cannot be before start (${parsed.from}).`);
 		}

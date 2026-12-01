@@ -1,8 +1,8 @@
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { SearchOptionsSchema } from "#/types";
 
-export const SearchInputSchema = object({
+export const SearchInputSchema = z.object({
 	options: SearchOptionsSchema,
-	query: string(),
+	query: z.string(),
 });

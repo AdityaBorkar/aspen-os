@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRadioBooking, healthcareRadioReport } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,24 +8,21 @@ import { RadioAuthorizeSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRadioBookingStep } from "#/workflow-steps/fetch-diagnostics";
 
-const RadioAuthorizeInputSchema = object({ input: RadioAuthorizeSchema });
-
+const RadioAuthorizeInputSchema = z.object({ input: RadioAuthorizeSchema });
 export const radioAuthorize = Workflow.name("diagnostics.radio-authorize")
 	.input(RadioAuthorizeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RadioAuthorizeSchema, input);
+		const parsed = z.parse(RadioAuthorizeSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const booking = await ctx.step.run(fetchRadioBookingStep, { id: parsed.bookingId });
 		if (booking.branch_id !== branchId) {
 			throw new Error("Booking belongs to a different branch; verify the booking and retry.");
 		}
 		const rawDetail = booking.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "booked";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "booked";
 		if (detail === "cancelled") {
 			throw new Error("Booking is cancelled; it cannot be authorized.");
 		}
-
 		const reports = await ctx.step.run("fetch-reports", async () =>
 			ctx.db
 				.select()
@@ -50,11 +47,13 @@ export const radioAuthorize = Workflow.name("diagnostics.radio-authorize")
 		if (!target.impression) {
 			throw new Error("Report impression is missing; add the impression before authorizing.");
 		}
-
 		const rawAuthorizedVersion = booking.payload.authorizedVersion;
-		const authorizedVersion = is(number(), rawAuthorizedVersion) ? rawAuthorizedVersion : 0;
+		const authorizedVersion = z.safeParse(z.number(), rawAuthorizedVersion).data ?? 0;
 		const isResign = authorizedVersion > 0 && target.version > authorizedVersion;
-		let resignDiff: { dmsFileChanged: boolean; impressionChanged: boolean } | null = null;
+		let resignDiff: {
+			dmsFileChanged: boolean;
+			impressionChanged: boolean;
+		} | null = null;
 		if (isResign) {
 			const prior = sorted.find((report) => report.version === authorizedVersion) ?? null;
 			resignDiff = {
@@ -62,7 +61,6 @@ export const radioAuthorize = Workflow.name("diagnostics.radio-authorize")
 				impressionChanged: prior ? prior.impression !== target.impression : true,
 			};
 		}
-
 		await ctx.step.run("authorize-report", async () => {
 			await ctx.db
 				.update(healthcareRadioReport)
@@ -83,7 +81,6 @@ export const radioAuthorize = Workflow.name("diagnostics.radio-authorize")
 				})
 				.where(eq(healthcareRadioBooking.id, booking.id));
 		});
-
 		const dto = {
 			bookingId: booking.id,
 			resign: isResign,

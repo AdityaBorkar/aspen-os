@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePatient } from "#/db-schemas/patient";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -10,14 +10,12 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toPatientDto } from "#/workflow-steps/fetch-patient";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const RegisterInputSchema = object({ input: CreatePatientSchema });
-
+const RegisterInputSchema = z.object({ input: CreatePatientSchema });
 export const registerPatient = Workflow.name("healthcare.patients.register")
 	.input(RegisterInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePatientSchema, input);
+		const parsed = z.parse(CreatePatientSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const dupes = await ctx.step.run("dedupe-check", async () => {
 			const conditions = [];
 			if (parsed.phone) {
@@ -51,10 +49,8 @@ export const registerPatient = Workflow.name("healthcare.patients.register")
 				`Possible duplicate of ${first.uhid} (${first.full_name}); open that record or file a merge request instead of registering again.`,
 			);
 		}
-
 		const no = await ctx.step.run(nextHealthcareSeries, { input: { series: "uhid" } });
 		const uhid = `UHID-${String(no).padStart(6, "0")}`;
-
 		const [row] = await ctx.step.run("insert-patient", async () =>
 			ctx.db
 				.insert(healthcarePatient)
@@ -76,7 +72,6 @@ export const registerPatient = Workflow.name("healthcare.patients.register")
 		if (!row) {
 			throw new Error("Failed to register patient.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -93,6 +88,5 @@ export const registerPatient = Workflow.name("healthcare.patients.register")
 				id: row.id,
 			});
 		});
-
 		return toPatientDto(row);
 	});

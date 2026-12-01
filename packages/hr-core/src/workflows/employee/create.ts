@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { employee } from "#/db-schemas";
 import { CreateEmployeeSchema } from "#/types";
 import { ensureEmployeeIdUnique } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateEmployeeSchema,
 });
-
 export const create = Workflow.name("hr.employee.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Check for unique employee ID
 		await ensureEmployeeIdUnique(ctx.db, parsed.employeeId);
-
 		const [result] = await ctx.db
 			.insert(employee)
 			.values({
@@ -59,6 +56,5 @@ export const create = Workflow.name("hr.employee.create")
 				work_phone: parsed.workPhone ?? null,
 			})
 			.returning();
-
 		return result;
 	});

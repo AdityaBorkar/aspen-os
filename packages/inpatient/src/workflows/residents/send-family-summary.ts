@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareResident } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -9,15 +9,13 @@ import { FamilySummarySendSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const SendFamilySummaryInputSchema = object({ input: FamilySummarySendSchema });
-
+const SendFamilySummaryInputSchema = z.object({ input: FamilySummarySendSchema });
 export const sendFamilySummary = Workflow.name("inpatient.residents.send-family-summary")
 	.input(SendFamilySummaryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FamilySummarySendSchema, input);
+		const parsed = z.parse(FamilySummarySendSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.id });
 		const channel = parsed.channel ?? "whatsapp";
 		const delivery = {
@@ -34,7 +32,6 @@ export const sendFamilySummary = Workflow.name("inpatient.residents.send-family-
 				.set({ payload: { ...resident.payload, deliveries } })
 				.where(eq(healthcareResident.id, resident.id));
 		});
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -58,6 +55,5 @@ export const sendFamilySummary = Workflow.name("inpatient.residents.send-family-
 				id: resident.id,
 			});
 		});
-
 		return { deliveries, residentId: resident.id };
 	});

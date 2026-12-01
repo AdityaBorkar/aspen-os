@@ -2,7 +2,7 @@ import { Workflow } from "@aspen-os/platform/server";
 import type { DatabaseUnit } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { TENANT_EVENTS } from "#/pubsub";
@@ -13,7 +13,7 @@ import { requireAuth } from "#/utils/require-auth";
 export function createOnboardTenant(dbUnit: DatabaseUnit) {
 	return Workflow.name("tenant.onboard")
 		.input(
-			object({
+			z.object({
 				tenant: ProvisionTenantSchema,
 				userId: IdSchema,
 			}),
@@ -21,7 +21,6 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 		.handler(async (input, ctx) => {
 			const auth = requireAuth(ctx);
 			const parsed = input.tenant;
-
 			const org = await ctx.step.run("create-organization", async () =>
 				auth.service.api.createOrganization({
 					body: {
@@ -32,9 +31,7 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 					},
 				}),
 			);
-
 			const tenantId = org.id;
-
 			const provisioning = await ctx.step
 				.run("provision-tenant", async () => dbUnit.provisionTenant(tenantId))
 				.catch(async (error) => {
@@ -54,7 +51,6 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 					}
 					throw error;
 				});
-
 			await ctx.step.run("seed-profile", async () => {
 				await dbUnit.seedTenantDb(provisioning, async (tenantDb) => {
 					await tenantDb.insert(organizations).values({
@@ -66,7 +62,6 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 					});
 				});
 			});
-
 			await ctx.step.run("record-tenant", async () => {
 				await ctx.db.insert(managedOrganization).values({
 					id: tenantId,
@@ -76,7 +71,6 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 					status: "onboarding",
 				});
 			});
-
 			await ctx.step.run("audit-and-notify", async () => {
 				await ctx.audit.write({
 					action: AUDIT_ACTION.TENANT_PROVISIONED,
@@ -91,13 +85,11 @@ export function createOnboardTenant(dbUnit: DatabaseUnit) {
 						status: "onboarding",
 					},
 				});
-
 				await ctx.pubsub.publish(TENANT_EVENTS.PROVISIONED, {
 					serviceProviderId: parsed.serviceProviderId ?? undefined,
 					tenantId,
 				});
 			});
-
 			return { tenantId };
 		});
 }

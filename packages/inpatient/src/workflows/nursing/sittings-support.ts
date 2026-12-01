@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDaycareSitting } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordSittingSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SittingsSupportInputSchema = object({ input: RecordSittingSchema });
-
+const SittingsSupportInputSchema = z.object({ input: RecordSittingSchema });
 export const sittingsSupport = Workflow.name("inpatient.nursing.sittings-support")
 	.input(SittingsSupportInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordSittingSchema, input);
+		const parsed = z.parse(RecordSittingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		// D5: consent gate deleted with the consent stores. consent_id is legacy
 		// history only; new rows always write null.

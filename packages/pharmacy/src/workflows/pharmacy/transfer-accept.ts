@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareStockTransfer } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -8,14 +8,12 @@ import { TransferAcceptSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchStockTransferStep } from "#/workflow-steps/fetch-pharmacy";
 
-const TransferAcceptInputSchema = object({ input: TransferAcceptSchema });
-
+const TransferAcceptInputSchema = z.object({ input: TransferAcceptSchema });
 export const transferAccept = Workflow.name("pharmacy.transfer-accept")
 	.input(TransferAcceptInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TransferAcceptSchema, input);
+		const parsed = z.parse(TransferAcceptSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const trf = await ctx.step.run(fetchStockTransferStep, { id: parsed.transferId });
 		if (trf.branch_id !== branchId) {
 			throw new Error("Transfer belongs to a different branch; verify the transfer and retry.");
@@ -27,7 +25,6 @@ export const transferAccept = Workflow.name("pharmacy.transfer-accept")
 		if (decision === "reject" && !parsed.reason) {
 			throw new Error("Rejecting a transfer requires a reason; provide reason and retry.");
 		}
-
 		const decided = await ctx.step.run("decide-transfer", async () => {
 			if (decision === "reject") {
 				const [rejected] = await ctx.db
@@ -55,7 +52,6 @@ export const transferAccept = Workflow.name("pharmacy.transfer-accept")
 			}
 			return row;
 		});
-
 		const dto = {
 			acceptedBy: decided.accepted_by,
 			decision,

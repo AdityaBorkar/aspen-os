@@ -1,29 +1,25 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { array, is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareQcLog } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
 import { QcLogSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const QcLogInputSchema = object({ input: QcLogSchema });
-
-const ReagentLotsSchema = array(string());
-
+const QcLogInputSchema = z.object({ input: QcLogSchema });
+const ReagentLotsSchema = z.array(z.string());
 function readQcPayload(payload: Record<string, JsonValue>) {
-	const deviations = is(string(), payload.deviations) ? payload.deviations : null;
-	const reagentLots = is(ReagentLotsSchema, payload.reagentLots) ? payload.reagentLots : [];
-	const testFamily = is(string(), payload.testFamily) ? payload.testFamily : null;
+	const deviations = z.safeParse(z.string(), payload.deviations).data ?? null;
+	const reagentLots = z.safeParse(ReagentLotsSchema, payload.reagentLots).data ?? [];
+	const testFamily = z.safeParse(z.string(), payload.testFamily).data ?? null;
 	return { deviations, reagentLots, testFamily };
 }
-
 export const qcLog = Workflow.name("diagnostics.qc-log")
 	.input(QcLogInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(QcLogSchema, input);
+		const parsed = z.parse(QcLogSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const created = await ctx.step.run("record-qc", async () => {
 			const [row] = await ctx.db
 				.insert(healthcareQcLog)
@@ -46,7 +42,6 @@ export const qcLog = Workflow.name("diagnostics.qc-log")
 			}
 			return row;
 		});
-
 		const qcPayload = readQcPayload(created.payload);
 		const dto = {
 			deviations: qcPayload.deviations,

@@ -1,5 +1,4 @@
-import { is, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcareAppointment } from "#/db-schemas/appointments";
 import type { FhirExtensionInput } from "./fhir-extension";
@@ -12,12 +11,10 @@ export type FhirSlotStatus =
 	| "busy-unavailable"
 	| "entered-in-error"
 	| "free";
-
 export interface FhirAppointmentParticipant {
 	actor: string;
 	status: "accepted" | "needs-action";
 }
-
 export interface FhirAppointmentView {
 	description: string | null;
 	end: string;
@@ -32,7 +29,6 @@ export interface FhirAppointmentView {
 	status: AppointmentStatusCanonical;
 	subject: string;
 }
-
 export interface FhirSlotProjection {
 	end: string;
 	id: string;
@@ -40,12 +36,10 @@ export interface FhirSlotProjection {
 	start: string;
 	status: FhirSlotStatus;
 }
-
 export interface FhirSlotWindow {
 	end: string;
 	start: string;
 }
-
 const APPOINTMENT_STATUS_VIEW = {
 	booked: APPOINTMENT_STATUS_MAP.BOOKED,
 	cancelled: APPOINTMENT_STATUS_MAP.CANCELLED,
@@ -57,7 +51,6 @@ const APPOINTMENT_STATUS_VIEW = {
 	"no-show": APPOINTMENT_STATUS_MAP.NO_SHOW,
 	rescheduled: APPOINTMENT_STATUS_MAP.RESCHEDULED,
 } as const;
-
 const SLOT_STATUS_VIEW = {
 	booked: "busy",
 	cancelled: "free",
@@ -69,15 +62,11 @@ const SLOT_STATUS_VIEW = {
 	"no-show": "busy-unavailable",
 	rescheduled: "free",
 } as const;
-
 const DEFAULT_SLOT_MIN = 15;
-
-const AppointmentFhirOverlaySchema = object({
-	rescheduled_to: optional(string()),
+const AppointmentFhirOverlaySchema = z.object({
+	rescheduled_to: z.optional(z.string()),
 });
-
-type AppointmentFhirOverlay = InferOutput<typeof AppointmentFhirOverlaySchema>;
-
+type AppointmentFhirOverlay = z.infer<typeof AppointmentFhirOverlaySchema>;
 function readOverlay(payload: HealthcareAppointment["payload"]): AppointmentFhirOverlay | null {
 	if (payload === null || payload === undefined) {
 		return null;
@@ -86,20 +75,17 @@ function readOverlay(payload: HealthcareAppointment["payload"]): AppointmentFhir
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return null;
 	}
-	return is(AppointmentFhirOverlaySchema, raw) ? raw : null;
+	return z.safeParse(AppointmentFhirOverlaySchema, raw).data ?? null;
 }
-
 function slotWindow(slotStart: Date, durationMin: number | null): FhirSlotWindow {
 	const minutes = durationMin ?? DEFAULT_SLOT_MIN;
 	const start = slotStart.toISOString();
 	const end = new Date(slotStart.getTime() + minutes * 60_000).toISOString();
 	return { end, start };
 }
-
 export function toFhirAppointmentView(row: HealthcareAppointment): FhirAppointmentView {
 	const overlay = readOverlay(row.payload);
 	const window = slotWindow(row.slot_start, row.duration_min);
-
 	const participant: FhirAppointmentParticipant[] = [
 		{
 			actor: `Patient/${row.patient_id}`,
@@ -110,7 +96,6 @@ export function toFhirAppointmentView(row: HealthcareAppointment): FhirAppointme
 			status: row.status === "cancelled" ? "needs-action" : "accepted",
 		},
 	];
-
 	const extension: FhirExtensionInput[] = [
 		{ url: "urn:aspen-os:appointment-tele", valueString: String(row.tele) },
 		{ url: "urn:aspen-os:appointment-daycare", valueString: String(row.daycare) },
@@ -121,7 +106,6 @@ export function toFhirAppointmentView(row: HealthcareAppointment): FhirAppointme
 			valueString: overlay.rescheduled_to,
 		});
 	}
-
 	return {
 		description: row.service_id,
 		end: window.end,
@@ -137,7 +121,6 @@ export function toFhirAppointmentView(row: HealthcareAppointment): FhirAppointme
 		subject: `Patient/${row.patient_id}`,
 	};
 }
-
 export function toFhirSlotProjection(row: HealthcareAppointment): FhirSlotProjection {
 	const window = slotWindow(row.slot_start, row.duration_min);
 	return {

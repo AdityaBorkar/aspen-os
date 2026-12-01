@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { masterAddress } from "#/db-schemas";
 import { ADDRESS_EVENTS } from "#/pubsub";
@@ -9,16 +9,14 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchAddressStep } from "#/workflow-steps/fetch-address";
 
-const UpdateInputSchema = object({
-	id: string(),
+const UpdateInputSchema = z.object({
+	id: z.string(),
 	patch: UpdateAddressSchema,
 });
-
 export const updateAddress = Workflow.name("masters.address.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		await ctx.step.run(fetchAddressStep, { id: input.id });
-
 		const updates = stripUndefined({
 			city: input.patch.city,
 			country: input.patch.country?.toUpperCase(),
@@ -29,17 +27,14 @@ export const updateAddress = Workflow.name("masters.address.update")
 			postal_code: input.patch.postalCode,
 			state: input.patch.state,
 		});
-
 		const [updated] = await ctx.db
 			.update(masterAddress)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(masterAddress.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Address with id "${input.id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -48,7 +43,6 @@ export const updateAddress = Workflow.name("masters.address.update")
 				entityId: updated.id,
 				entityType: AUDIT_ENTITY_TYPE.ADDRESS,
 			});
-
 			await ctx.pubsub.publish(ADDRESS_EVENTS.UPDATED, {
 				address: { id: updated.id },
 				changes: updates,
@@ -56,6 +50,5 @@ export const updateAddress = Workflow.name("masters.address.update")
 				entityType: updated.entity_type,
 			});
 		});
-
 		return updated;
 	});

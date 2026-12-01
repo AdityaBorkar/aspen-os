@@ -1,178 +1,138 @@
-import { boolean, integer, minLength, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema } from "#/schemas/utils";
 
-const AppointmentId = pipe(string(), minLength(1, "Appointment ID is required"));
-
-export const BookAppointmentSchema = object({
+const AppointmentId = z.string().min(1, "Appointment ID is required");
+export const BookAppointmentSchema = z.object({
 	branchId: BranchIdSchema,
-	daycare: optional(boolean(), false),
-	durationMin: optional(pipe(number(), integer())),
-	facilityId: optional(string()),
-	note: optional(string()),
-	patientId: pipe(string(), minLength(1, "Patient ID is required")),
-	practitionerId: pipe(string(), minLength(1, "Practitioner ID is required")),
-	pricelist: optional(string(), "standard"),
-	serviceId: optional(string()),
-	slotStart: pipe(string(), minLength(1, "Slot start is required")),
+	daycare: z.optional(z.boolean()).default(false),
+	durationMin: z.optional(z.number().int()),
+	facilityId: z.optional(z.string()),
+	note: z.optional(z.string()),
+	patientId: z.string().min(1, "Patient ID is required"),
+	practitionerId: z.string().min(1, "Practitioner ID is required"),
+	pricelist: z.optional(z.string()).default("standard"),
+	serviceId: z.optional(z.string()),
+	slotStart: z.string().min(1, "Slot start is required"),
 });
-
-export type BookAppointmentInput = InferOutput<typeof BookAppointmentSchema>;
-
-export const AppointmentIdSchema = object({ id: AppointmentId });
-
-export type AppointmentIdInput = InferOutput<typeof AppointmentIdSchema>;
-
-export const RescheduleAppointmentSchema = object({
+export type BookAppointmentInput = z.infer<typeof BookAppointmentSchema>;
+export const AppointmentIdSchema = z.object({ id: AppointmentId });
+export type AppointmentIdInput = z.infer<typeof AppointmentIdSchema>;
+export const RescheduleAppointmentSchema = z.object({
 	id: AppointmentId,
-	reason: pipe(string(), minLength(1, "Reschedule reason is required")),
-	slotStart: pipe(string(), minLength(1, "New slot start is required")),
+	reason: z.string().min(1, "Reschedule reason is required"),
+	slotStart: z.string().min(1, "New slot start is required"),
 });
-
-export type RescheduleAppointmentInput = InferOutput<typeof RescheduleAppointmentSchema>;
-
-export const CancelAppointmentSchema = object({
+export type RescheduleAppointmentInput = z.infer<typeof RescheduleAppointmentSchema>;
+export const CancelAppointmentSchema = z.object({
 	id: AppointmentId,
-	reason: pipe(string(), minLength(1, "Cancel reason is required")),
+	reason: z.string().min(1, "Cancel reason is required"),
 });
-
-export type CancelAppointmentInput = InferOutput<typeof CancelAppointmentSchema>;
-
-export const ComputeSlotsSchema = object({
+export type CancelAppointmentInput = z.infer<typeof CancelAppointmentSchema>;
+export const ComputeSlotsSchema = z.object({
 	branchId: BranchIdSchema,
-	date: pipe(string(), minLength(1, "Date is required")),
-	facilityId: optional(string()),
-	practitionerId: pipe(string(), minLength(1, "Practitioner ID is required")),
+	date: z.string().min(1, "Date is required"),
+	facilityId: z.optional(z.string()),
+	practitionerId: z.string().min(1, "Practitioner ID is required"),
 });
-
-export type ComputeSlotsInput = InferOutput<typeof ComputeSlotsSchema>;
-
-export const QueueQuerySchema = object({ branchId: BranchIdSchema });
-
-export type QueueQueryInput = InferOutput<typeof QueueQuerySchema>;
-
-export const WalkinTokenSchema = object({
+export type ComputeSlotsInput = z.infer<typeof ComputeSlotsSchema>;
+export const QueueQuerySchema = z.object({ branchId: BranchIdSchema });
+export type QueueQueryInput = z.infer<typeof QueueQuerySchema>;
+export const WalkinTokenSchema = z.object({
 	branchId: BranchIdSchema,
-	facilityId: optional(string()),
-	patientId: optional(string()),
-	practitionerId: optional(string()),
-	walkin: optional(boolean(), false),
+	facilityId: z.optional(z.string()),
+	patientId: z.optional(z.string()),
+	practitionerId: z.optional(z.string()),
+	walkin: z.optional(z.boolean()).default(false),
 });
-
-export type WalkinTokenInput = InferOutput<typeof WalkinTokenSchema>;
-
-export const CallNextSchema = object({
+export type WalkinTokenInput = z.infer<typeof WalkinTokenSchema>;
+export const CallNextSchema = z.object({
 	branchId: BranchIdSchema,
-	practitionerId: optional(string()),
+	practitionerId: z.optional(z.string()),
 });
-
-export type CallNextInput = InferOutput<typeof CallNextSchema>;
-
-export const BookVideoSchema = object({
+export type CallNextInput = z.infer<typeof CallNextSchema>;
+export const BookVideoSchema = z.object({
 	branchId: BranchIdSchema,
-	note: optional(string()),
-	patientId: pipe(string(), minLength(1, "Patient ID is required")),
-	practitionerId: pipe(string(), minLength(1, "Practitioner ID is required")),
-	slotStart: pipe(string(), minLength(1, "Slot start is required")),
+	note: z.optional(z.string()),
+	patientId: z.string().min(1, "Patient ID is required"),
+	practitionerId: z.string().min(1, "Practitioner ID is required"),
+	slotStart: z.string().min(1, "Slot start is required"),
 });
-
-export type BookVideoInput = InferOutput<typeof BookVideoSchema>;
-
-export const IssueRecallSchema = object({
-	at: pipe(string(), minLength(1, "Recall date is required")),
+export type BookVideoInput = z.infer<typeof BookVideoSchema>;
+export const IssueRecallSchema = z.object({
+	at: z.string().min(1, "Recall date is required"),
 	branchId: BranchIdSchema,
-	patientId: pipe(string(), minLength(1, "Patient ID is required")),
-	reason: pipe(string(), minLength(1, "Recall reason is required")),
+	patientId: z.string().min(1, "Patient ID is required"),
+	reason: z.string().min(1, "Recall reason is required"),
 });
-
-export type IssueRecallInput = InferOutput<typeof IssueRecallSchema>;
-
-export const IssueCertificateSchema = object({
+export type IssueRecallInput = z.infer<typeof IssueRecallSchema>;
+export const IssueCertificateSchema = z.object({
 	appointmentId: AppointmentId,
-	body: pipe(string(), minLength(1, "Certificate body is required")),
+	body: z.string().min(1, "Certificate body is required"),
 	branchId: BranchIdSchema,
-	type: pipe(string(), minLength(1, "Certificate type is required")),
+	type: z.string().min(1, "Certificate type is required"),
 });
-
-export type IssueCertificateInput = InferOutput<typeof IssueCertificateSchema>;
-
+export type IssueCertificateInput = z.infer<typeof IssueCertificateSchema>;
 export const CreateAppointmentSchema = BookAppointmentSchema;
-
-export type CreateAppointmentInput = InferOutput<typeof CreateAppointmentSchema>;
-
-export const UpdateAppointmentSchema = object({
+export type CreateAppointmentInput = z.infer<typeof CreateAppointmentSchema>;
+export const UpdateAppointmentSchema = z.object({
 	id: AppointmentId,
-	patch: object({
-		daycare: optional(boolean()),
-		durationMin: optional(pipe(number(), integer())),
-		facilityId: optional(string()),
-		note: optional(string()),
-		pricelist: optional(string()),
-		serviceId: optional(string()),
-		tele: optional(boolean()),
+	patch: z.object({
+		daycare: z.optional(z.boolean()),
+		durationMin: z.optional(z.number().int()),
+		facilityId: z.optional(z.string()),
+		note: z.optional(z.string()),
+		pricelist: z.optional(z.string()),
+		serviceId: z.optional(z.string()),
+		tele: z.optional(z.boolean()),
 	}),
 });
-
-export type UpdateAppointmentInput = InferOutput<typeof UpdateAppointmentSchema>;
-
-export const AppointmentFiltersSchema = object({
+export type UpdateAppointmentInput = z.infer<typeof UpdateAppointmentSchema>;
+export const AppointmentFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	date: optional(string()),
-	facilityId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
-	practitionerId: optional(string()),
-	status: optional(string()),
+	date: z.optional(z.string()),
+	facilityId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
+	practitionerId: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export type AppointmentFiltersInput = InferOutput<typeof AppointmentFiltersSchema>;
-
-export const QueueTokenFiltersSchema = object({
+export type AppointmentFiltersInput = z.infer<typeof AppointmentFiltersSchema>;
+export const QueueTokenFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	practitionerId: optional(string()),
-	status: optional(string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	practitionerId: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export type QueueTokenFiltersInput = InferOutput<typeof QueueTokenFiltersSchema>;
-
-export const SlotSchema = object({
-	reserved: optional(boolean(), false),
-	slotStart: string(),
-	taken: boolean(),
+export type QueueTokenFiltersInput = z.infer<typeof QueueTokenFiltersSchema>;
+export const SlotSchema = z.object({
+	reserved: z.optional(z.boolean()).default(false),
+	slotStart: z.string(),
+	taken: z.boolean(),
 });
-
-export type Slot = InferOutput<typeof SlotSchema>;
-
+export type Slot = z.infer<typeof SlotSchema>;
 export { AppointmentFiltersSchema as AppointmentListSchema };
-
-export const VideoSessionFiltersSchema = object({
-	appointmentId: optional(string()),
+export const VideoSessionFiltersSchema = z.object({
+	appointmentId: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type VideoSessionFiltersInput = InferOutput<typeof VideoSessionFiltersSchema>;
-
-export const CertificateFiltersSchema = object({
-	appointmentId: optional(string()),
+export type VideoSessionFiltersInput = z.infer<typeof VideoSessionFiltersSchema>;
+export const CertificateFiltersSchema = z.object({
+	appointmentId: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
 });
-
-export type CertificateFiltersInput = InferOutput<typeof CertificateFiltersSchema>;
-
-export const RecallListSchema = object({
+export type CertificateFiltersInput = z.infer<typeof CertificateFiltersSchema>;
+export const RecallListSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
 });
-
-export type RecallListInput = InferOutput<typeof RecallListSchema>;
+export type RecallListInput = z.infer<typeof RecallListSchema>;

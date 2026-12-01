@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { compensatoryLeaveRequest } from "#/db-schemas";
 import {
@@ -11,21 +11,18 @@ import {
 } from "#/workflows/fetch";
 import { insertLeaveAllocation, insertLeaveLedgerEntry } from "#/workflows/leave-accounts";
 
-const InputSchema = object({
-	approvedBy: pipe(string(), minLength(1, "approvedBy is required")),
-	id: pipe(string(), minLength(1, "id is required")),
-	leavePeriod: pipe(string(), minLength(1, "leavePeriod is required")),
+const InputSchema = z.object({
+	approvedBy: z.string().min(1, "approvedBy is required"),
+	id: z.string().min(1, "id is required"),
+	leavePeriod: z.string().min(1, "leavePeriod is required"),
 });
-
 export const approveCompensatoryLeave = Workflow.name("hr.leave.compensatory-leave.approve")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, approvedBy, leavePeriod } = input;
-
 		const request = await fetchCompensatoryLeave(ctx.db, id);
 		requireStatus(request, "pending", `Compensatory leave request "${id}"`);
 		await fetchLeavePeriod(ctx.db, leavePeriod);
-
 		const updated = await ctx.db.transaction(async (tx) => {
 			const allocation = await insertLeaveAllocation(tx, {
 				carryForwardedDays: "0",
@@ -34,7 +31,6 @@ export const approveCompensatoryLeave = Workflow.name("hr.leave.compensatory-lea
 				leaveType: request.leave_type,
 				totalDays: request.number_of_days,
 			});
-
 			await insertLeaveLedgerEntry(tx, {
 				days: request.number_of_days,
 				description: `Compensatory leave approved for work on ${request.work_date}`,
@@ -42,7 +38,6 @@ export const approveCompensatoryLeave = Workflow.name("hr.leave.compensatory-lea
 				leaveType: request.leave_type,
 				transactionType: "compensatory",
 			});
-
 			const [row] = await tx
 				.update(compensatoryLeaveRequest)
 				.set({
@@ -54,9 +49,7 @@ export const approveCompensatoryLeave = Workflow.name("hr.leave.compensatory-lea
 				})
 				.where(eq(compensatoryLeaveRequest.id, id))
 				.returning();
-
 			return assertUpdated(row, `Compensatory leave request "${id}"`);
 		});
-
 		return updated;
 	});

@@ -1,4 +1,4 @@
-import { object } from "valibot";
+import { z } from "zod";
 
 import { SETTING_EVENTS } from "#/server/comms/pubsub";
 import { SetSettingSchema } from "#/server/comms/schemas/setting";
@@ -7,13 +7,11 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { setSetting } from "#/server/comms/workflow-steps/settings-service";
 import { Workflow } from "#/server/workflows";
 
-const SetInputSchema = object({ input: SetSettingSchema });
-
+const SetInputSchema = z.object({ input: SetSettingSchema });
 export const setSettingWorkflow = Workflow.name("comms.settings.set")
 	.input(SetInputSchema)
 	.handler(async ({ input }, ctx) => {
 		await setSetting(ctx.db, input.key, input.value);
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -25,6 +23,5 @@ export const setSettingWorkflow = Workflow.name("comms.settings.set")
 			},
 			newState: { key: input.key, value: input.value },
 		});
-
 		return { key: input.key };
 	});

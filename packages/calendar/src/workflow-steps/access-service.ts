@@ -1,6 +1,6 @@
 import type { WorkflowContext } from "@aspen-os/platform/server";
 import { eq, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { calendarEvent } from "#/db-schemas";
 import { CALENDAR_AUDIENCE, REMINDER_TARGET } from "#/utils/constants";
@@ -90,9 +90,11 @@ export function resolveActorId(actorId: string | undefined, explicit?: string): 
 	return actorId;
 }
 
-export async function isTenantAdmin(db: PostgresJsDatabase, actorId: string): Promise<boolean> {
+export async function isTenantAdmin(db: PostgresDatabase, actorId: string): Promise<boolean> {
 	try {
-		const [row] = await db.execute<{ role: string | null }>(
+		const {
+			rows: [row],
+		} = await db.execute<{ role: string | null }>(
 			sql`SELECT role FROM "user" WHERE id = ${actorId}`,
 		);
 		return row?.role === ADMIN_ROLE;

@@ -11,7 +11,7 @@ The module replaces the note concept that used to live in `@aspen-os/foundation`
 **Package**: `@aspen-os/notes`
 **Module name**: `"notes"`
 **Tables**: 1 tenant table (`note`)
-**Validation**: Valibot for all input schemas
+**Validation**: Zod for all input schemas
 
 ## Workflow groups
 

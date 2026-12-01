@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSterilizationLog } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { LogSterilizationSchema } from "#/schemas/facilities";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchFacilityStep, toSterilizationLogDto } from "#/workflow-steps/fetch-facility";
 
-const LogSterilizationInputSchema = object({ input: LogSterilizationSchema });
-
+const LogSterilizationInputSchema = z.object({ input: LogSterilizationSchema });
 export const logSterilization = Workflow.name("healthcare.facilities.log-sterilization")
 	.input(LogSterilizationInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(LogSterilizationSchema, input);
+		const parsed = z.parse(LogSterilizationSchema, input);
 		const at = new Date(parsed.at);
 		if (Number.isNaN(at.getTime())) {
 			throw new Error("Sterilization log time must be a valid datetime.");

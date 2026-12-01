@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -13,12 +13,11 @@ import {
 } from "#/workflow-steps/fetch-facility";
 import { toMinutes } from "#/workflows/shared/scheduling";
 
-const SetScheduleInputSchema = object({ input: SetFacilityScheduleSchema });
-
+const SetScheduleInputSchema = z.object({ input: SetFacilityScheduleSchema });
 export const setFacilitySchedule = Workflow.name("healthcare.facilities.set-schedule")
 	.input(SetScheduleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SetFacilityScheduleSchema, input);
+		const parsed = z.parse(SetFacilityScheduleSchema, input);
 		if (toMinutes(parsed.open) >= toMinutes(parsed.close)) {
 			throw new Error(
 				`Opening time (${parsed.open}) must be before closing time (${parsed.close}).`,

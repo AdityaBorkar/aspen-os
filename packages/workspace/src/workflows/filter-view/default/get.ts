@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull } from "drizzle-orm";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceFilterView } from "#/db-schemas";
 import { GetDefaultFilterViewSchema } from "#/types";
@@ -9,12 +9,11 @@ export const getDefaultFilterView = Workflow.name("workspace.filter-view.get-def
 	.input(GetDefaultFilterViewSchema)
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
-			const parsed = parse(GetDefaultFilterViewSchema, input);
+			const parsed = z.parse(GetDefaultFilterViewSchema, input);
 			const conditions = [
 				eq(workspaceFilterView.owner_id, parsed.ownerId),
 				eq(workspaceFilterView.is_default, true),
 			];
-
 			if (parsed.domain) {
 				conditions.push(eq(workspaceFilterView.domain, parsed.domain));
 			}
@@ -25,13 +24,11 @@ export const getDefaultFilterView = Workflow.name("workspace.filter-view.get-def
 						: eq(workspaceFilterView.project_id, parsed.projectId),
 				);
 			}
-
 			const [result] = await ctx.db
 				.select()
 				.from(workspaceFilterView)
 				.where(and(...conditions))
 				.limit(1);
-
 			return result ?? null;
 		}),
 	);

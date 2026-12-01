@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import type { EntityStatus } from "#/constants";
 import { masterEntity } from "#/db-schemas";
@@ -12,11 +12,10 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchEntityStep } from "#/workflow-steps/fetch-entity";
 import { assertCodeUnique } from "#/workflows/utils";
 
-const UpdateInputSchema = object({
-	id: string(),
+const UpdateInputSchema = z.object({
+	id: z.string(),
 	patch: UpdateEntitySchema,
 });
-
 function canTransition(from: EntityStatus, to: EntityStatus): boolean {
 	switch (from) {
 		case "active": {
@@ -30,12 +29,10 @@ function canTransition(from: EntityStatus, to: EntityStatus): boolean {
 		}
 	}
 }
-
 export const updateEntity = Workflow.name("masters.entity.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchEntityStep, { id: input.id });
-
 		if (input.patch.status !== undefined && input.patch.status !== current.status) {
 			if (!canTransition(current.status, input.patch.status)) {
 				throw new Error(
@@ -43,7 +40,6 @@ export const updateEntity = Workflow.name("masters.entity.update")
 				);
 			}
 		}
-
 		const { code } = input.patch;
 		if (code && code !== current.code) {
 			await ctx.step.run("assert-code-unique", () =>
@@ -56,7 +52,6 @@ export const updateEntity = Workflow.name("masters.entity.update")
 				}),
 			);
 		}
-
 		const updates = stripUndefined({
 			code: input.patch.code,
 			email: input.patch.email,
@@ -75,17 +70,14 @@ export const updateEntity = Workflow.name("masters.entity.update")
 			type: input.patch.type,
 			website: input.patch.website,
 		});
-
 		const [updated] = await ctx.db
 			.update(masterEntity)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(masterEntity.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Entity with id "${input.id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -94,12 +86,10 @@ export const updateEntity = Workflow.name("masters.entity.update")
 				entityId: updated.id,
 				entityType: AUDIT_ENTITY_TYPE.ENTITY,
 			});
-
 			await ctx.pubsub.publish(ENTITY_EVENTS.UPDATED, {
 				changes: updates,
 				entity: { id: updated.id, name: updated.name, type: updated.type },
 			});
 		});
-
 		return updated;
 	});

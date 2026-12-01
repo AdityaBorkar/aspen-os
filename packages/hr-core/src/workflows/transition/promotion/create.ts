@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { employeePromotion } from "#/db-schemas";
 import { CreatePromotionSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreatePromotionSchema,
 });
-
 export const createPromotion = Workflow.name("hr.transition.create-promotion")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(employeePromotion)
 			.values({
@@ -24,6 +22,5 @@ export const createPromotion = Workflow.name("hr.transition.create-promotion")
 				salary_revision: parsed.salaryRevision ?? null,
 			})
 			.returning();
-
 		return result;
 	});

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentEntry } from "#/db-schemas/payment";
 import { PAYMENT_EVENTS, PURCHASE_INVOICE_EVENTS, SALES_INVOICE_EVENTS } from "#/pubsub";
@@ -13,13 +13,11 @@ import {
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { GL_TOLERANCE, parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: ReconcileInputSchema });
-
+const InputSchema = z.object({ input: ReconcileInputSchema });
 export const reconcilePayment = Workflow.name("accounting.reconciliation.reconcile")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ReconcileInputSchema, input);
-
+		const parsed = z.parse(ReconcileInputSchema, input);
 		const [payment] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)
@@ -34,7 +32,6 @@ export const reconcilePayment = Workflow.name("accounting.reconciliation.reconci
 		if (payment.payment_type === "transfer") {
 			throw new Error("Internal transfers cannot be reconciled to invoices.");
 		}
-
 		let available = parseMoney(payment.unallocated_amount);
 		for (const allocation of parsed.allocations) {
 			if (allocation.allocatedAmount - available > GL_TOLERANCE) {
@@ -47,10 +44,8 @@ export const reconcilePayment = Workflow.name("accounting.reconciliation.reconci
 			db: ctx.db,
 			partyId: payment.party_id,
 		});
-
 		let paidSales: string[] = [];
 		let paidPurchases: string[] = [];
-
 		await ctx.db.transaction(async (tx) => {
 			await insertAllocationReferences({
 				allocations: parsed.allocations,
@@ -78,7 +73,6 @@ export const reconcilePayment = Workflow.name("accounting.reconciliation.reconci
 				})
 				.where(eq(accountingPaymentEntry.id, payment.id));
 		});
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.RECONCILED,
@@ -95,7 +89,6 @@ export const reconcilePayment = Workflow.name("accounting.reconciliation.reconci
 				await ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.PAID, { purchaseInvoiceId });
 			}
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)

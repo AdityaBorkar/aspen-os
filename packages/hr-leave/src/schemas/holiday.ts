@@ -1,51 +1,28 @@
-import {
-	array,
-	boolean,
-	minLength,
-	nullable,
-	number,
-	object,
-	omit,
-	optional,
-	partial,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { HolidayTypeSchema } from "#/schemas/enums";
 import { NameSchema } from "#/schemas/utils";
-
 // Holiday List
-
-export const CreateHolidayListSchema = object({
-	description: optional(nullable(string())),
+export const CreateHolidayListSchema = z.object({
+	description: z.optional(z.nullable(z.string())),
 	name: NameSchema,
-	weeklyOffDays: optional(nullable(array(string()))),
-	year: number(),
+	weeklyOffDays: z.optional(z.nullable(z.array(z.string()))),
+	year: z.number(),
 });
-
-export type CreateHolidayListInput = InferOutput<typeof CreateHolidayListSchema>;
-
-export const UpdateHolidayListSchema = object({
-	...partial(CreateHolidayListSchema).entries,
-	isActive: optional(boolean()),
+export type CreateHolidayListInput = z.infer<typeof CreateHolidayListSchema>;
+export const UpdateHolidayListSchema = z.object({
+	...CreateHolidayListSchema.partial().shape,
+	isActive: z.optional(z.boolean()),
 });
-
-export type UpdateHolidayListInput = InferOutput<typeof UpdateHolidayListSchema>;
-
+export type UpdateHolidayListInput = z.infer<typeof UpdateHolidayListSchema>;
 // Holiday
-
-export const CreateHolidaySchema = object({
-	date: pipe(string(), minLength(1, "Date is required")),
-	description: optional(nullable(string())),
-	holidayListId: pipe(string(), minLength(1, "Holiday list ID is required")),
+export const CreateHolidaySchema = z.object({
+	date: z.string().min(1, "Date is required"),
+	description: z.optional(z.nullable(z.string())),
+	holidayListId: z.string().min(1, "Holiday list ID is required"),
 	name: NameSchema,
-	type: optional(HolidayTypeSchema),
+	type: z.optional(HolidayTypeSchema),
 });
-
-export type CreateHolidayInput = InferOutput<typeof CreateHolidaySchema>;
-
-export const UpdateHolidaySchema = partial(omit(CreateHolidaySchema, ["holidayListId"]));
-
-export type UpdateHolidayInput = InferOutput<typeof UpdateHolidaySchema>;
+export type CreateHolidayInput = z.infer<typeof CreateHolidaySchema>;
+export const UpdateHolidaySchema = CreateHolidaySchema.omit({ holidayListId: true }).partial();
+export type UpdateHolidayInput = z.infer<typeof UpdateHolidaySchema>;

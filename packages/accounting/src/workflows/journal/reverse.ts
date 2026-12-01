@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingJournalEntry, accountingJournalLine } from "#/db-schemas/chart";
 import { JOURNAL_EVENTS } from "#/pubsub";
@@ -8,8 +8,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const reverseJournalEntry = Workflow.name("accounting.journal.reverse")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -24,19 +23,16 @@ export const reverseJournalEntry = Workflow.name("accounting.journal.reverse")
 		if (existing.status !== "submitted") {
 			throw new Error("Only submitted journal entries can be reversed.");
 		}
-
 		const lines = await ctx.db
 			.select()
 			.from(accountingJournalLine)
 			.where(eq(accountingJournalLine.journal_id, id));
-
 		let totalDebit = 0;
 		let totalCredit = 0;
 		for (const line of lines) {
 			totalDebit = roundMoney(totalDebit + parseMoney(line.credit));
 			totalCredit = roundMoney(totalCredit + parseMoney(line.debit));
 		}
-
 		const [reversal] = await ctx.db
 			.insert(accountingJournalEntry)
 			.values({
@@ -52,11 +48,9 @@ export const reverseJournalEntry = Workflow.name("accounting.journal.reverse")
 				total_debit: toMoney(totalDebit),
 			})
 			.returning();
-
 		if (!reversal) {
 			throw new Error("Failed to create reversal entry.");
 		}
-
 		await ctx.db.insert(accountingJournalLine).values(
 			lines.map((line) => ({
 				account_id: line.account_id,
@@ -70,14 +64,11 @@ export const reverseJournalEntry = Workflow.name("accounting.journal.reverse")
 				reference_type: line.reference_type,
 			})),
 		);
-
 		await ctx.db
 			.update(accountingJournalEntry)
 			.set({ reversed_by: reversal.id, status: "reversed", updated_at: new Date() })
 			.where(eq(accountingJournalEntry.id, id));
-
 		const row = assertUpdated(reversal, "Reversal entry");
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.REVERSED,
@@ -88,6 +79,5 @@ export const reverseJournalEntry = Workflow.name("accounting.journal.reverse")
 			});
 			await ctx.pubsub.publish(JOURNAL_EVENTS.REVERSED, { journalId: id });
 		});
-
 		return row;
 	});

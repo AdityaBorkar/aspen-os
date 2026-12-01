@@ -1,12 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsItemTax } from "#/db-schemas";
 import { IdSchema } from "#/schemas";
 
-const ListInputSchema = object({ itemId: IdSchema });
-
+const ListInputSchema = z.object({ itemId: IdSchema });
 export const listItemTaxes = Workflow.name("products.item.tax.list")
 	.input(ListInputSchema)
 	.handler(async (input, ctx) =>

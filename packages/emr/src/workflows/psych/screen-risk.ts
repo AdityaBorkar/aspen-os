@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRiskFlag } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateRiskScreenSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ScreenRiskInputSchema = object({ input: CreateRiskScreenSchema });
-
+const ScreenRiskInputSchema = z.object({ input: CreateRiskScreenSchema });
 export const screenRisk = Workflow.name("emr.psych.screen-risk")
 	.input(ScreenRiskInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRiskScreenSchema, input);
+		const parsed = z.parse(CreateRiskScreenSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-risk-flag", async () =>
 			ctx.db
 				.insert(healthcareRiskFlag)
@@ -38,7 +35,6 @@ export const screenRisk = Workflow.name("emr.psych.screen-risk")
 		if (!row) {
 			throw new Error("Failed to record the risk screen.");
 		}
-
 		const needsPlan = parsed.level === "Moderate" || parsed.level === "High";
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
@@ -59,7 +55,6 @@ export const screenRisk = Workflow.name("emr.psych.screen-risk")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSeedRun } from "#/db-schemas/operations";
 import { OPERATIONS_EVENTS } from "#/pubsub";
 import { SeedPresetsSchema } from "#/schemas/operations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SeedPresetsInputSchema = object({ input: SeedPresetsSchema });
-
+const SeedPresetsInputSchema = z.object({ input: SeedPresetsSchema });
 export const seedPresets = Workflow.name("healthcare.operations.seed-presets")
 	.input(SeedPresetsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SeedPresetsSchema, input);
+		const parsed = z.parse(SeedPresetsSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-seed-run", async () =>
 			ctx.db

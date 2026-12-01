@@ -1,109 +1,78 @@
-import { boolean, minLength, object, omit, optional, partial, pick, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { AccessLevelSchema, PermissionActionSchema } from "#/schemas/enums";
 import { EmployeeIdSchema, NameSchema, OptionalStringSchema } from "#/schemas/utils";
-
 // HR User
-
-export const CreateHrUserSchema = object({
+export const CreateHrUserSchema = z.object({
 	employeeId: EmployeeIdSchema,
-	isActive: optional(boolean(), true),
-	userId: pipe(string(), minLength(1, "User ID is required")),
+	isActive: z.optional(z.boolean()).default(true),
+	userId: z.string().min(1, "User ID is required"),
 });
-
-export type CreateHrUserInput = InferOutput<typeof CreateHrUserSchema>;
-
-export const UpdateHrUserSchema = object({
-	...partial(omit(CreateHrUserSchema, ["employeeId", "userId"])).entries,
-	isActive: optional(boolean()),
+export type CreateHrUserInput = z.infer<typeof CreateHrUserSchema>;
+export const UpdateHrUserSchema = z.object({
+	...CreateHrUserSchema.omit({ employeeId: true, userId: true }).partial().shape,
+	isActive: z.optional(z.boolean()),
 });
-
-export type UpdateHrUserInput = InferOutput<typeof UpdateHrUserSchema>;
-
-export const HrUserFiltersSchema = object({
-	...partial(pick(CreateHrUserSchema, ["employeeId"])).entries,
-	isActive: optional(boolean()),
-	userId: optional(string()),
+export type UpdateHrUserInput = z.infer<typeof UpdateHrUserSchema>;
+export const HrUserFiltersSchema = z.object({
+	...CreateHrUserSchema.pick({ employeeId: true }).partial().shape,
+	isActive: z.optional(z.boolean()),
+	userId: z.optional(z.string()),
 });
-
-export type HrUserFilters = InferOutput<typeof HrUserFiltersSchema>;
-
+export type HrUserFilters = z.infer<typeof HrUserFiltersSchema>;
 // Role
-
-export const CreateHrRoleSchema = object({
+export const CreateHrRoleSchema = z.object({
 	description: OptionalStringSchema,
-	isActive: optional(boolean(), true),
-	isSystem: optional(boolean(), false),
+	isActive: z.optional(z.boolean()).default(true),
+	isSystem: z.optional(z.boolean()).default(false),
 	name: NameSchema,
 });
-
-export type CreateHrRoleInput = InferOutput<typeof CreateHrRoleSchema>;
-
-export const UpdateHrRoleSchema = object({
-	...partial(omit(CreateHrRoleSchema, ["isSystem", "name"])).entries,
-	isActive: optional(boolean()),
+export type CreateHrRoleInput = z.infer<typeof CreateHrRoleSchema>;
+export const UpdateHrRoleSchema = z.object({
+	...CreateHrRoleSchema.omit({ isSystem: true, name: true }).partial().shape,
+	isActive: z.optional(z.boolean()),
 });
-
-export type UpdateHrRoleInput = InferOutput<typeof UpdateHrRoleSchema>;
-
+export type UpdateHrRoleInput = z.infer<typeof UpdateHrRoleSchema>;
 // Kept explicit: picking the defaulted isActive/isSystem flags would inherit
 // their create-time defaults into filter semantics.
-export const HrRoleFiltersSchema = object({
-	isActive: optional(boolean()),
-	isSystem: optional(boolean()),
-	name: optional(string()),
+export const HrRoleFiltersSchema = z.object({
+	isActive: z.optional(z.boolean()),
+	isSystem: z.optional(z.boolean()),
+	name: z.optional(z.string()),
 });
-
-export type HrRoleFilters = InferOutput<typeof HrRoleFiltersSchema>;
-
+export type HrRoleFilters = z.infer<typeof HrRoleFiltersSchema>;
 // Permission
-
-export const CreateHrPermissionSchema = object({
+export const CreateHrPermissionSchema = z.object({
 	action: PermissionActionSchema,
 	description: OptionalStringSchema,
-	module: pipe(string(), minLength(1, "Module is required")),
+	module: z.string().min(1, "Module is required"),
 });
-
-export type CreateHrPermissionInput = InferOutput<typeof CreateHrPermissionSchema>;
-
-export const HrPermissionFiltersSchema = object({
-	...partial(pick(CreateHrPermissionSchema, ["action", "module"])).entries,
+export type CreateHrPermissionInput = z.infer<typeof CreateHrPermissionSchema>;
+export const HrPermissionFiltersSchema = z.object({
+	...CreateHrPermissionSchema.pick({ action: true, module: true }).partial().shape,
 });
-
-export type HrPermissionFilters = InferOutput<typeof HrPermissionFiltersSchema>;
-
+export type HrPermissionFilters = z.infer<typeof HrPermissionFiltersSchema>;
 // Role-Permission Mapping
-
-export const AssignPermissionSchema = object({
-	permissionId: pipe(string(), minLength(1, "Permission ID is required")),
-	roleId: pipe(string(), minLength(1, "Role ID is required")),
+export const AssignPermissionSchema = z.object({
+	permissionId: z.string().min(1, "Permission ID is required"),
+	roleId: z.string().min(1, "Role ID is required"),
 });
-
-export type AssignPermissionInput = InferOutput<typeof AssignPermissionSchema>;
-
+export type AssignPermissionInput = z.infer<typeof AssignPermissionSchema>;
 // User-Role Assignment (Canvas-like context roles with branch scope)
-
-export const AssignRoleSchema = object({
+export const AssignRoleSchema = z.object({
 	branchId: OptionalStringSchema,
-	hrUserId: pipe(string(), minLength(1, "HR User ID is required")),
-	roleId: pipe(string(), minLength(1, "Role ID is required")),
+	hrUserId: z.string().min(1, "HR User ID is required"),
+	roleId: z.string().min(1, "Role ID is required"),
 });
-
-export type AssignRoleInput = InferOutput<typeof AssignRoleSchema>;
-
+export type AssignRoleInput = z.infer<typeof AssignRoleSchema>;
 // Branch Access
-
-export const GrantBranchAccessSchema = object({
-	accessLevel: optional(AccessLevelSchema, "read_only"),
-	branchId: pipe(string(), minLength(1, "Branch ID is required")),
-	hrUserId: pipe(string(), minLength(1, "HR User ID is required")),
+export const GrantBranchAccessSchema = z.object({
+	accessLevel: z.optional(AccessLevelSchema).default("read_only"),
+	branchId: z.string().min(1, "Branch ID is required"),
+	hrUserId: z.string().min(1, "HR User ID is required"),
 });
-
-export type GrantBranchAccessInput = InferOutput<typeof GrantBranchAccessSchema>;
-
-export const UpdateBranchAccessSchema = object({
-	accessLevel: optional(AccessLevelSchema),
+export type GrantBranchAccessInput = z.infer<typeof GrantBranchAccessSchema>;
+export const UpdateBranchAccessSchema = z.object({
+	accessLevel: z.optional(AccessLevelSchema),
 });
-
-export type UpdateBranchAccessInput = InferOutput<typeof UpdateBranchAccessSchema>;
+export type UpdateBranchAccessInput = z.infer<typeof UpdateBranchAccessSchema>;

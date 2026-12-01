@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareGeriatricScore } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -7,8 +7,7 @@ import { CreateGeriatricScoreSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const ScoreGeriatricInputSchema = object({ input: CreateGeriatricScoreSchema });
-
+const ScoreGeriatricInputSchema = z.object({ input: CreateGeriatricScoreSchema });
 function bandFor(kind: string, score: number): string {
 	if (kind === "Morse") {
 		return score >= 45 ? "high" : score >= 25 ? "moderate" : "low";
@@ -24,11 +23,10 @@ function bandFor(kind: string, score: number): string {
 	}
 	return score <= 2 ? "high" : score <= 4 ? "moderate" : "low";
 }
-
 export const scoreGeriatric = Workflow.name("inpatient.residents.score-geriatric")
 	.input(ScoreGeriatricInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateGeriatricScoreSchema, input);
+		const parsed = z.parse(CreateGeriatricScoreSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const band = bandFor(parsed.kind, parsed.score);

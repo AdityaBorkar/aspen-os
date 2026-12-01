@@ -1,23 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { leaveApplication } from "#/db-schemas";
 import { assertUpdated, fetchLeaveApplication, requireStatus } from "#/workflows/fetch";
 import { adjustAllocationUsage, insertLeaveLedgerEntry, toDays } from "#/workflows/leave-accounts";
 
-const InputSchema = object({
-	id: pipe(string(), minLength(1, "id is required")),
+const InputSchema = z.object({
+	id: z.string().min(1, "id is required"),
 });
-
 export const cancelLeaveApplication = Workflow.name("hr.leave.application.cancel")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id } = input;
-
 		const application = await fetchLeaveApplication(ctx.db, id);
 		requireStatus(application, ["draft", "pending", "approved"], `Leave application "${id}"`);
-
 		const updated = await ctx.db.transaction(async (tx) => {
 			// Only approved applications consumed allocation; cancelling a draft or
 			// pending request must not move the balance.
@@ -27,7 +24,6 @@ export const cancelLeaveApplication = Workflow.name("hr.leave.application.cancel
 					floorAtZero: true,
 				});
 			}
-
 			await insertLeaveLedgerEntry(tx, {
 				days: `-${application.total_days}`,
 				description: `Leave application cancelled`,
@@ -36,7 +32,6 @@ export const cancelLeaveApplication = Workflow.name("hr.leave.application.cancel
 				leaveType: application.leave_type,
 				transactionType: "cancellation",
 			});
-
 			const [row] = await tx
 				.update(leaveApplication)
 				.set({
@@ -46,9 +41,7 @@ export const cancelLeaveApplication = Workflow.name("hr.leave.application.cancel
 				})
 				.where(eq(leaveApplication.id, id))
 				.returning();
-
 			return assertUpdated(row, `Leave application "${id}"`);
 		});
-
 		return updated;
 	});

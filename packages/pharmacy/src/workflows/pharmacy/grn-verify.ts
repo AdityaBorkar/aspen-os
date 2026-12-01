@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareGrn, healthcarePurchaseOrder } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -10,29 +10,24 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPurchaseOrderStep } from "#/workflow-steps/fetch-pharmacy";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const GrnVerifyInputSchema = object({ input: GrnVerifySchema });
-
+const GrnVerifyInputSchema = z.object({ input: GrnVerifySchema });
 interface PoLine {
 	[key: string]: string | number;
 	itemId: string;
 	qty: number;
 }
-
-const PoLineSchema = object({ itemId: string(), qty: number() });
-
+const PoLineSchema = z.object({ itemId: z.string(), qty: z.number() });
 function isPoLine(value: JsonValue): value is PoLine {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(PoLineSchema, value);
+	return z.safeParse(PoLineSchema, value).success;
 }
-
 export const grnVerify = Workflow.name("pharmacy.grn-verify")
 	.input(GrnVerifyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(GrnVerifySchema, input);
+		const parsed = z.parse(GrnVerifySchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const po = await ctx.step.run(fetchPurchaseOrderStep, { id: parsed.poId });
 		if (po.branch_id !== branchId) {
 			throw new Error("Purchase order belongs to a different branch; verify the PO and retry.");
@@ -58,7 +53,6 @@ export const grnVerify = Workflow.name("pharmacy.grn-verify")
 				toleranceFlags.push(rec.itemId);
 			}
 		}
-
 		interface ReceivedLine {
 			[key: string]: string | number | undefined;
 			damagedQty?: number;
@@ -100,7 +94,6 @@ export const grnVerify = Workflow.name("pharmacy.grn-verify")
 				.where(eq(healthcarePurchaseOrder.id, po.id));
 			return row;
 		});
-
 		const dto = {
 			grnNo: created.grn_no,
 			id: created.id,

@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, optional, picklist, string } from "valibot";
+import { z } from "zod";
 
 import { restoreFile } from "#/workflows/file/restore";
 import { restoreFolder } from "#/workflows/folder/restore";
 
-const RestoreSchema = object({
-	entityType: picklist(["file", "folder"]),
-	expiryDate: optional(string()),
-	id: string(),
+const RestoreSchema = z.object({
+	entityType: z.enum(["file", "folder"]),
+	expiryDate: z.optional(z.string()),
+	id: z.string(),
 });
-
 export const restoreFromTrash = Workflow.name("dms.trash.restore")
 	.input(RestoreSchema)
 	.handler(async ({ id, entityType, expiryDate }, ctx) => {
@@ -20,10 +19,8 @@ export const restoreFromTrash = Workflow.name("dms.trash.restore")
 			db: ctx.db,
 			pubsub: ctx.pubsub,
 		};
-
 		if (entityType === "folder") {
 			return restoreFolder.run({ id }, runOptions);
 		}
-
 		return restoreFile.run({ expiryDate, id }, runOptions);
 	});

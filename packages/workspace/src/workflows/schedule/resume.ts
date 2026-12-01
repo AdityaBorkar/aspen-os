@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { workspaceDeliverySchedule } from "#/db-schemas";
 import { DASHBOARD_EVENTS } from "#/pubsub";
@@ -11,29 +11,24 @@ import { assertCanMutate } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 import { fetchScheduleStep } from "#/workflow-steps/fetch-schedule";
 
-const ResumeInputSchema = object({ id: IdSchema });
-
+const ResumeInputSchema = z.object({ id: IdSchema });
 export const resumeSchedule = Workflow.name("workspace.schedule.resume")
 	.input(ResumeInputSchema)
 	.handler(async ({ id }, ctx) => {
 		const schedule = await ctx.step.run(fetchScheduleStep, { id });
 		const dashboard = await ctx.step.run(fetchDashboardStep, { id: schedule.dashboard_id });
 		await assertCanMutate(dashboard, ctx.actorId);
-
 		const [updated] = await ctx.db
 			.update(workspaceDeliverySchedule)
 			.set({ is_active: true, updated_at: new Date() })
 			.where(eq(workspaceDeliverySchedule.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Schedule "${id}" not found.`);
 		}
-
 		await ctx.step.run("register-cron", async () => {
 			await registerScheduleDelivery({ audit: ctx.audit, db: ctx.db, pubsub: ctx.pubsub }, updated);
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.RESUMED,
 			crudAction: "update",
@@ -41,11 +36,9 @@ export const resumeSchedule = Workflow.name("workspace.schedule.resume")
 			entityType: AUDIT_ENTITY_TYPE.DELIVERY_SCHEDULE,
 			metadata: { dashboard_id: schedule.dashboard_id },
 		});
-
 		await ctx.pubsub.publish(DASHBOARD_EVENTS.SCHEDULED, {
 			dashboardId: schedule.dashboard_id,
 			scheduleId: id,
 		});
-
 		return updated;
 	});

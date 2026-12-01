@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePainScore } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordPainSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const PainScoreInputSchema = object({ input: RecordPainSchema });
-
+const PainScoreInputSchema = z.object({ input: RecordPainSchema });
 export const painScore = Workflow.name("inpatient.nursing.pain-score")
 	.input(PainScoreInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordPainSchema, input);
+		const parsed = z.parse(RecordPainSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (parsed.phase === "post") {
 			const [pre] = await ctx.step.run("load-pre-score", async () =>

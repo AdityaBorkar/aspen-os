@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePosting } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreatePostingSchema } from "#/schemas/practitioners";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toPostingDto } from "#/workflow-steps/fetch-practitioner";
 
-const AddPostingInputSchema = object({ input: CreatePostingSchema });
-
+const AddPostingInputSchema = z.object({ input: CreatePostingSchema });
 export const addPractitionerPosting = Workflow.name("healthcare.practitioners.add-posting")
 	.input(AddPostingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePostingSchema, input);
+		const parsed = z.parse(CreatePostingSchema, input);
 		if (parsed.to !== undefined && parsed.to < parsed.from) {
 			throw new Error(`Posting end (${parsed.to}) cannot be before start (${parsed.from}).`);
 		}

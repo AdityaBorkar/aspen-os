@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -12,12 +12,11 @@ import {
 	nextPricelistVersion,
 } from "#/workflows/shared/pricelist-lifecycle";
 
-const CreatePricelistInputSchema = object({ input: CreatePricelistSchema });
-
+const CreatePricelistInputSchema = z.object({ input: CreatePricelistSchema });
 export const createPricelist = Workflow.name("healthcare.pricelists.create")
 	.input(CreatePricelistInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePricelistSchema, input);
+		const parsed = z.parse(CreatePricelistSchema, input);
 		assertPricelistCodeAllowed(parsed.code);
 		const [prior] = await ctx.step.run("load-prior-version", async () =>
 			ctx.db

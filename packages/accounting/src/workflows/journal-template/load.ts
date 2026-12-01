@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { accountingJournalEntry, accountingJournalLine } from "#/db-schemas/chart";
 import { accountingJournalTemplate } from "#/db-schemas/settings";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, JOURNAL_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({
-	postingDate: pipe(string(), minLength(1, "postingDate is required")),
-	templateId: pipe(string(), minLength(1, "templateId is required")),
+const InputSchema = z.object({
+	postingDate: z.string().min(1, "postingDate is required"),
+	templateId: z.string().min(1, "templateId is required"),
 });
-
 function toJournalType(value: string): (typeof JOURNAL_TYPE)[keyof typeof JOURNAL_TYPE] {
 	if (
 		value === JOURNAL_TYPE.JOURNAL ||
@@ -27,7 +26,6 @@ function toJournalType(value: string): (typeof JOURNAL_TYPE)[keyof typeof JOURNA
 	}
 	return JOURNAL_TYPE.JOURNAL;
 }
-
 export const loadJournalTemplate = Workflow.name("accounting.journal-template.load")
 	.input(InputSchema)
 	.handler(async ({ postingDate, templateId }, ctx) => {

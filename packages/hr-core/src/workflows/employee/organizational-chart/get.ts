@@ -1,25 +1,22 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { minLength, object, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { employee } from "#/db-schemas";
 import { buildEmployeeTree } from "#/workflows/utils";
 
-const ChartFiltersSchema = object({
-	branch: optional(string()),
-	department: optional(string()),
+const ChartFiltersSchema = z.object({
+	branch: z.optional(z.string()),
+	department: z.optional(z.string()),
 });
-
-const InputSchema = object({
-	company: optional(pipe(string(), minLength(1, "company is required"))),
-	filters: optional(ChartFiltersSchema),
+const InputSchema = z.object({
+	company: z.optional(z.string().min(1, "company is required")),
+	filters: z.optional(ChartFiltersSchema),
 });
-
 export const getOrganizationalChart = Workflow.name("hr.employee.get-organizational-chart")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { company, filters } = input;
-
 		const conditions = [eq(employee.status, "active")];
 		if (company) {
 			conditions.push(eq(employee.company, company));
@@ -30,7 +27,6 @@ export const getOrganizationalChart = Workflow.name("hr.employee.get-organizatio
 		if (filters?.branch) {
 			conditions.push(eq(employee.branch, filters.branch));
 		}
-
 		const rows = await ctx.db
 			.select({
 				department: employee.department,
@@ -42,6 +38,5 @@ export const getOrganizationalChart = Workflow.name("hr.employee.get-organizatio
 			})
 			.from(employee)
 			.where(and(...conditions));
-
 		return buildEmployeeTree(rows, null);
 	});

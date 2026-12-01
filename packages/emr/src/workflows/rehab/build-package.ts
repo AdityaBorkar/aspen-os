@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabEpisode } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -10,15 +10,13 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 import { packageExpiryDateOnly, remainingSessions } from "#/workflows/shared/package-lifecycle";
 
-const BuildPackageInputSchema = object({ input: CreateRehabPackageSchema });
-
+const BuildPackageInputSchema = z.object({ input: CreateRehabPackageSchema });
 export const buildPackage = Workflow.name("emr.rehab.build-package")
 	.input(BuildPackageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRehabPackageSchema, input);
+		const parsed = z.parse(CreateRehabPackageSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -28,7 +26,6 @@ export const buildPackage = Workflow.name("emr.rehab.build-package")
 		if (episode.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		const rehabPackage = {
 			frequency: parsed.frequency,
 			modalities: parsed.modalities ?? [],
@@ -48,7 +45,6 @@ export const buildPackage = Workflow.name("emr.rehab.build-package")
 		if (!row) {
 			throw new Error("Failed to build the rehab package.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -70,7 +66,6 @@ export const buildPackage = Workflow.name("emr.rehab.build-package")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			episodeId: row.id,

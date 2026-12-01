@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPurchaseInvoice, accountingPurchaseInvoiceItem } from "#/db-schemas/purchase";
 import { DEBIT_NOTE_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const createDebitNote = Workflow.name("accounting.purchase-invoice.debit-note")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -23,12 +22,10 @@ export const createDebitNote = Workflow.name("accounting.purchase-invoice.debit-
 		if (original.status === "draft" || original.status === "cancelled") {
 			throw new Error("Debit notes require a submitted invoice.");
 		}
-
 		const originalItems = await ctx.db
 			.select()
 			.from(accountingPurchaseInvoiceItem)
 			.where(eq(accountingPurchaseInvoiceItem.purchase_invoice_id, id));
-
 		const [note] = await ctx.db
 			.insert(accountingPurchaseInvoice)
 			.values({
@@ -59,11 +56,9 @@ export const createDebitNote = Workflow.name("accounting.purchase-invoice.debit-
 				written_off_amount: "0",
 			})
 			.returning();
-
 		if (!note) {
 			throw new Error("Failed to create debit note.");
 		}
-
 		if (originalItems.length > 0) {
 			await ctx.db.insert(accountingPurchaseInvoiceItem).values(
 				originalItems.map((item) => ({
@@ -85,12 +80,10 @@ export const createDebitNote = Workflow.name("accounting.purchase-invoice.debit-
 				})),
 			);
 		}
-
 		await ctx.db
 			.update(accountingPurchaseInvoice)
 			.set({ status: "debit_note_issued", updated_at: new Date() })
 			.where(eq(accountingPurchaseInvoice.id, id));
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -104,6 +97,5 @@ export const createDebitNote = Workflow.name("accounting.purchase-invoice.debit-
 				sourceInvoiceId: id,
 			});
 		});
-
 		return note;
 	});

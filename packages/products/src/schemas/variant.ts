@@ -1,58 +1,36 @@
-import {
-	array,
-	boolean,
-	check,
-	minLength,
-	nullable,
-	object,
-	optional,
-	picklist,
-	pipe,
-	record,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 import { VARIANT_SYNC_ALLOWLIST } from "#/utils/constants";
 
-export const CreateVariantSchema = object({
-	attributes: pipe(
-		record(pipe(string(), minLength(1)), pipe(string(), minLength(1))),
-		check((attributes) => Object.keys(attributes).length >= 1, "at least one attribute required"),
-	),
-	itemName: optional(string()),
-	manufacturerId: optional(nullable(IdSchema)),
-	manufacturerPartNo: optional(nullable(string())),
+export const CreateVariantSchema = z.object({
+	attributes: z
+		.record(z.string().min(1), z.string().min(1))
+		.refine((attributes) => Object.keys(attributes).length >= 1, "at least one attribute required"),
+	itemName: z.optional(z.string()),
+	manufacturerId: z.optional(z.nullable(IdSchema)),
+	manufacturerPartNo: z.optional(z.nullable(z.string())),
 	templateItemId: IdSchema,
 });
-
-export type CreateVariantInput = InferOutput<typeof CreateVariantSchema>;
-
-export const CreateVariantCombinationsSchema = object({
-	attributeValues: pipe(
-		record(pipe(string(), minLength(1)), array(pipe(string(), minLength(1)))),
-		check(
+export type CreateVariantInput = z.infer<typeof CreateVariantSchema>;
+export const CreateVariantCombinationsSchema = z.object({
+	attributeValues: z
+		.record(z.string().min(1), z.array(z.string().min(1)))
+		.refine(
 			(attributeValues) => Object.keys(attributeValues).length >= 1,
 			"at least one attribute required",
 		),
-	),
-	manufacturerId: optional(nullable(IdSchema)),
+	manufacturerId: z.optional(z.nullable(IdSchema)),
 	templateItemId: IdSchema,
 });
-
-export type CreateVariantCombinationsInput = InferOutput<typeof CreateVariantCombinationsSchema>;
-
-export const SyncVariantFromTemplateSchema = object({
-	fields: optional(array(picklist(VARIANT_SYNC_ALLOWLIST))),
+export type CreateVariantCombinationsInput = z.infer<typeof CreateVariantCombinationsSchema>;
+export const SyncVariantFromTemplateSchema = z.object({
+	fields: z.optional(z.array(z.enum(VARIANT_SYNC_ALLOWLIST))),
 	variantId: IdSchema,
 });
-
-export type SyncVariantFromTemplateInput = InferOutput<typeof SyncVariantFromTemplateSchema>;
-
-export const ListVariantsSchema = object({
-	includeDisabled: optional(boolean(), false),
+export type SyncVariantFromTemplateInput = z.infer<typeof SyncVariantFromTemplateSchema>;
+export const ListVariantsSchema = z.object({
+	includeDisabled: z.optional(z.boolean()).default(false),
 	templateItemId: IdSchema,
 });
-
-export type ListVariantsInput = InferOutput<typeof ListVariantsSchema>;
+export type ListVariantsInput = z.infer<typeof ListVariantsSchema>;

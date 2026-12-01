@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { calendarAttendee } from "#/db-schemas";
 import { ATTENDEE_EVENTS } from "#/pubsub";
@@ -11,18 +11,14 @@ import { assertCanMutateEvent } from "#/workflow-steps/access-service";
 import { fetchAttendeeStep, fetchEventStep } from "#/workflow-steps/fetch";
 import { toAttendeePayload } from "#/workflow-steps/payloads";
 
-const UpdateInputSchema = object({ id: IdSchema, input: UpdateAttendeeSchema });
-
+const UpdateInputSchema = z.object({ id: IdSchema, input: UpdateAttendeeSchema });
 export const updateAttendee = Workflow.name("calendar.attendee.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
-		const parsed = parse(UpdateAttendeeSchema, input);
-
+		const parsed = z.parse(UpdateAttendeeSchema, input);
 		const existing = await ctx.step.run(fetchAttendeeStep, { id });
 		const event = await ctx.step.run(fetchEventStep, { id: existing.event_id });
-
 		await assertCanMutateEvent(event, ctx.actorId, ctx.db);
-
 		const updates = stripUndefined({
 			attendeeId: parsed.attendeeId,
 			attendeeType: parsed.attendeeType,
@@ -31,17 +27,14 @@ export const updateAttendee = Workflow.name("calendar.attendee.update")
 			optional: parsed.optional,
 			status: parsed.status,
 		});
-
 		const [updated] = await ctx.db
 			.update(calendarAttendee)
 			.set(updates)
 			.where(eq(calendarAttendee.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Attendee with id "${id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -52,12 +45,10 @@ export const updateAttendee = Workflow.name("calendar.attendee.update")
 				newState: { email: updated.email, status: updated.status },
 				previousState: { email: existing.email, status: existing.status },
 			});
-
 			await ctx.pubsub.publish(ATTENDEE_EVENTS.UPDATED, {
 				attendee: toAttendeePayload(updated),
 				eventId: updated.event_id,
 			});
 		});
-
 		return updated;
 	});

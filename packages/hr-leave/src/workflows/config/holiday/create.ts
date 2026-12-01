@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { holiday } from "#/db-schemas";
 import { CreateHolidaySchema } from "#/types";
 import { fetchHolidayList } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateHolidaySchema,
 });
-
 export const createHoliday = Workflow.name("hr.config.holiday.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Verify holiday list exists
 		await fetchHolidayList(ctx.db, parsed.holidayListId);
-
 		const [result] = await ctx.db
 			.insert(holiday)
 			.values({
@@ -27,6 +24,5 @@ export const createHoliday = Workflow.name("hr.config.holiday.create")
 				type: parsed.type ?? "public",
 			})
 			.returning();
-
 		return result;
 	});

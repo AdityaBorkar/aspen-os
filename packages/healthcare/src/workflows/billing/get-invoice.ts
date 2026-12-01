@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { InvoiceIdSchema } from "#/schemas/billing";
 import { normalizeInvoiceFhirStatus } from "#/workflow-steps/canonical-dual-write";
 import { fetchInvoiceStep } from "#/workflow-steps/fetch-invoice";
 
-const GetInvoiceInputSchema = object({ input: InvoiceIdSchema });
-
+const GetInvoiceInputSchema = z.object({ input: InvoiceIdSchema });
 export const getInvoice = Workflow.name("healthcare.billing.get-invoice")
 	.input(GetInvoiceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(InvoiceIdSchema, input);
+		const parsed = z.parse(InvoiceIdSchema, input);
 		const row = await ctx.step.run(fetchInvoiceStep, { id: parsed.id });
 		return {
 			createdAt: row.created_at.toISOString(),

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { calendarEvent } from "#/db-schemas";
 import { EVENT_EVENTS } from "#/pubsub";
@@ -16,29 +16,22 @@ import {
 import { fetchEventStep } from "#/workflow-steps/fetch";
 import { toEventPayload } from "#/workflow-steps/payloads";
 
-const UpdateInputSchema = object({ id: IdSchema, input: UpdateEventSchema });
-
+const UpdateInputSchema = z.object({ id: IdSchema, input: UpdateEventSchema });
 export const updateEvent = Workflow.name("calendar.event.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
-		const parsed = parse(UpdateEventSchema, input);
-
+		const parsed = z.parse(UpdateEventSchema, input);
 		const existing = await ctx.step.run(fetchEventStep, { id });
-
 		await assertCanMutateEvent(existing, ctx.actorId, ctx.db);
-
 		const nextStartsAt = parsed.startsAt ?? existing.starts_at;
 		const nextEndsAt = parsed.endsAt !== undefined ? parsed.endsAt : existing.ends_at;
 		const nextAllDay = parsed.allDay ?? existing.all_day;
-
 		validateEventWindow({ allDay: nextAllDay, endsAt: nextEndsAt, startsAt: nextStartsAt });
-
 		const nextSourceType =
 			parsed.sourceType !== undefined ? parsed.sourceType : existing.source_type;
 		const nextSourceEntityId =
 			parsed.sourceEntityId !== undefined ? parsed.sourceEntityId : existing.source_entity_id;
 		validateSourceLink(nextSourceType, nextSourceEntityId);
-
 		const nextAudienceType = parsed.audienceType ?? existing.audience_type;
 		const nextAudienceId =
 			parsed.audienceId !== undefined ? parsed.audienceId : existing.audience_id;
@@ -48,7 +41,6 @@ export const updateEvent = Workflow.name("calendar.event.update")
 		) {
 			throw new Error("audienceId is required for group or user audiences");
 		}
-
 		const updates = {
 			...stripUndefined({
 				allDay: parsed.allDay,
@@ -67,21 +59,17 @@ export const updateEvent = Workflow.name("calendar.event.update")
 			audience_id: nextAudienceType === CALENDAR_AUDIENCE.ORGANIZATION ? null : nextAudienceId,
 			audience_type: nextAudienceType,
 		};
-
 		const [updated] = await ctx.db
 			.update(calendarEvent)
 			.set(updates)
 			.where(eq(calendarEvent.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Event with id "${id}" not found.`);
 		}
-
 		if (parsed.startsAt && parsed.startsAt.getTime() !== existing.starts_at.getTime()) {
 			await rescheduleOffsetReminders(ctx.db, existing.id, nextStartsAt);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -100,13 +88,11 @@ export const updateEvent = Workflow.name("calendar.event.update")
 					title: existing.title,
 				},
 			});
-
 			await ctx.pubsub.publish(EVENT_EVENTS.UPDATED, {
 				event: toEventPayload(updated),
 				sourceEntityId: updated.source_entity_id,
 				sourceType: updated.source_type,
 			});
 		});
-
 		return updated;
 	});

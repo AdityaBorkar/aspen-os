@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareShareSlip } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -7,17 +7,14 @@ import { PatientIdSchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPatientStep } from "#/workflow-steps/fetch-patient";
 
-const ShareSlipInputSchema = object({ input: PatientIdSchema });
-
+const ShareSlipInputSchema = z.object({ input: PatientIdSchema });
 export const shareSlip = Workflow.name("healthcare.patients.share-slip")
 	.input(ShareSlipInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PatientIdSchema, input);
+		const parsed = z.parse(PatientIdSchema, input);
 		const patient = await ctx.step.run(fetchPatientStep, { id: parsed.id });
-
 		// Log-only: records the share text for audit traceability; no external send.
 		const text = `${patient.full_name} | ${patient.uhid} | ${patient.phone}`;
-
 		const [row] = await ctx.step.run("insert-slip", async () =>
 			ctx.db
 				.insert(healthcareShareSlip)
@@ -27,7 +24,6 @@ export const shareSlip = Workflow.name("healthcare.patients.share-slip")
 		if (!row) {
 			throw new Error("Failed to create share slip.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -44,7 +40,6 @@ export const shareSlip = Workflow.name("healthcare.patients.share-slip")
 				id: patient.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

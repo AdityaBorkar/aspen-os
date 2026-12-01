@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { fetchFilterViewStep } from "#/workflow-steps/fetch-filter-view";
 import { assertCanAccess } from "#/workflow-steps/filter-view-access";
 
-const GetInputSchema = object({ id: string() });
-
+const GetInputSchema = z.object({ id: z.string() });
 export const getFilterView = Workflow.name("workspace.filter-view.get")
 	.input(GetInputSchema)
 	.handler(async ({ id }, ctx) => {

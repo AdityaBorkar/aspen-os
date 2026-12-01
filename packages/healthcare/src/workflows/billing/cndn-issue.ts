@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCreditDebitNote } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchInvoiceStep } from "#/workflow-steps/fetch-invoice";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const CndnIssueInputSchema = object({ input: IssueCndnSchema });
-
+const CndnIssueInputSchema = z.object({ input: IssueCndnSchema });
 export const cndnIssue = Workflow.name("healthcare.billing.cndn-issue")
 	.input(CndnIssueInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(IssueCndnSchema, input);
+		const parsed = z.parse(IssueCndnSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const invoice = await ctx.step.run(fetchInvoiceStep, { id: parsed.invoiceId });
 		if (invoice.status === "draft") {

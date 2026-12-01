@@ -1,13 +1,13 @@
 import { getContext } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import * as schemas from "#/db-schemas";
 import { getDmsConfig } from "#/runtime";
 import type { BreadcrumbItem, PathResolution } from "#/types";
 import { escapeLike } from "#/utils/escape-like";
 
-export type DB = PostgresJsDatabase;
+export type DB = PostgresDatabase;
 
 interface AncestorRow {
 	id: string;

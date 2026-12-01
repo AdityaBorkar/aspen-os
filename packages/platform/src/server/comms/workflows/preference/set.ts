@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsPreference } from "#/server/comms/db-schemas";
 import { PREFERENCE_EVENTS } from "#/server/comms/pubsub";
@@ -12,13 +12,11 @@ import {
 import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { Workflow } from "#/server/workflows";
 
-const SetInputSchema = object({ input: SetPreferenceSchema });
-
+const SetInputSchema = z.object({ input: SetPreferenceSchema });
 export const setPreference = Workflow.name("comms.preference.set")
 	.input(SetInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const type = input.type ?? null;
-
 		const existing = await ctx.db
 			.select({ id: commsPreference.id, priority: commsPreference.priority })
 			.from(commsPreference)
@@ -30,9 +28,7 @@ export const setPreference = Workflow.name("comms.preference.set")
 				),
 			)
 			.limit(1);
-
 		const [row] = existing;
-
 		const [updated] = row
 			? await ctx.db
 					.update(commsPreference)
@@ -54,11 +50,9 @@ export const setPreference = Workflow.name("comms.preference.set")
 						user_id: input.userId,
 					})
 					.returning();
-
 		if (!updated) {
 			throw new Error("Failed to upsert preference.");
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -80,6 +74,5 @@ export const setPreference = Workflow.name("comms.preference.set")
 				userId: updated.user_id,
 			},
 		});
-
 		return updated;
 	});

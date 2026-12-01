@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSoapNote } from "#/db-schemas/allopathy";
 import { ALLOPATHY_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateSoapNoteSchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const SaveSoapInputSchema = object({ input: CreateSoapNoteSchema });
-
+const SaveSoapInputSchema = z.object({ input: CreateSoapNoteSchema });
 export const saveSoap = Workflow.name("emr.allopathy.save-soap")
 	.input(SaveSoapInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSoapNoteSchema, input);
+		const parsed = z.parse(CreateSoapNoteSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-soap-note", async () =>
 			ctx.db
 				.insert(healthcareSoapNote)
@@ -40,7 +37,6 @@ export const saveSoap = Workflow.name("emr.allopathy.save-soap")
 		if (!row) {
 			throw new Error("Failed to save the SOAP note.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -60,7 +56,6 @@ export const saveSoap = Workflow.name("emr.allopathy.save-soap")
 				id: row.id,
 			});
 		});
-
 		return {
 			assessment: row.assessment,
 			branchId: row.branch_id,

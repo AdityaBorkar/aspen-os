@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTemplate } from "#/db-schemas/admin";
 import { TemplateIdSchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 
-const DeleteTemplateInputSchema = object({ input: TemplateIdSchema });
-
+const DeleteTemplateInputSchema = z.object({ input: TemplateIdSchema });
 export const deleteTemplate = Workflow.name("healthcare.admin.delete-template")
 	.input(DeleteTemplateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TemplateIdSchema, input);
+		const parsed = z.parse(TemplateIdSchema, input);
 		await ctx.step.run("fetch-template", async () => {
 			const [row] = await ctx.db
 				.select({ branch_id: healthcareTemplate.branch_id })

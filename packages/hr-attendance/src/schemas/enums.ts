@@ -1,37 +1,32 @@
-import { enum as enum_ } from "valibot";
+import { z } from "zod";
 
-export const AttendanceStatusSchema = enum_({
+export const AttendanceStatusSchema = z.enum({
 	absent: "absent",
 	half_day: "half_day",
 	on_leave: "on_leave",
 	present: "present",
 	work_from_home: "work_from_home",
 });
-
-export const CheckinLogTypeSchema = enum_({
+export const CheckinLogTypeSchema = z.enum({
 	in: "in",
 	out: "out",
 });
-
-export const AttendanceRequestStatusSchema = enum_({
+export const AttendanceRequestStatusSchema = z.enum({
 	approved: "approved",
 	pending: "pending",
 	rejected: "rejected",
 });
-
-export const ShiftRequestStatusSchema = enum_({
+export const ShiftRequestStatusSchema = z.enum({
 	approved: "approved",
 	pending: "pending",
 	rejected: "rejected",
 });
-
-export const ShiftAssignmentStatusSchema = enum_({
+export const ShiftAssignmentStatusSchema = z.enum({
 	active: "active",
 	completed: "completed",
 	inactive: "inactive",
 });
-
-export const OvertimeStatusSchema = enum_({
+export const OvertimeStatusSchema = z.enum({
 	approved: "approved",
 	pending: "pending",
 	rejected: "rejected",

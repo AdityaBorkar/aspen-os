@@ -1,7 +1,7 @@
 import { getContext } from "@aspen-os/platform/server";
 import type { AuditUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { and, eq, isNull } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { complianceDocument } from "#/db-schemas";
 import type { ComplianceObligation } from "#/db-schemas";
@@ -20,7 +20,7 @@ interface ComputedPeriod {
 
 export interface ObligationGeneratorDeps {
 	audit: AuditUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
 
@@ -254,7 +254,7 @@ function buildIdempotencyKey(obligationId: string, period: ComputedPeriod): stri
 }
 
 async function checkDocumentExists(options: {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	dueDate: string | null;
 	expiryDate: string | null;
 	obligationId: string;

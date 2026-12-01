@@ -1,7 +1,7 @@
 import { context as otelContext, trace } from "@opentelemetry/api";
 import pino from "pino";
 import pretty from "pino-pretty";
-import { number, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import type { JsonValue } from "#/server/types";
 import { context } from "#/server/utils";
@@ -13,28 +13,24 @@ export interface CreateEntryInput {
 	message: string;
 	metadata?: Record<string, JsonValue>;
 }
-
 export interface LogBuffer {
 	drain: () => Promise<void>;
 	flush: () => Promise<void>;
 	push: (entry: LogEntry) => void;
 	size: () => number;
 }
-
 export function createLogBuffer(
 	bufferSize: number,
 	flushFn: (entries: LogEntry[]) => Promise<void>,
 ): LogBuffer {
 	const buffer: LogEntry[] = [];
 	let flushing = false;
-
 	function push(entry: LogEntry): void {
 		buffer.push(entry);
 		if (buffer.length >= bufferSize && !flushing) {
 			void flush();
 		}
 	}
-
 	async function flush(): Promise<void> {
 		if (buffer.length === 0 || flushing) {
 			return;
@@ -49,18 +45,14 @@ export function createLogBuffer(
 			flushing = false;
 		}
 	}
-
 	async function drain(): Promise<void> {
 		await flush();
 	}
-
 	function size(): number {
 		return buffer.length;
 	}
-
 	return { drain, flush, push, size };
 }
-
 export function createEntryFactory(serviceName: string) {
 	return function createEntry(input: CreateEntryInput): LogEntry {
 		const { error, level, message, metadata } = input;
@@ -82,27 +74,22 @@ export function createEntryFactory(serviceName: string) {
 		};
 	};
 }
-
 function toOptionalNumber(value: JsonValue | undefined): number | undefined {
-	const result = safeParse(number(), value);
-	return result.success ? result.output : undefined;
+	const result = z.safeParse(z.number(), value);
+	return result.success ? result.data : undefined;
 }
-
 function toOptionalString(value: JsonValue | undefined): string | undefined {
-	const result = safeParse(string(), value);
-	return result.success ? result.output : undefined;
+	const result = z.safeParse(z.string(), value);
+	return result.success ? result.data : undefined;
 }
-
 const baseEnv = process.env.NODE_ENV;
 if (!baseEnv) {
 	throw new Error("NODE_ENV is not set");
 }
-
 const serviceName = process.env.OTEL_SERVICE_NAME;
 if (!serviceName) {
 	throw new Error("OTEL_SERVICE_NAME is not set");
 }
-
 export const logger = pino(
 	{
 		base: {

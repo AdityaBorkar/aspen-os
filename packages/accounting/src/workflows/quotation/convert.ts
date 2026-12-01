@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingQuotation,
@@ -12,8 +12,7 @@ import { QUOTATION_EVENTS, SALES_ORDER_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const convertQuotation = Workflow.name("accounting.quotation.convert")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -28,12 +27,10 @@ export const convertQuotation = Workflow.name("accounting.quotation.convert")
 		if (quotation.status !== "submitted") {
 			throw new Error("Only submitted quotations can be converted.");
 		}
-
 		const items = await ctx.db
 			.select()
 			.from(accountingQuotationItem)
 			.where(eq(accountingQuotationItem.quotation_id, id));
-
 		let orderId = "";
 		await ctx.db.transaction(async (tx) => {
 			const [order] = await tx
@@ -57,7 +54,6 @@ export const convertQuotation = Workflow.name("accounting.quotation.convert")
 				throw new Error("Failed to convert quotation.");
 			}
 			orderId = order.id;
-
 			if (items.length > 0) {
 				await tx.insert(accountingSalesOrderItem).values(
 					items.map((item) => ({
@@ -78,20 +74,17 @@ export const convertQuotation = Workflow.name("accounting.quotation.convert")
 					})),
 				);
 			}
-
 			await tx
 				.update(accountingQuotation)
 				.set({ status: "ordered", updated_at: new Date() })
 				.where(eq(accountingQuotation.id, id));
 		});
-
 		const [order] = await ctx.db
 			.select()
 			.from(accountingSalesOrder)
 			.where(eq(accountingSalesOrder.id, orderId))
 			.limit(1);
 		const converted = assertUpdated(order, "Sales order");
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -106,6 +99,5 @@ export const convertQuotation = Workflow.name("accounting.quotation.convert")
 			});
 			await ctx.pubsub.publish(SALES_ORDER_EVENTS.CREATED, { salesOrderId: converted.id });
 		});
-
 		return converted;
 	});

@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventorySerial } from "#/db-schemas/serial";
 import { SERIAL_EVENTS } from "#/pubsub";
@@ -13,9 +13,9 @@ import { fetchSerialStep } from "#/workflow-steps/fetch-inventory";
 import { assertReturned, paginationOf, whereFrom } from "#/workflows/utils";
 
 export const createSerial = Workflow.name("inventory.serial.create")
-	.input(object({ input: CreateSerialSchema }))
+	.input(z.object({ input: CreateSerialSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSerialSchema, input);
+		const parsed = z.parse(CreateSerialSchema, input);
 		if (parsed.warehouseId) {
 			await requireWarehouse(ctx.db, parsed.warehouseId);
 		}
@@ -27,7 +27,6 @@ export const createSerial = Workflow.name("inventory.serial.create")
 		if (existing) {
 			throw new Error(`Serial "${parsed.serialNo}" already exists.`);
 		}
-
 		const [serial] = await ctx.db
 			.insert(inventorySerial)
 			.values({
@@ -45,7 +44,6 @@ export const createSerial = Workflow.name("inventory.serial.create")
 			})
 			.returning();
 		const created = assertReturned(serial, "Failed to create serial.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -53,24 +51,20 @@ export const createSerial = Workflow.name("inventory.serial.create")
 			entityType: AUDIT_ENTITY_TYPE.SERIAL,
 			newState: { id: created.id, item_id: created.item_id, serial_no: created.serial_no },
 		});
-
 		await ctx.pubsub.publish(SERIAL_EVENTS.CREATED, {
 			itemId: created.item_id,
 			serialId: created.id,
 			serialNo: created.serial_no,
 		});
-
 		return created;
 	});
-
 export const getSerial = Workflow.name("inventory.serial.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => ctx.step.run(fetchSerialStep, { id: input.id }));
-
 export const listSerials = Workflow.name("inventory.serial.list")
-	.input(object({ filters: SerialFiltersSchema }))
+	.input(z.object({ filters: SerialFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(SerialFiltersSchema, filters);
+		const parsed = z.parse(SerialFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (parsed.itemId) {
 			conditions.push(eq(inventorySerial.item_id, parsed.itemId));
@@ -93,9 +87,8 @@ export const listSerials = Workflow.name("inventory.serial.list")
 			.offset(offset);
 		return rows;
 	});
-
 export const expireSerial = Workflow.name("inventory.serial.expire")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchSerialStep, { id: input.id });
 		if (current.status !== "available") {
@@ -116,9 +109,8 @@ export const expireSerial = Workflow.name("inventory.serial.expire")
 		});
 		return next;
 	});
-
 export const cancelSerial = Workflow.name("inventory.serial.cancel")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchSerialStep, { id: input.id });
 		if (current.status === "delivered") {

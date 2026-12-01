@@ -1,64 +1,51 @@
-import { array, integer, nullable, number, object, optional, pipe, record, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { WorkspaceAccessSchema } from "#/schemas/enums";
 import { JsonValueSchema } from "#/schemas/json";
 import { NameSchema } from "#/schemas/utils";
 import { WidgetPlacementSchema, WidgetSnapshotSchema } from "#/schemas/widget";
 
-export const CreateDashboardSchema = object({
-	access: optional(WorkspaceAccessSchema, "personal"),
-	description: optional(nullable(string())),
-	layout: optional(array(WidgetPlacementSchema), []),
-	metadata: optional(record(string(), JsonValueSchema)),
+export const CreateDashboardSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema).default("personal"),
+	description: z.optional(z.nullable(z.string())),
+	layout: z.optional(z.array(WidgetPlacementSchema)).default([]),
+	metadata: z.optional(z.record(z.string(), JsonValueSchema)),
 	name: NameSchema,
-	ownerId: optional(string()),
+	ownerId: z.optional(z.string()),
 });
-
-export type CreateDashboardInput = InferOutput<typeof CreateDashboardSchema>;
-
-export const UpdateDashboardSchema = object({
-	access: optional(WorkspaceAccessSchema),
-	description: optional(nullable(string())),
-	layout: optional(array(WidgetPlacementSchema)),
-	metadata: optional(record(string(), JsonValueSchema)),
-	name: optional(NameSchema),
+export type CreateDashboardInput = z.infer<typeof CreateDashboardSchema>;
+export const UpdateDashboardSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema),
+	description: z.optional(z.nullable(z.string())),
+	layout: z.optional(z.array(WidgetPlacementSchema)),
+	metadata: z.optional(z.record(z.string(), JsonValueSchema)),
+	name: z.optional(NameSchema),
 });
-
-export type UpdateDashboardInput = InferOutput<typeof UpdateDashboardSchema>;
-
-export const DashboardFiltersSchema = object({
-	access: optional(WorkspaceAccessSchema),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	search: optional(string()),
+export type UpdateDashboardInput = z.infer<typeof UpdateDashboardSchema>;
+export const DashboardFiltersSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	search: z.optional(z.string()),
 });
-
-export type DashboardFilters = InferOutput<typeof DashboardFiltersSchema>;
-
-export const DashboardSnapshotSchema = object({
-	description: optional(nullable(string())),
-	metadata: optional(record(string(), JsonValueSchema)),
+export type DashboardFilters = z.infer<typeof DashboardFiltersSchema>;
+export const DashboardSnapshotSchema = z.object({
+	description: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.record(z.string(), JsonValueSchema)),
 	name: NameSchema,
 });
-
-export type DashboardSnapshot = InferOutput<typeof DashboardSnapshotSchema>;
-
-export const DashboardExportSchema = object({
+export type DashboardSnapshot = z.infer<typeof DashboardSnapshotSchema>;
+export const DashboardExportSchema = z.object({
 	dashboard: DashboardSnapshotSchema,
-	layout: array(WidgetPlacementSchema),
-	widgets: array(WidgetSnapshotSchema),
+	layout: z.array(WidgetPlacementSchema),
+	widgets: z.array(WidgetSnapshotSchema),
 });
-
-export type DashboardExport = InferOutput<typeof DashboardExportSchema>;
-
-export const ExportDashboardSchema = object({ id: string() });
-
-export const ImportDashboardSchema = object({
-	access: optional(WorkspaceAccessSchema),
+export type DashboardExport = z.infer<typeof DashboardExportSchema>;
+export const ExportDashboardSchema = z.object({ id: z.string() });
+export const ImportDashboardSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema),
 	dashboard: DashboardSnapshotSchema,
-	layout: optional(array(WidgetPlacementSchema), []),
-	widgets: array(WidgetSnapshotSchema),
+	layout: z.optional(z.array(WidgetPlacementSchema)).default([]),
+	widgets: z.array(WidgetSnapshotSchema),
 });
-
-export type ImportDashboardInput = InferOutput<typeof ImportDashboardSchema>;
+export type ImportDashboardInput = z.infer<typeof ImportDashboardSchema>;

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { healthcarePractitionerSchedule } from "#/db-schemas/practitioners";
@@ -8,12 +8,11 @@ import { NextFreeSlotQuerySchema } from "#/schemas/practitioners";
 import { fetchPractitionerStep } from "#/workflow-steps/fetch-practitioner";
 import { slotLabel, toMinutes, weekdayKeyOf } from "#/workflows/shared/scheduling";
 
-const NextFreeSlotInputSchema = object({ input: NextFreeSlotQuerySchema });
-
+const NextFreeSlotInputSchema = z.object({ input: NextFreeSlotQuerySchema });
 export const nextPractitionerFreeSlot = Workflow.name("healthcare.practitioners.next-free-slot")
 	.input(NextFreeSlotInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(NextFreeSlotQuerySchema, input);
+		const parsed = z.parse(NextFreeSlotQuerySchema, input);
 		const practitioner = await ctx.step.run(fetchPractitionerStep, {
 			id: parsed.practitionerId,
 		});

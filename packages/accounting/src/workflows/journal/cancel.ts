@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingJournalEntry } from "#/db-schemas/chart";
 import { JOURNAL_EVENTS } from "#/pubsub";
@@ -8,8 +8,7 @@ import { reverseGlEntries } from "#/services/gl-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const cancelJournalEntry = Workflow.name("accounting.journal.cancel")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -27,10 +26,8 @@ export const cancelJournalEntry = Workflow.name("accounting.journal.cancel")
 		if (existing.status !== "draft" && existing.status !== "submitted") {
 			throw new Error("Only draft or submitted journal entries can be cancelled.");
 		}
-
 		const fiscalYear = existing.fiscal_year ?? "unfiled";
 		const postingDate = existing.posting_date;
-
 		await ctx.db.transaction(async (tx) => {
 			if (existing.status === "submitted") {
 				await reverseGlEntries({
@@ -46,14 +43,12 @@ export const cancelJournalEntry = Workflow.name("accounting.journal.cancel")
 				.set({ status: "cancelled", updated_at: new Date() })
 				.where(eq(accountingJournalEntry.id, id));
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingJournalEntry)
 			.where(eq(accountingJournalEntry.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Journal entry "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CANCELLED,
@@ -64,6 +59,5 @@ export const cancelJournalEntry = Workflow.name("accounting.journal.cancel")
 			});
 			await ctx.pubsub.publish(JOURNAL_EVENTS.CANCELLED, { journalId: id });
 		});
-
 		return row;
 	});

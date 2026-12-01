@@ -1,48 +1,37 @@
-import { date, nullable, object, omit, optional, partial, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ProjectMemberRoleSchema, ProjectStatusSchema } from "#/schemas/enums";
 import { IdSchema, NameSchema, ProjectKeySchema } from "#/schemas/utils";
 
-export const CreateProjectSchema = object({
-	defaultTaskTypeId: optional(nullable(IdSchema)),
-	description: optional(nullable(string())),
+export const CreateProjectSchema = z.object({
+	defaultTaskTypeId: z.optional(z.nullable(IdSchema)),
+	description: z.optional(z.nullable(z.string())),
 	key: ProjectKeySchema,
 	leadId: IdSchema,
 	name: NameSchema,
-	startDate: optional(date()),
-	targetDate: optional(date()),
+	startDate: z.optional(z.date()),
+	targetDate: z.optional(z.date()),
 });
-
-export type CreateProjectInput = InferOutput<typeof CreateProjectSchema>;
-
-const UpdatableProjectSchema = omit(CreateProjectSchema, ["leadId"]);
-
-export const UpdateProjectSchema = object({
-	...partial(UpdatableProjectSchema).entries,
-	leadId: optional(IdSchema),
-	status: optional(ProjectStatusSchema),
+export type CreateProjectInput = z.infer<typeof CreateProjectSchema>;
+const UpdatableProjectSchema = CreateProjectSchema.omit({ leadId: true });
+export const UpdateProjectSchema = z.object({
+	...UpdatableProjectSchema.partial().shape,
+	leadId: z.optional(IdSchema),
+	status: z.optional(ProjectStatusSchema),
 });
-
-export type UpdateProjectInput = InferOutput<typeof UpdateProjectSchema>;
-
-export const ProjectFiltersSchema = object({
-	leadId: optional(IdSchema),
-	status: optional(ProjectStatusSchema),
+export type UpdateProjectInput = z.infer<typeof UpdateProjectSchema>;
+export const ProjectFiltersSchema = z.object({
+	leadId: z.optional(IdSchema),
+	status: z.optional(ProjectStatusSchema),
 });
-
-export type ProjectFilters = InferOutput<typeof ProjectFiltersSchema>;
-
-export const CreateProjectMemberSchema = object({
+export type ProjectFilters = z.infer<typeof ProjectFiltersSchema>;
+export const CreateProjectMemberSchema = z.object({
 	projectId: IdSchema,
-	role: optional(ProjectMemberRoleSchema),
+	role: z.optional(ProjectMemberRoleSchema),
 	userId: IdSchema,
 });
-
-export type CreateProjectMemberInput = InferOutput<typeof CreateProjectMemberSchema>;
-
-export const UpdateProjectMemberSchema = object({
-	role: optional(ProjectMemberRoleSchema),
+export type CreateProjectMemberInput = z.infer<typeof CreateProjectMemberSchema>;
+export const UpdateProjectMemberSchema = z.object({
+	role: z.optional(ProjectMemberRoleSchema),
 });
-
-export type UpdateProjectMemberInput = InferOutput<typeof UpdateProjectMemberSchema>;
+export type UpdateProjectMemberInput = z.infer<typeof UpdateProjectMemberSchema>;

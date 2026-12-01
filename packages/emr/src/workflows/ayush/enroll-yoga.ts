@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareYogaBatch, healthcareYogaEnrollment } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { CreateYogaEnrollmentSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const EnrollYogaInputSchema = object({ input: CreateYogaEnrollmentSchema });
-
+const EnrollYogaInputSchema = z.object({ input: CreateYogaEnrollmentSchema });
 export const enrollYoga = Workflow.name("emr.ayush.enroll-yoga")
 	.input(EnrollYogaInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateYogaEnrollmentSchema, input);
+		const parsed = z.parse(CreateYogaEnrollmentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const batch = await ctx.step.run("fetch-yoga-batch", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -27,7 +25,6 @@ export const enrollYoga = Workflow.name("emr.ayush.enroll-yoga")
 			}
 			return row;
 		});
-
 		const enrolled = await ctx.step.run("count-enrollments", async () =>
 			ctx.db
 				.select({ id: healthcareYogaEnrollment.id })
@@ -42,7 +39,6 @@ export const enrollYoga = Workflow.name("emr.ayush.enroll-yoga")
 		if (enrolled.length >= batch.capacity) {
 			throw new Error("Yoga batch is full; enroll the patient in another batch");
 		}
-
 		const [row] = await ctx.step.run("insert-yoga-enrollment", async () =>
 			ctx.db
 				.insert(healthcareYogaEnrollment)
@@ -57,7 +53,6 @@ export const enrollYoga = Workflow.name("emr.ayush.enroll-yoga")
 		if (!row) {
 			throw new Error("Failed to enroll in the yoga batch.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -77,7 +72,6 @@ export const enrollYoga = Workflow.name("emr.ayush.enroll-yoga")
 				id: row.id,
 			});
 		});
-
 		return {
 			batchId: row.batch_id,
 			branchId: row.branch_id,

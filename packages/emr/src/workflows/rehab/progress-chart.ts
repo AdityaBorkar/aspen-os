@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareOutcomeScore, healthcareRehabAssessment } from "#/db-schemas/rehab";
 import { ProgressChartSchema } from "#/schemas/rehab";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 
-const ProgressChartInputSchema = object({ input: ProgressChartSchema });
-
+const ProgressChartInputSchema = z.object({ input: ProgressChartSchema });
 export const progressChart = Workflow.name("emr.rehab.progress-chart")
 	.input(ProgressChartInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ProgressChartSchema, input);
-
+		const parsed = z.parse(ProgressChartSchema, input);
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
-
 		const [assessments, scores] = await ctx.step.run("load-scores", async () =>
 			Promise.all([
 				ctx.db
@@ -40,7 +37,6 @@ export const progressChart = Workflow.name("emr.rehab.progress-chart")
 					.limit(500),
 			]),
 		);
-
 		const tools = [
 			...new Set([...assessments.map((row) => row.tool), ...scores.map((row) => row.tool)]),
 		]
@@ -64,7 +60,6 @@ export const progressChart = Workflow.name("emr.rehab.progress-chart")
 				tool,
 			};
 		});
-
 		return {
 			episodeId: episode.id,
 			patientId: episode.patient_id,

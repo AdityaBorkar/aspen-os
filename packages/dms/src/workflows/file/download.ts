@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { number, object, optional, safeParse } from "valibot";
+import { z } from "zod";
 
 import { FILE_EVENTS } from "#/pubsub";
 import { getDmsConfig } from "#/runtime";
@@ -10,37 +10,33 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, SETTING_KEYS } from "#/utils/constants
 import { fetchFileStep } from "#/workflow-steps/fetch-file";
 import { getSetting } from "#/workflow-steps/settings-service";
 
-const DownloadInputSchema = object({ id: FileIdSchema, options: optional(DownloadOptionsSchema) });
-
+const DownloadInputSchema = z.object({
+	id: FileIdSchema,
+	options: z.optional(DownloadOptionsSchema),
+});
 export const downloadFile = Workflow.name("dms.file.download")
 	.input(DownloadInputSchema)
 	.handler(async ({ id, options }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id });
 		const config = getDmsConfig();
-
 		const [defaultExpirySetting, maxExpirySetting] = await Promise.all([
 			getSetting(ctx.db, SETTING_KEYS.PRESIGNED_URL_DEFAULT_EXPIRY),
 			getSetting(ctx.db, SETTING_KEYS.PRESIGNED_URL_MAX_EXPIRY),
 		]);
-		const defaultExpiryParsed = safeParse(number(), defaultExpirySetting);
-		const maxExpiryParsed = safeParse(number(), maxExpirySetting);
+		const defaultExpiryParsed = z.safeParse(z.number(), defaultExpirySetting);
+		const maxExpiryParsed = z.safeParse(z.number(), maxExpirySetting);
 		const defaultExpiry = defaultExpiryParsed.success
-			? defaultExpiryParsed.output
+			? defaultExpiryParsed.data
 			: config.defaultDownloadLinkExpiry;
-		const maxExpiry = maxExpiryParsed.success
-			? maxExpiryParsed.output
-			: config.maxDownloadLinkExpiry;
-
+		const maxExpiry = maxExpiryParsed.success ? maxExpiryParsed.data : config.maxDownloadLinkExpiry;
 		const expiresIn = resolveDownloadExpiry({
 			defaultExpiry,
 			maxExpiry,
 			requested: options?.expiresIn,
 		});
-
 		const url = await ctx.step.run("get-signed-url", async () =>
 			getSignedGetUrl({ expiresIn, key: file.storage_key }),
 		);
-
 		const logDownloads = await getSetting(ctx.db, SETTING_KEYS.LOG_DOWNLOADS);
 		if (logDownloads) {
 			await ctx.audit.write({
@@ -50,11 +46,9 @@ export const downloadFile = Workflow.name("dms.file.download")
 				metadata: { storage_key: file.storage_key, version: file.version },
 			});
 		}
-
 		await ctx.pubsub.publish(FILE_EVENTS.DOWNLOADED, {
 			file: { id: file.id, name: file.name, owner_id: file.owner_id },
 			userId: ctx.actorId ?? "",
 		});
-
 		return { expiresIn, file, url };
 	});

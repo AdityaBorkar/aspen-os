@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabJob } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
 import { TrackLabJobSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const TrackLabJobInputSchema = object({ input: TrackLabJobSchema });
-
+const TrackLabJobInputSchema = z.object({ input: TrackLabJobSchema });
 export const trackLabJob = Workflow.name("emr.dental.track-lab-job")
 	.input(TrackLabJobInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TrackLabJobSchema, input);
+		const parsed = z.parse(TrackLabJobSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const job = await ctx.step.run("fetch-lab-job", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -26,7 +24,6 @@ export const trackLabJob = Workflow.name("emr.dental.track-lab-job")
 			}
 			return row;
 		});
-
 		const nowIso = new Date().toISOString();
 		const [row] = await ctx.step.run("update-lab-job-status", async () =>
 			ctx.db
@@ -44,7 +41,6 @@ export const trackLabJob = Workflow.name("emr.dental.track-lab-job")
 		if (!row) {
 			throw new Error("Failed to track the lab job.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -60,7 +56,6 @@ export const trackLabJob = Workflow.name("emr.dental.track-lab-job")
 				id: row.id,
 			});
 		});
-
 		return {
 			history: row.history,
 			id: row.id,

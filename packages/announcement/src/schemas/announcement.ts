@@ -1,70 +1,47 @@
-import {
-	array,
-	boolean,
-	enum as enum_,
-	minLength,
-	number,
-	object,
-	omit,
-	optional,
-	partial,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { AnnouncementPrioritySchema, AnnouncementStatusSchema } from "#/schemas/enums";
-
 // Audience targeting is intentionally narrow: everyone, all employee users,
 // or an explicit list of employee groups.
-export const AnnouncementAudienceSchema = object({
-	ids: optional(array(string())),
-	type: enum_({
+export const AnnouncementAudienceSchema = z.object({
+	ids: z.optional(z.array(z.string())),
+	type: z.enum({
 		all: "all",
 		groups: "groups",
 		hr_users: "hr_users",
 	}),
 });
-
-export type AnnouncementAudienceInput = InferOutput<typeof AnnouncementAudienceSchema>;
-
-export const CreateAnnouncementSchema = object({
+export type AnnouncementAudienceInput = z.infer<typeof AnnouncementAudienceSchema>;
+export const CreateAnnouncementSchema = z.object({
 	audience: AnnouncementAudienceSchema,
-	body: pipe(string(), minLength(1, "Body is required")),
-	priority: optional(AnnouncementPrioritySchema, "normal"),
-	requireAcknowledgement: optional(boolean(), false),
-	scheduleAt: optional(string()),
-	title: pipe(string(), minLength(1, "Title is required")),
+	body: z.string().min(1, "Body is required"),
+	priority: z.optional(AnnouncementPrioritySchema).default("normal"),
+	requireAcknowledgement: z.optional(z.boolean()).default(false),
+	scheduleAt: z.optional(z.string()),
+	title: z.string().min(1, "Title is required"),
 });
-
-export type CreateAnnouncementInput = InferOutput<typeof CreateAnnouncementSchema>;
-
-export const UpdateAnnouncementSchema = object({
-	...partial(omit(CreateAnnouncementSchema, ["scheduleAt"])).entries,
-	priority: optional(AnnouncementPrioritySchema),
-	requireAcknowledgement: optional(boolean()),
+export type CreateAnnouncementInput = z.infer<typeof CreateAnnouncementSchema>;
+export const UpdateAnnouncementSchema = z.object({
+	...CreateAnnouncementSchema.omit({ scheduleAt: true }).partial().shape,
+	priority: z.optional(AnnouncementPrioritySchema),
+	requireAcknowledgement: z.optional(z.boolean()),
 });
-
-export type UpdateAnnouncementInput = InferOutput<typeof UpdateAnnouncementSchema>;
-
+export type UpdateAnnouncementInput = z.infer<typeof UpdateAnnouncementSchema>;
 // oxlint-disable eslint/id-length
-export const AnnouncementFiltersSchema = object({
-	author: optional(string()),
-	fromDate: optional(string()),
-	pinned: optional(boolean()),
-	priority: optional(AnnouncementPrioritySchema),
-	q: optional(string()),
-	status: optional(AnnouncementStatusSchema),
-	toDate: optional(string()),
+export const AnnouncementFiltersSchema = z.object({
+	author: z.optional(z.string()),
+	fromDate: z.optional(z.string()),
+	pinned: z.optional(z.boolean()),
+	priority: z.optional(AnnouncementPrioritySchema),
+	q: z.optional(z.string()),
+	status: z.optional(AnnouncementStatusSchema),
+	toDate: z.optional(z.string()),
 });
 // oxlint-enable eslint/id-length
-
-export type AnnouncementFilters = InferOutput<typeof AnnouncementFiltersSchema>;
-
-export const RecipientListFiltersSchema = object({
-	deliveredOnly: optional(boolean()),
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
+export type AnnouncementFilters = z.infer<typeof AnnouncementFiltersSchema>;
+export const RecipientListFiltersSchema = z.object({
+	deliveredOnly: z.optional(z.boolean()),
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
 });
-
-export type RecipientListFilters = InferOutput<typeof RecipientListFiltersSchema>;
+export type RecipientListFilters = z.infer<typeof RecipientListFiltersSchema>;

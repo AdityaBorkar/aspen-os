@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDischargeSummary } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
 import { IssueDischargeSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const DischargeIssueInputSchema = object({ input: IssueDischargeSchema });
-
+const DischargeIssueInputSchema = z.object({ input: IssueDischargeSchema });
 export const dischargeIssue = Workflow.name("healthcare.records.discharge-issue")
 	.input(DischargeIssueInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(IssueDischargeSchema, input);
+		const parsed = z.parse(IssueDischargeSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-discharge", async () =>
 			ctx.db

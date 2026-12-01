@@ -1,23 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { hrSettings } from "#/db-schemas";
 import { UpdateHrSettingsSchema } from "#/types";
 import { fetchHrSettings } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	patch: UpdateHrSettingsSchema,
 });
-
 export const updateHrSettings = Workflow.name("hr.config.hr.update")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { patch } = input;
-
 		const current = await fetchHrSettings(ctx.db);
 		const parsed = patch;
-
 		if (!current) {
 			const [created] = await ctx.db
 				.insert(hrSettings)
@@ -34,7 +31,6 @@ export const updateHrSettings = Workflow.name("hr.config.hr.update")
 				.returning();
 			return created;
 		}
-
 		const [updated] = await ctx.db
 			.update(hrSettings)
 			.set({
@@ -50,6 +46,5 @@ export const updateHrSettings = Workflow.name("hr.config.hr.update")
 			})
 			.where(eq(hrSettings.id, current.id))
 			.returning();
-
 		return updated;
 	});

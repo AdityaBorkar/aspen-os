@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareBranch } from "#/db-schemas/branch";
 import { BranchFiltersSchema } from "#/schemas/admin";
 import { toBranchDto } from "#/workflow-steps/fetch-admin";
 
-const ListBranchesInputSchema = object({ input: BranchFiltersSchema });
-
+const ListBranchesInputSchema = z.object({ input: BranchFiltersSchema });
 export const listBranches = Workflow.name("healthcare.admin.list-branches")
 	.input(ListBranchesInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BranchFiltersSchema, input);
+		const parsed = z.parse(BranchFiltersSchema, input);
 		const rows = await ctx.step.run("list-branches", async () => {
 			const conditions: SQL[] = [];
 			if (parsed.status) {

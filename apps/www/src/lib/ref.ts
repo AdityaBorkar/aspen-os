@@ -30,8 +30,8 @@ export const CONTENT_TABS = [
 	},
 	{
 		blurb: (data: RefData) =>
-			`${data.schemas.length} Valibot schemas from packages/*/src/schemas/**/*.ts`,
-		description: "Valibot schemas from packages/*/src/schemas/**/*.ts",
+			`${data.schemas.length} Zod schemas from packages/*/src/schemas/**/*.ts`,
+		description: "Zod schemas from packages/*/src/schemas/**/*.ts",
 		label: "Schemas",
 		slug: "schemas",
 		url: "/ref/schemas",

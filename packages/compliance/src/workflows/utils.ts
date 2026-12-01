@@ -1,5 +1,5 @@
 import type { JsonValue } from "@aspen-os/platform/server";
-import { function_, is, number, object, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import type { AuditTrailFilters } from "#/schemas";
 import type { ObligationFrequency } from "#/utils/constants";
@@ -13,44 +13,38 @@ export const MONTHS_PER_FREQUENCY = {
 	semi_annual: 6,
 	triennial: 36,
 } satisfies Record<Exclude<ObligationFrequency, "custom">, number>;
-
 export function monthsPerFrequency(frequency: ObligationFrequency): number | null {
 	if (frequency === "custom") {
 		return null;
 	}
 	return MONTHS_PER_FREQUENCY[frequency];
 }
-
 export interface WorkflowKvStore {
 	clear?: (pattern?: string) => Promise<void>;
 	del: (key: string) => Promise<void>;
 	get: (key: string) => Promise<JsonValue | null>;
 	set: (key: string, value: JsonValue, ttl?: number) => Promise<void>;
 }
-
-const kvStoreSchema = object({
-	del: function_(),
-	get: function_(),
-	set: function_(),
+const kvStoreSchema = z.object({
+	del: z.function(),
+	get: z.function(),
+	set: z.function(),
 });
-
 export function getKvStore(config: Record<string, JsonValue>): WorkflowKvStore | undefined {
 	const candidate = config.kvStore;
-	if (is(kvStoreSchema, candidate)) {
+	if (z.safeParse(kvStoreSchema, candidate).success) {
 		// SAFETY: kvStoreSchema verifies get/set/del are functions; the optional clear is only called after a runtime check.
-		return candidate as WorkflowKvStore;
+		return candidate as unknown as WorkflowKvStore;
 	}
 	return undefined;
 }
-
 export function getCacheTtl(config: Record<string, JsonValue>, fallback = 300): number {
-	const parsed = safeParse(number(), config.cacheTtl);
-	if (parsed.success && Number.isFinite(parsed.output) && parsed.output > 0) {
-		return parsed.output;
+	const parsed = z.safeParse(z.number(), config.cacheTtl);
+	if (parsed.success && Number.isFinite(parsed.data) && parsed.data > 0) {
+		return parsed.data;
 	}
 	return fallback;
 }
-
 interface AuditLogRow {
 	action: string;
 	actor_id: string | null;
@@ -63,12 +57,16 @@ interface AuditLogRow {
 	performed_at: Date;
 	previous_state: Record<string, JsonValue> | null;
 }
-
 export type { AuditLogRow };
-
 export interface ComplianceAuditEntry {
 	action: string;
-	changes: Record<string, { new: JsonValue; old: JsonValue }> | null;
+	changes: Record<
+		string,
+		{
+			new: JsonValue;
+			old: JsonValue;
+		}
+	> | null;
 	entityId: string;
 	entityType: string;
 	id: string;
@@ -79,11 +77,10 @@ export interface ComplianceAuditEntry {
 	performedBy: string | null;
 	previousState: Record<string, JsonValue> | null;
 }
-
 export function normalize(row: AuditLogRow): ComplianceAuditEntry {
 	const metadata = row.metadata ?? null;
 	const noteCandidate = metadata?.note;
-	const notes = noteCandidate !== undefined && is(string(), noteCandidate) ? noteCandidate : null;
+	const notes = z.safeParse(z.string(), noteCandidate).data ?? null;
 	return {
 		action: row.action,
 		changes: toChangeRecord(row.changes),
@@ -98,12 +95,17 @@ export function normalize(row: AuditLogRow): ComplianceAuditEntry {
 		previousState: row.previous_state,
 	};
 }
-
 function toChangeRecord(value: Record<string, JsonValue> | null) {
 	if (!value) {
 		return null;
 	}
-	const result: Record<string, { new: JsonValue; old: JsonValue }> = {};
+	const result: Record<
+		string,
+		{
+			new: JsonValue;
+			old: JsonValue;
+		}
+	> = {};
 	for (const [key, change] of Object.entries(value)) {
 		result[key] =
 			change instanceof Object && "new" in change && "old" in change
@@ -112,7 +114,6 @@ function toChangeRecord(value: Record<string, JsonValue> | null) {
 	}
 	return result;
 }
-
 export interface AuditTrailFilter {
 	action?: string;
 	actorId?: string;
@@ -121,10 +122,8 @@ export interface AuditTrailFilter {
 	entityType?: string;
 	startTime?: Date;
 }
-
 export function toFilter(filters: AuditTrailFilters | undefined): AuditTrailFilter {
 	const filter: AuditTrailFilter = {};
-
 	if (filters?.action) {
 		filter.action = filters.action;
 	}
@@ -142,7 +141,6 @@ export function toFilter(filters: AuditTrailFilters | undefined): AuditTrailFilt
 	}
 	return filter;
 }
-
 export function computeHealthScore(data: {
 	expired: number;
 	overdue: number;
@@ -153,14 +151,12 @@ export function computeHealthScore(data: {
 	if (data.total === 0) {
 		return 100;
 	}
-
 	const score =
 		(data.verified * HEALTH_SCORE_WEIGHTS.verified +
 			data.expired * HEALTH_SCORE_WEIGHTS.expired +
 			data.overdue * HEALTH_SCORE_WEIGHTS.overdue +
 			data.rejected * HEALTH_SCORE_WEIGHTS.rejected) /
 		data.total;
-
 	const normalized = Math.max(0, Math.min(100, Math.round(score * 100)));
 	return normalized;
 }

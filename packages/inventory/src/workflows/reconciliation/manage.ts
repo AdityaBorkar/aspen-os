@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryReconciliation } from "#/db-schemas/reconciliation";
 import { inventoryReconciliationItem } from "#/db-schemas/reconciliation-item";
@@ -26,12 +26,10 @@ function defaultDifferenceAccount(purpose: string): string {
 		? DEFAULT_OPENING_DIFFERENCE_ACCOUNT
 		: DEFAULT_DIFFERENCE_ACCOUNT;
 }
-
 export const createReconciliation = Workflow.name("inventory.reconciliation.create")
-	.input(object({ input: CreateReconciliationSchema }))
+	.input(z.object({ input: CreateReconciliationSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateReconciliationSchema, input);
-
+		const parsed = z.parse(CreateReconciliationSchema, input);
 		const reconciliation = await ctx.db.transaction(async (tx) => {
 			const [header] = await tx
 				.insert(inventoryReconciliation)
@@ -44,7 +42,6 @@ export const createReconciliation = Workflow.name("inventory.reconciliation.crea
 				})
 				.returning();
 			const created = assertReturned(header, "Failed to create reconciliation.");
-
 			for (const item of parsed.items) {
 				if (item.qty === null && item.valuationRate === null) {
 					throw new Error(
@@ -66,7 +63,6 @@ export const createReconciliation = Workflow.name("inventory.reconciliation.crea
 			);
 			return created;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -78,12 +74,10 @@ export const createReconciliation = Workflow.name("inventory.reconciliation.crea
 				status: reconciliation.status,
 			},
 		});
-
 		return reconciliation;
 	});
-
 export const getReconciliation = Workflow.name("inventory.reconciliation.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const reconciliation = await ctx.step.run(fetchReconciliationStep, { id: input.id });
 		const items = await ctx.db
@@ -92,16 +86,14 @@ export const getReconciliation = Workflow.name("inventory.reconciliation.get")
 			.where(eq(inventoryReconciliationItem.reconciliation_id, input.id));
 		return { items, reconciliation };
 	});
-
 export const updateReconciliation = Workflow.name("inventory.reconciliation.update")
-	.input(object({ id: IdSchema, patch: UpdateReconciliationSchema }))
+	.input(z.object({ id: IdSchema, patch: UpdateReconciliationSchema }))
 	.handler(async ({ id, patch }, ctx) => {
-		const parsed = parse(UpdateReconciliationSchema, patch);
+		const parsed = z.parse(UpdateReconciliationSchema, patch);
 		const current = await ctx.step.run(fetchReconciliationStep, { id });
 		if (current.status !== "draft") {
 			throw new Error("Only draft reconciliations can be edited.");
 		}
-
 		const updated = await ctx.db.transaction(async (tx) => {
 			const values: Partial<typeof inventoryReconciliation.$inferInsert> = {};
 			if (parsed.differenceAccount !== undefined) {
@@ -119,7 +111,6 @@ export const updateReconciliation = Workflow.name("inventory.reconciliation.upda
 				.where(eq(inventoryReconciliation.id, id))
 				.returning();
 			const next = assertReturned(row, "Failed to update reconciliation.");
-
 			if (parsed.items !== undefined) {
 				await tx
 					.delete(inventoryReconciliationItem)
@@ -141,7 +132,6 @@ export const updateReconciliation = Workflow.name("inventory.reconciliation.upda
 			}
 			return next;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -149,14 +139,12 @@ export const updateReconciliation = Workflow.name("inventory.reconciliation.upda
 			entityType: AUDIT_ENTITY_TYPE.RECONCILIATION,
 			newState: { id, status: "draft" },
 		});
-
 		return updated;
 	});
-
 export const addReconciliationItems = Workflow.name("inventory.reconciliation.add-items")
-	.input(object({ input: AddReconciliationItemsSchema }))
+	.input(z.object({ input: AddReconciliationItemsSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AddReconciliationItemsSchema, input);
+		const parsed = z.parse(AddReconciliationItemsSchema, input);
 		const current = await ctx.step.run(fetchReconciliationStep, { id: parsed.id });
 		if (current.status !== "draft") {
 			throw new Error("Items can only be added to draft reconciliations.");

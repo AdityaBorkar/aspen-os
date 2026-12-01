@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingChecklist } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordChecklistSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ChecklistRecordInputSchema = object({ input: RecordChecklistSchema });
-
+const ChecklistRecordInputSchema = z.object({ input: RecordChecklistSchema });
 export const checklistRecord = Workflow.name("inpatient.nursing.checklist-record")
 	.input(ChecklistRecordInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordChecklistSchema, input);
+		const parsed = z.parse(RecordChecklistSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const open = parsed.items.filter((item) => item.done === "no");
 		if (open.length > 0) {

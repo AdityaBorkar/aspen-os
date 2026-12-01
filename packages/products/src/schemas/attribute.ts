@@ -1,77 +1,59 @@
-import { boolean, nullable, number, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema, ListPaginationSchema, NameSchema } from "#/schemas/utils";
 
-export const CreateAttributeSchema = object({
-	isNumeric: optional(boolean(), false),
+export const CreateAttributeSchema = z.object({
+	isNumeric: z.optional(z.boolean()).default(false),
 	name: NameSchema,
-	unit: optional(nullable(string())),
+	unit: z.optional(z.nullable(z.string())),
 });
-
-export type CreateAttributeInput = InferOutput<typeof CreateAttributeSchema>;
-
-export const UpdateAttributeSchema = object({
-	isDisabled: optional(boolean()),
-	isNumeric: optional(boolean()),
-	name: optional(NameSchema),
-	unit: optional(nullable(string())),
+export type CreateAttributeInput = z.infer<typeof CreateAttributeSchema>;
+export const UpdateAttributeSchema = z.object({
+	isDisabled: z.optional(z.boolean()),
+	isNumeric: z.optional(z.boolean()),
+	name: z.optional(NameSchema),
+	unit: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateAttributeInput = InferOutput<typeof UpdateAttributeSchema>;
-
-export const AttributeFiltersSchema = object({
-	isDisabled: optional(boolean()),
-	isNumeric: optional(boolean()),
-	search: optional(string()),
+export type UpdateAttributeInput = z.infer<typeof UpdateAttributeSchema>;
+export const AttributeFiltersSchema = z.object({
+	isDisabled: z.optional(z.boolean()),
+	isNumeric: z.optional(z.boolean()),
+	search: z.optional(z.string()),
 });
-
-export type AttributeFilters = InferOutput<typeof AttributeFiltersSchema>;
-
-export const ListAttributesSchema = object({
-	filters: optional(AttributeFiltersSchema),
-	...ListPaginationSchema.entries,
+export type AttributeFilters = z.infer<typeof AttributeFiltersSchema>;
+export const ListAttributesSchema = z.object({
+	filters: z.optional(AttributeFiltersSchema),
+	...ListPaginationSchema.shape,
 });
-
-export type ListAttributesInput = InferOutput<typeof ListAttributesSchema>;
-
-export const AddAttributeValueSchema = object({
+export type ListAttributesInput = z.infer<typeof ListAttributesSchema>;
+export const AddAttributeValueSchema = z.object({
 	attributeId: IdSchema,
-	rangeHigh: optional(nullable(number())),
-	rangeIncrement: optional(nullable(number())),
-	rangeLow: optional(nullable(number())),
-	sortOrder: optional(number(), 0),
-	value: string(),
+	rangeHigh: z.optional(z.nullable(z.number())),
+	rangeIncrement: z.optional(z.nullable(z.number())),
+	rangeLow: z.optional(z.nullable(z.number())),
+	sortOrder: z.optional(z.number()).default(0),
+	value: z.string(),
 });
-
-export type AddAttributeValueInput = InferOutput<typeof AddAttributeValueSchema>;
-
-export const UpdateAttributeValueSchema = object({
-	rangeHigh: optional(nullable(number())),
-	rangeIncrement: optional(nullable(number())),
-	rangeLow: optional(nullable(number())),
-	sortOrder: optional(number()),
-	value: optional(string()),
+export type AddAttributeValueInput = z.infer<typeof AddAttributeValueSchema>;
+export const UpdateAttributeValueSchema = z.object({
+	rangeHigh: z.optional(z.nullable(z.number())),
+	rangeIncrement: z.optional(z.nullable(z.number())),
+	rangeLow: z.optional(z.nullable(z.number())),
+	sortOrder: z.optional(z.number()),
+	value: z.optional(z.string()),
 });
-
-export type UpdateAttributeValueInput = InferOutput<typeof UpdateAttributeValueSchema>;
-
-export const ListAttributeValuesSchema = object({
+export type UpdateAttributeValueInput = z.infer<typeof UpdateAttributeValueSchema>;
+export const ListAttributeValuesSchema = z.object({
 	attributeId: IdSchema,
 });
-
-export type ListAttributeValuesInput = InferOutput<typeof ListAttributeValuesSchema>;
-
-export const AddTemplateAttributeSchema = object({
+export type ListAttributeValuesInput = z.infer<typeof ListAttributeValuesSchema>;
+export const AddTemplateAttributeSchema = z.object({
 	attributeId: IdSchema,
-	isRequired: optional(boolean(), true),
+	isRequired: z.optional(z.boolean()).default(true),
 	templateItemId: IdSchema,
 });
-
-export type AddTemplateAttributeInput = InferOutput<typeof AddTemplateAttributeSchema>;
-
-export const ListTemplateAttributesSchema = object({
+export type AddTemplateAttributeInput = z.infer<typeof AddTemplateAttributeSchema>;
+export const ListTemplateAttributesSchema = z.object({
 	templateItemId: IdSchema,
 });
-
-export type ListTemplateAttributesInput = InferOutput<typeof ListTemplateAttributesSchema>;
+export type ListTemplateAttributesInput = z.infer<typeof ListTemplateAttributesSchema>;

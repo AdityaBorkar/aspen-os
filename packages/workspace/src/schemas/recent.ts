@@ -1,19 +1,15 @@
-import { integer, number, object, optional, pipe } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { WorkspaceItemTypeSchema } from "#/schemas/enums";
 import { IdSchema } from "#/schemas/utils";
 
-export const TouchRecentSchema = object({
+export const TouchRecentSchema = z.object({
 	itemId: IdSchema,
 	itemType: WorkspaceItemTypeSchema,
 });
-
-export type TouchRecentInput = InferOutput<typeof TouchRecentSchema>;
-
-export const ListRecentSchema = object({
-	itemType: optional(WorkspaceItemTypeSchema),
-	limit: optional(pipe(number(), integer())),
+export type TouchRecentInput = z.infer<typeof TouchRecentSchema>;
+export const ListRecentSchema = z.object({
+	itemType: z.optional(WorkspaceItemTypeSchema),
+	limit: z.optional(z.number().int()),
 });
-
-export type ListRecentInput = InferOutput<typeof ListRecentSchema>;
+export type ListRecentInput = z.infer<typeof ListRecentSchema>;

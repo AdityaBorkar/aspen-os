@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareVisitLog } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateVisitLogSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const VisitLogInputSchema = object({ input: CreateVisitLogSchema });
-
+const VisitLogInputSchema = z.object({ input: CreateVisitLogSchema });
 export const visitLog = Workflow.name("inpatient.residents.visit-log")
 	.input(VisitLogInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateVisitLogSchema, input);
+		const parsed = z.parse(CreateVisitLogSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const [row] = await ctx.step.run("insert-visit", async () =>

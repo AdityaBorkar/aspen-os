@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { employeeTransfer } from "#/db-schemas";
 import { CreateTransferSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateTransferSchema,
 });
-
 export const createTransfer = Workflow.name("hr.transition.create-transfer")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(employeeTransfer)
 			.values({
@@ -27,6 +25,5 @@ export const createTransfer = Workflow.name("hr.transition.create-transfer")
 				to_department: parsed.toDepartment ?? null,
 			})
 			.returning();
-
 		return result;
 	});

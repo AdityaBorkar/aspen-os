@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { dmsEntityLabel } from "#/db-schemas";
 import { EntityTypeSchema } from "#/types";
 
-const RemoveLabelSchema = object({
-	entityId: string(),
+const RemoveLabelSchema = z.object({
+	entityId: z.string(),
 	entityType: EntityTypeSchema,
-	labelId: string(),
+	labelId: z.string(),
 });
-
 export const removeLabel = Workflow.name("dms.label.remove")
 	.input(RemoveLabelSchema)
 	.handler(async ({ entityId, entityType, labelId }, ctx) => {
@@ -23,6 +22,5 @@ export const removeLabel = Workflow.name("dms.label.remove")
 					eq(dmsEntityLabel.label_id, labelId),
 				),
 			);
-
 		return { removed: true };
 	});

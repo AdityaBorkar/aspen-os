@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePrescription } from "#/db-schemas/encounters";
 import { ENCOUNTER_EVENTS } from "#/pubsub";
@@ -9,13 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep, toPrescriptionDto } from "#/workflow-steps/fetch-encounter";
 
 const REFILL_WINDOW_DAYS = 180;
-
-const RefillInputSchema = object({ input: RefillSchema });
-
+const RefillInputSchema = z.object({ input: RefillSchema });
 export const refillPrescription = Workflow.name("healthcare.encounters.refill")
 	.input(RefillInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RefillSchema, input);
+		const parsed = z.parse(RefillSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

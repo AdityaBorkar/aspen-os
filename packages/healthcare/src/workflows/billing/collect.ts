@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, sql } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice, healthcareReceipt } from "#/db-schemas/billing";
 import { healthcareCounter } from "#/db-schemas/counter";
@@ -10,12 +10,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { normalizeInvoiceFhirStatus } from "#/workflow-steps/canonical-dual-write";
 import { fetchInvoiceStep } from "#/workflow-steps/fetch-invoice";
 
-const CollectInputSchema = object({ input: CollectPaymentSchema });
-
+const CollectInputSchema = z.object({ input: CollectPaymentSchema });
 export const collect = Workflow.name("healthcare.billing.collect")
 	.input(CollectInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CollectPaymentSchema, input);
+		const parsed = z.parse(CollectPaymentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const invoice = await ctx.step.run(fetchInvoiceStep, { id: parsed.invoiceId });
 		if (invoice.status === "draft") {

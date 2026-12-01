@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { healthcareFacilityBlock } from "#/db-schemas/facilities";
@@ -15,25 +15,22 @@ import {
 	weekdayKeyOf,
 } from "#/workflows/shared/scheduling";
 
-const ComputeSlotsInputSchema = object({ input: ComputeSlotsSchema });
-
+const ComputeSlotsInputSchema = z.object({ input: ComputeSlotsSchema });
 export interface ComputedSlot {
 	reserved: boolean;
 	slotStart: string;
 	taken: boolean;
 }
-
 export const computeSlots = Workflow.name("healthcare.appointments.compute-slots")
 	.input(ComputeSlotsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ComputeSlotsSchema, input);
+		const parsed = z.parse(ComputeSlotsSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		assertDateString(parsed.date);
 		const weekday = weekdayKeyOf(parsed.date);
 		const dayStart = new Date(`${parsed.date}T00:00:00Z`);
 		const dayEnd = new Date(`${parsed.date}T00:00:00Z`);
 		dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
-
 		const data = await ctx.step.run("fetch-schedule-inputs", async () => {
 			const scheduleConditions = [
 				eq(healthcarePractitionerSchedule.branch_id, branchId),
@@ -74,7 +71,6 @@ export const computeSlots = Workflow.name("healthcare.appointments.compute-slots
 			]);
 			return { blocks, booked, leaves, schedules };
 		});
-
 		const onLeave = data.leaves.some((leave) =>
 			dateWithinRange(parsed.date, leave.from_date, leave.to_date),
 		);

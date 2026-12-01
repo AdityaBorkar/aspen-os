@@ -1,21 +1,19 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePlanStage, healthcareTreatmentPlan } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
 import { RescheduleStageSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RescheduleStageInputSchema = object({ input: RescheduleStageSchema });
-
+const RescheduleStageInputSchema = z.object({ input: RescheduleStageSchema });
 export const rescheduleStage = Workflow.name("emr.dental.reschedule-stage")
 	.input(RescheduleStageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RescheduleStageSchema, input);
+		const parsed = z.parse(RescheduleStageSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const plan = await ctx.step.run("fetch-treatment-plan", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -27,7 +25,6 @@ export const rescheduleStage = Workflow.name("emr.dental.reschedule-stage")
 			}
 			return row;
 		});
-
 		const stages = await ctx.step.run("fetch-plan-stages", async () =>
 			ctx.db
 				.select()
@@ -48,7 +45,6 @@ export const rescheduleStage = Workflow.name("emr.dental.reschedule-stage")
 				"Earlier stages are still open; rescheduling preserves sequence — complete them first",
 			);
 		}
-
 		const reschedulePayload: Record<string, JsonValue> = {};
 		if (parsed.newDate) {
 			reschedulePayload.scheduledDate = parsed.newDate;
@@ -72,7 +68,6 @@ export const rescheduleStage = Workflow.name("emr.dental.reschedule-stage")
 		if (!row) {
 			throw new Error("Failed to reschedule the stage.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -92,7 +87,6 @@ export const rescheduleStage = Workflow.name("emr.dental.reschedule-stage")
 				id: parsed.planId,
 			});
 		});
-
 		return {
 			id: parsed.planId,
 			newDate: parsed.newDate,

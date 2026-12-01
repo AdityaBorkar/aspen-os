@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { safeParse } from "valibot";
+import { z } from "zod";
 
 import { complianceDocument, complianceObligation } from "#/db-schemas";
 import type { ComplianceDocument } from "#/db-schemas";
@@ -12,27 +12,27 @@ import { summaryKey } from "#/workflows/summary/cache/keys";
 import { computeHealthScore, getCacheTtl, getKvStore } from "#/workflows/utils";
 
 const getSummary = Workflow.name("summary.get").handler(
-	async (input: { branchFilter?: string }, ctx): Promise<Summary> => {
+	async (
+		input: {
+			branchFilter?: string;
+		},
+		ctx,
+	): Promise<Summary> => {
 		const { branchFilter } = input;
 		const kvStore = getKvStore(ctx.config);
 		const cacheTtl = getCacheTtl(ctx.config, 300);
-
 		const cacheKey = summaryKey(branchFilter);
-
 		const cached = kvStore ? await kvStore.get(cacheKey) : null;
-		const cachedSummary = safeParse(SummarySchema, cached);
+		const cachedSummary = z.safeParse(SummarySchema, cached);
 		if (cachedSummary.success) {
-			return cachedSummary.output;
+			return cachedSummary.data;
 		}
-
 		const { db } = ctx;
-
 		const conditions = [];
 		if (branchFilter) {
 			conditions.push(eq(complianceDocument.branch, branchFilter));
 		}
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		const nowStr = todayDateOnly();
 		const futureStr = futureDateOnly(30);
 		const thirtyDaysAgo = new Date();
@@ -44,7 +44,6 @@ const getSummary = Workflow.name("summary.get").handler(
 		if (branchFilter) {
 			generatedConditions.push(eq(complianceDocument.branch, branchFilter));
 		}
-
 		const [
 			countsRows,
 			dateCountsRows,
@@ -118,12 +117,10 @@ const getSummary = Workflow.name("summary.get").handler(
 				.from(complianceDocument)
 				.where(and(...generatedConditions)),
 		]);
-
 		const [counts] = countsRows;
 		const [dateCounts] = dateCountsRows;
 		const [obligationCount] = obligationCountRows;
 		const [generatedCount] = generatedCountRows;
-
 		const byCategory: Summary["byCategory"] = toCountMap(
 			categoryRows,
 			(row: { category: ComplianceDocument["category"]; count: number }) => row.category,
@@ -137,20 +134,17 @@ const getSummary = Workflow.name("summary.get").handler(
 			statusRows,
 			(row: { count: number; status: ComplianceDocument["verification_status"] }) => row.status,
 		);
-
 		const byBranch: Summary["byBranch"] = {};
 		for (const row of branchRows) {
 			if (row.branch) {
 				byBranch[row.branch] = row.count;
 			}
 		}
-
 		const total = counts?.total ?? 0;
 		const verified = counts?.verified ?? 0;
 		const expired = counts?.expired ?? 0;
 		const overdue = counts?.overdue ?? 0;
 		const rejected = counts?.rejected ?? 0;
-
 		const healthScore = computeHealthScore({
 			expired,
 			overdue,
@@ -158,7 +152,6 @@ const getSummary = Workflow.name("summary.get").handler(
 			total,
 			verified,
 		});
-
 		// Note: `total` excludes archived documents while `byStatus` includes
 		// every status, so total !== sum(byStatus) by design.
 		const summary: Summary = {
@@ -178,24 +171,21 @@ const getSummary = Workflow.name("summary.get").handler(
 			total,
 			verified,
 		};
-
 		if (kvStore) {
 			// JSON round-trip intentionally erases the nominal Summary type to plain JSON for kvStore.
 			// oxlint-disable unicorn/prefer-structured-clone
 			await kvStore.set(cacheKey, JSON.parse(JSON.stringify(summary)), cacheTtl);
 		}
-
 		return summary;
 	},
 );
-
-function toCountMap<Row extends { count: number }>(
-	rows: Row[],
-	pickKey: (row: Row) => PropertyKey,
-) {
+function toCountMap<
+	Row extends {
+		count: number;
+	},
+>(rows: Row[], pickKey: (row: Row) => PropertyKey) {
 	return Object.fromEntries(
 		rows.map((row): readonly [PropertyKey, number] => [pickKey(row), row.count]),
 	);
 }
-
 export { getSummary };

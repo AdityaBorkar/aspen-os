@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcarePharmacySale,
@@ -13,8 +13,7 @@ import { PharmacyCndnSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const PharmacyCndnInputSchema = object({ input: PharmacyCndnSchema });
-
+const PharmacyCndnInputSchema = z.object({ input: PharmacyCndnSchema });
 interface CndnNote {
 	[key: string]: string | number;
 	amount: number;
@@ -24,21 +23,18 @@ interface CndnNote {
 	no: string;
 	reason: string;
 }
-
-const CndnNoteSchema = object({
-	amount: number(),
-	approver: string(),
-	kind: string(),
-	no: string(),
+const CndnNoteSchema = z.object({
+	amount: z.number(),
+	approver: z.string(),
+	kind: z.string(),
+	no: z.string(),
 });
-
 function isCndnNote(value: JsonValue): value is CndnNote {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(CndnNoteSchema, value);
+	return z.safeParse(CndnNoteSchema, value).success;
 }
-
 function readCndnNotes(payload: Record<string, JsonValue>): CndnNote[] {
 	const raw = payload.cndnNotes;
 	if (!Array.isArray(raw)) {
@@ -46,13 +42,11 @@ function readCndnNotes(payload: Record<string, JsonValue>): CndnNote[] {
 	}
 	return raw.filter(isCndnNote);
 }
-
 export const cndnIssue = Workflow.name("pharmacy.cndn-issue")
 	.input(PharmacyCndnInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PharmacyCndnSchema, input);
+		const parsed = z.parse(PharmacyCndnSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const ref = await ctx.step.run("fetch-ref", async () => {
 			if (parsed.refType === "po") {
 				const [row] = await ctx.db
@@ -82,7 +76,6 @@ export const cndnIssue = Workflow.name("pharmacy.cndn-issue")
 				`Referenced ${parsed.refType} ${parsed.refId} not found; verify the reference and retry.`,
 			);
 		}
-
 		const cndnNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "cndn" } });
 		const note: CndnNote = {
 			amount: parsed.amount,
@@ -111,7 +104,6 @@ export const cndnIssue = Workflow.name("pharmacy.cndn-issue")
 					.where(eq(healthcarePharmacySale.id, ref.id));
 			}
 		});
-
 		const dto = { ...note, refId: parsed.refId, refType: parsed.refType };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

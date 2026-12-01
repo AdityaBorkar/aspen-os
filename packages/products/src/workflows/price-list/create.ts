@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { productsPriceList } from "#/db-schemas";
 import { PRICE_LIST_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { CreatePriceListSchema } from "#/schemas";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const CreateInputSchema = object({ input: CreatePriceListSchema });
-
+const CreateInputSchema = z.object({ input: CreatePriceListSchema });
 export const createPriceList = Workflow.name("products.price-list.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePriceListSchema, input);
+		const parsed = z.parse(CreatePriceListSchema, input);
 		const name = parsed.name.trim();
 		if (name.length === 0) {
 			throw new Error("Price list name must not be blank.");

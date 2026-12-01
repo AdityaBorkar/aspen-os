@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingMaterialRequest, accountingMaterialRequestItem } from "#/db-schemas/purchase";
 import { MATERIAL_REQUEST_EVENTS } from "#/pubsub";
@@ -7,13 +7,11 @@ import { CreateMaterialRequestSchema } from "#/schemas/purchase";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateMaterialRequestSchema });
-
+const InputSchema = z.object({ input: CreateMaterialRequestSchema });
 export const createMaterialRequest = Workflow.name("accounting.material-request.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateMaterialRequestSchema, input);
-
+		const parsed = z.parse(CreateMaterialRequestSchema, input);
 		const [row] = await ctx.db
 			.insert(accountingMaterialRequest)
 			.values({
@@ -23,11 +21,9 @@ export const createMaterialRequest = Workflow.name("accounting.material-request.
 				status: "submitted",
 			})
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create material request.");
 		}
-
 		await ctx.db.insert(accountingMaterialRequestItem).values(
 			parsed.items.map((item) => ({
 				item_id: item.itemId,
@@ -37,7 +33,6 @@ export const createMaterialRequest = Workflow.name("accounting.material-request.
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -48,6 +43,5 @@ export const createMaterialRequest = Workflow.name("accounting.material-request.
 			});
 			await ctx.pubsub.publish(MATERIAL_REQUEST_EVENTS.CREATED, { materialRequestId: row.id });
 		});
-
 		return row;
 	});

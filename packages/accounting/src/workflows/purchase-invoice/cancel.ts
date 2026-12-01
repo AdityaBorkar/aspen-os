@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPurchaseInvoice } from "#/db-schemas/purchase";
 import { PURCHASE_INVOICE_EVENTS } from "#/pubsub";
@@ -9,8 +9,7 @@ import { reverseGlEntries } from "#/services/gl-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const cancelPurchaseInvoice = Workflow.name("accounting.purchase-invoice.cancel")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -28,7 +27,6 @@ export const cancelPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 		if (invoice.status === "paid" || invoice.status === "partly_paid") {
 			throw new Error("Unwind payments and returns before cancelling a paid invoice.");
 		}
-
 		await ctx.db.transaction(async (tx) => {
 			if (invoice.status !== "draft") {
 				const year = await assertPeriodOpen({ db: tx, postingDate: invoice.posting_date });
@@ -45,14 +43,12 @@ export const cancelPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				.set({ status: "cancelled", updated_at: new Date() })
 				.where(eq(accountingPurchaseInvoice.id, id));
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPurchaseInvoice)
 			.where(eq(accountingPurchaseInvoice.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Purchase invoice "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CANCELLED,
@@ -63,6 +59,5 @@ export const cancelPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 			});
 			await ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.CANCELLED, { purchaseInvoiceId: id });
 		});
-
 		return row;
 	});

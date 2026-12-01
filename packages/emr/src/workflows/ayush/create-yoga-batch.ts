@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareYogaBatch } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { CreateYogaBatchSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const CreateYogaBatchInputSchema = object({ input: CreateYogaBatchSchema });
-
+const CreateYogaBatchInputSchema = z.object({ input: CreateYogaBatchSchema });
 export const createYogaBatch = Workflow.name("emr.ayush.create-yoga-batch")
 	.input(CreateYogaBatchInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateYogaBatchSchema, input);
+		const parsed = z.parse(CreateYogaBatchSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const [row] = await ctx.step.run("insert-yoga-batch", async () =>
 			ctx.db
 				.insert(healthcareYogaBatch)
@@ -30,7 +28,6 @@ export const createYogaBatch = Workflow.name("emr.ayush.create-yoga-batch")
 		if (!row) {
 			throw new Error("Failed to create the yoga batch.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -50,7 +47,6 @@ export const createYogaBatch = Workflow.name("emr.ayush.create-yoga-batch")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			capacity: row.capacity,

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRecall } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -7,16 +7,13 @@ import { EnrolRecallSchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPatientStep } from "#/workflow-steps/fetch-patient";
 
-const EnrolRecallInputSchema = object({ input: EnrolRecallSchema });
-
+const EnrolRecallInputSchema = z.object({ input: EnrolRecallSchema });
 export const enrolRecall = Workflow.name("healthcare.patients.enrol-recall")
 	.input(EnrolRecallInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(EnrolRecallSchema, input);
+		const parsed = z.parse(EnrolRecallSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const patient = await ctx.step.run(fetchPatientStep, { id: parsed.patientId });
-
 		const [row] = await ctx.step.run("insert-recall", async () =>
 			ctx.db
 				.insert(healthcareRecall)
@@ -32,7 +29,6 @@ export const enrolRecall = Workflow.name("healthcare.patients.enrol-recall")
 		if (!row) {
 			throw new Error("Failed to enrol recall.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -55,7 +51,6 @@ export const enrolRecall = Workflow.name("healthcare.patients.enrol-recall")
 				id: patient.id,
 			});
 		});
-
 		return {
 			at: row.at,
 			branchId: row.branch_id,

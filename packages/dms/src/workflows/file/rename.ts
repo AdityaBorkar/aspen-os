@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsFile } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";
@@ -8,40 +8,33 @@ import { FileIdSchema, RenameFileSchema } from "#/types";
 import { fetchFileStep } from "#/workflow-steps/fetch-file";
 import { checkNameUniqueness, computeFilePath } from "#/workflow-steps/path-service";
 
-const RenameInputSchema = object({ id: FileIdSchema, input: RenameFileSchema });
-
+const RenameInputSchema = z.object({ id: FileIdSchema, input: RenameFileSchema });
 export const renameFile = Workflow.name("dms.file.rename")
 	.input(RenameInputSchema)
 	.handler(async ({ id, input }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id });
-		const parsed = parse(RenameFileSchema, input);
-
+		const parsed = z.parse(RenameFileSchema, input);
 		if (file.folder_id) {
 			await ctx.step.run("check-name-uniqueness", async () => {
 				await checkNameUniqueness({ excludeId: id, name: parsed.name, parentId: file.folder_id });
 			});
 		}
-
 		const newPath = await ctx.step.run("compute-path", async () =>
 			computeFilePath({ folderId: file.folder_id, name: parsed.name }),
 		);
 		const oldPath = file.path;
-
 		const [updated] = await ctx.db
 			.update(dmsFile)
 			.set({ name: parsed.name, path: newPath, updated_at: new Date() })
 			.where(eq(dmsFile.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`File "${id}" not found.`);
 		}
-
 		await ctx.pubsub.publish(FILE_EVENTS.MOVED, {
 			file: { id, name: parsed.name, path: newPath },
 			newPath,
 			oldPath,
 		});
-
 		return updated;
 	});

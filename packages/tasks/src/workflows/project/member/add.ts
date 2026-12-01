@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { projectMember } from "#/db-schemas/project-member";
 import { CreateProjectMemberSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateProjectMemberSchema,
 });
-
 export const addProjectMember = Workflow.name("project.add-member")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -19,11 +18,9 @@ export const addProjectMember = Workflow.name("project.add-member")
 				and(eq(projectMember.project_id, input.projectId), eq(projectMember.user_id, input.userId)),
 			)
 			.limit(1);
-
 		if (existing) {
 			throw new Error("User is already a member of this project.");
 		}
-
 		const [result] = await ctx.db
 			.insert(projectMember)
 			.values({
@@ -32,6 +29,5 @@ export const addProjectMember = Workflow.name("project.add-member")
 				user_id: input.userId,
 			})
 			.returning();
-
 		return result;
 	});

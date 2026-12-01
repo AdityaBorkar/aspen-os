@@ -1,21 +1,19 @@
 import { JsonValueSchema } from "@aspen-os/platform/server";
-import { boolean, nullable, object, omit, optional, partial } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { AutomationTriggerSchema } from "#/schemas/enums";
 import { IdSchema, NameSchema } from "#/schemas/utils";
 
-export const CreateAutomationRuleSchema = object({
+export const CreateAutomationRuleSchema = z.object({
 	actions: JsonValueSchema,
-	conditions: optional(nullable(JsonValueSchema)),
-	isActive: optional(boolean()),
+	conditions: z.optional(z.nullable(JsonValueSchema)),
+	isActive: z.optional(z.boolean()),
 	name: NameSchema,
 	projectId: IdSchema,
 	trigger: AutomationTriggerSchema,
 });
-
-export type CreateAutomationRuleInput = InferOutput<typeof CreateAutomationRuleSchema>;
-
-export const UpdateAutomationRuleSchema = partial(omit(CreateAutomationRuleSchema, ["projectId"]));
-
-export type UpdateAutomationRuleInput = InferOutput<typeof UpdateAutomationRuleSchema>;
+export type CreateAutomationRuleInput = z.infer<typeof CreateAutomationRuleSchema>;
+export const UpdateAutomationRuleSchema = CreateAutomationRuleSchema.omit({
+	projectId: true,
+}).partial();
+export type UpdateAutomationRuleInput = z.infer<typeof UpdateAutomationRuleSchema>;

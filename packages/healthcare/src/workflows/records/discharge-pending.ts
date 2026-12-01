@@ -1,24 +1,22 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { desc, eq } from "drizzle-orm";
-import { is, object, optional, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument, healthcareDischargeSummary } from "#/db-schemas/records";
 import { TimelineQuerySchema } from "#/schemas/records";
 
-const DischargePendingInputSchema = object({
-	input: object({
-		...TimelineQuerySchema.entries,
-		patientId: optional(string()),
-		ward: optional(string()),
+const DischargePendingInputSchema = z.object({
+	input: z.object({
+		...TimelineQuerySchema.shape,
+		patientId: z.optional(z.string()),
+		ward: z.optional(z.string()),
 	}),
 });
-
 export const dischargePending = Workflow.name("healthcare.records.discharge-pending")
 	.input(DischargePendingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DischargePendingInputSchema, { input }).input;
+		const parsed = z.parse(DischargePendingInputSchema, { input }).input;
 		const branchId = parsed.branchId ?? "main";
-
 		const [summaries, docs] = await ctx.step.run("load-pending", async () =>
 			Promise.all([
 				ctx.db
@@ -35,7 +33,6 @@ export const dischargePending = Workflow.name("healthcare.records.discharge-pend
 					.limit(500),
 			]),
 		);
-
 		const issued = new Set(summaries.map((row) => row.encounter_id));
 		const pending = docs
 			.filter((row) => {
@@ -43,7 +40,7 @@ export const dischargePending = Workflow.name("healthcare.records.discharge-pend
 					return false;
 				}
 				if (parsed.ward) {
-					const ward = is(string(), row.payload.ward) ? row.payload.ward : null;
+					const ward = z.safeParse(z.string(), row.payload.ward).data ?? null;
 					if (ward !== parsed.ward) {
 						return false;
 					}
@@ -56,9 +53,8 @@ export const dischargePending = Workflow.name("healthcare.records.discharge-pend
 				label: row.label,
 				patientId: row.patient_id,
 				uploadedAt: row.uploaded_at.toISOString(),
-				ward: is(string(), row.payload.ward) ? row.payload.ward : null,
+				ward: z.safeParse(z.string(), row.payload.ward).data ?? null,
 			}));
-
 		return {
 			issued: summaries.length,
 			patientId: parsed.patientId ?? null,

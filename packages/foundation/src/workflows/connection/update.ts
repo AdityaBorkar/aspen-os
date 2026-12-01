@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { masterConnection } from "#/db-schemas";
 import { CONNECTION_EVENTS } from "#/pubsub";
@@ -9,16 +9,14 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchConnectionStep } from "#/workflow-steps/fetch-connection";
 
-const UpdateInputSchema = object({
-	id: string(),
+const UpdateInputSchema = z.object({
+	id: z.string(),
 	patch: UpdateConnectionSchema,
 });
-
 export const updateConnection = Workflow.name("masters.connection.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchConnectionStep, { id: input.id });
-
 		const updates = stripUndefined({
 			baseUrl: input.patch.baseUrl,
 			description: input.patch.description,
@@ -27,17 +25,14 @@ export const updateConnection = Workflow.name("masters.connection.update")
 			status: input.patch.status,
 			type: input.patch.type,
 		});
-
 		const [updated] = await ctx.db
 			.update(masterConnection)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(masterConnection.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Connection with id "${input.id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -46,7 +41,6 @@ export const updateConnection = Workflow.name("masters.connection.update")
 				entityId: updated.id,
 				entityType: AUDIT_ENTITY_TYPE.CONNECTION,
 			});
-
 			if (input.patch.status !== undefined && input.patch.status !== current.status) {
 				await ctx.pubsub.publish(CONNECTION_EVENTS.STATUS_CHANGED, {
 					connectionId: updated.id,
@@ -54,7 +48,6 @@ export const updateConnection = Workflow.name("masters.connection.update")
 					toStatus: input.patch.status,
 				});
 			}
-
 			await ctx.pubsub.publish(CONNECTION_EVENTS.UPDATED, {
 				changes: updates,
 				connection: { id: updated.id, name: updated.name },
@@ -62,6 +55,5 @@ export const updateConnection = Workflow.name("masters.connection.update")
 				entityType: updated.entity_type,
 			});
 		});
-
 		return updated;
 	});

@@ -1,10 +1,10 @@
 import { and, desc, eq, lte, or } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import { healthcareServicePrice } from "#/db-schemas/services";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export const DEFAULT_PRICELIST_CODE = "DEFAULT";
 

@@ -1,20 +1,16 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BarcodeTypeSchema } from "#/schemas/enums";
 import { IdSchema } from "#/schemas/utils";
 
-export const AddBarcodeSchema = object({
-	barcode: string(),
-	barcodeType: optional(BarcodeTypeSchema, "other"),
+export const AddBarcodeSchema = z.object({
+	barcode: z.string(),
+	barcodeType: z.optional(BarcodeTypeSchema).default("other"),
 	itemId: IdSchema,
-	uom: optional(nullable(string())),
+	uom: z.optional(z.nullable(z.string())),
 });
-
-export type AddBarcodeInput = InferOutput<typeof AddBarcodeSchema>;
-
-export const ListBarcodesSchema = object({
-	itemId: optional(IdSchema),
+export type AddBarcodeInput = z.infer<typeof AddBarcodeSchema>;
+export const ListBarcodesSchema = z.object({
+	itemId: z.optional(IdSchema),
 });
-
-export type ListBarcodesInput = InferOutput<typeof ListBarcodesSchema>;
+export type ListBarcodesInput = z.infer<typeof ListBarcodesSchema>;

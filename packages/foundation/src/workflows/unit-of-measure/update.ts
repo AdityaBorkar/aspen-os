@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { masterUnitOfMeasure, masterUomAlias } from "#/db-schemas";
 import { UNIT_OF_MEASURE_EVENTS } from "#/pubsub";
@@ -17,16 +17,14 @@ import {
 } from "#/workflows/unit-of-measure/shared";
 import { assertCodeUnique } from "#/workflows/utils";
 
-const UpdateInputSchema = object({
-	id: string(),
+const UpdateInputSchema = z.object({
+	id: z.string(),
 	patch: UpdateUnitOfMeasureSchema,
 });
-
 export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchUnitOfMeasureStep, { id: input.id });
-
 		if (current.is_system) {
 			const { patch } = input;
 			const structural: string[] = [];
@@ -57,11 +55,9 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				);
 			}
 		}
-
 		const wantsRename =
 			(input.patch.code !== undefined && input.patch.code !== current.code) ||
 			(input.patch.symbol !== undefined && (input.patch.symbol ?? null) !== current.symbol);
-
 		if (wantsRename && current.status === "published") {
 			const oldCode = current.code;
 			const [aliased] = await ctx.db
@@ -84,7 +80,6 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				});
 			}
 		}
-
 		const nextCode = input.patch.code;
 		if (nextCode && nextCode !== current.code) {
 			await ctx.step.run("assert-code-unique", () =>
@@ -97,7 +92,6 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				}),
 			);
 		}
-
 		if (
 			input.patch.symbol !== undefined ||
 			input.patch.name !== undefined ||
@@ -113,20 +107,17 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				}),
 			);
 		}
-
 		const touchesStructure =
 			input.patch.category !== undefined ||
 			input.patch.isBaseUnit !== undefined ||
 			input.patch.baseUnitId !== undefined ||
 			input.patch.conversionFactor !== undefined;
-
 		const baseUnitId =
 			input.patch.baseUnitId !== undefined ? input.patch.baseUnitId : current.base_unit_id;
 		const conversionFactor =
 			input.patch.conversionFactor !== undefined
 				? input.patch.conversionFactor
 				: current.conversion_factor;
-
 		if (touchesStructure) {
 			await ctx.step.run(assertBaseUnitInvariantStep, {
 				baseUnitId,
@@ -136,26 +127,22 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				isBaseUnit: input.patch.isBaseUnit ?? current.is_base_unit,
 			});
 		}
-
 		const factorChanged =
 			(input.patch.conversionFactor !== undefined &&
 				input.patch.conversionFactor !== current.conversion_factor) ||
 			(input.patch.decimalPlaces !== undefined &&
 				input.patch.decimalPlaces !== current.decimal_places);
-
 		if (factorChanged && !input.patch.factorChangeReason) {
 			throw new Error(
 				"Factor or precision changes need a reason; historical postings keep the factor-at-time and never restate.",
 			);
 		}
-
 		const nextIsActive = input.patch.isActive ?? current.is_active;
 		if (current.is_default && !nextIsActive) {
 			throw new Error(
 				`Unit "${current.code}" is the default for category "${current.category}"; set another default before deactivating it.`,
 			);
 		}
-
 		const updates = stripUndefined({
 			base_unit_id: baseUnitId ?? null,
 			category: input.patch.category,
@@ -169,19 +156,15 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 			name: input.patch.name,
 			symbol: input.patch.symbol ?? undefined,
 		});
-
 		const patchChanges = stripUndefined(input.patch);
-
 		const [updated] = await ctx.db
 			.update(masterUnitOfMeasure)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(masterUnitOfMeasure.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Unit of measure with id "${input.id}" not found.`);
 		}
-
 		if (factorChanged) {
 			await ctx.step.run("record-version", () =>
 				recordUomVersion({
@@ -194,7 +177,6 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				}),
 			);
 		}
-
 		if (input.patch.isDefault === true && !updated.is_default) {
 			if (!updated.is_active) {
 				throw new Error("Only an active unit can become the category default.");
@@ -203,7 +185,6 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				assignCategoryDefault({ category: updated.category, db: ctx.db, id: updated.id }),
 			);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -212,12 +193,10 @@ export const updateUnitOfMeasure = Workflow.name("masters.unit-of-measure.update
 				entityId: updated.id,
 				entityType: AUDIT_ENTITY_TYPE.UNIT_OF_MEASURE,
 			});
-
 			await ctx.pubsub.publish(UNIT_OF_MEASURE_EVENTS.UPDATED, {
 				changes: patchChanges,
 				unitOfMeasure: { category: updated.category, code: updated.code, id: updated.id },
 			});
 		});
-
 		return updated;
 	});

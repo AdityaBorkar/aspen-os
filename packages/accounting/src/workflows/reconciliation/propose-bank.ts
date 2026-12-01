@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { accountingBankStatementLine, accountingPaymentEntry } from "#/db-schemas/payment";
 import { GL_TOLERANCE, parseMoney } from "#/utils/money";
 
 export const proposeBankMatches = Workflow.name("accounting.reconciliation.propose-bank")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
 			const lines = await ctx.db
@@ -28,7 +28,10 @@ export const proposeBankMatches = Workflow.name("accounting.reconciliation.propo
 					byAccount.set(account, list);
 				}
 			}
-			const proposals: { paymentId: string; statementLineId: string }[] = [];
+			const proposals: {
+				paymentId: string;
+				statementLineId: string;
+			}[] = [];
 			for (const line of lines) {
 				const candidates = byAccount.get(line.bank_account) ?? [];
 				for (const payment of candidates) {

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareService } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { ServiceIdSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchServiceStep, toServiceDto } from "#/workflow-steps/fetch-service";
 
-const RetireServiceInputSchema = object({ input: ServiceIdSchema });
-
+const RetireServiceInputSchema = z.object({ input: ServiceIdSchema });
 export const retireService = Workflow.name("healthcare.services.retire")
 	.input(RetireServiceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ServiceIdSchema, input);
+		const parsed = z.parse(ServiceIdSchema, input);
 		const existing = await ctx.step.run(fetchServiceStep, { id: parsed.id });
 		if (existing.status === "retired") {
 			throw new Error(`Service "${parsed.id}" is already retired.`);

@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterEntityLabel } from "#/db-schemas";
 import { LABEL_EVENTS } from "#/pubsub";
 import { RemoveLabelSchema } from "#/types";
 
-const RemoveInputSchema = object({ input: RemoveLabelSchema });
-
+const RemoveInputSchema = z.object({ input: RemoveLabelSchema });
 export const removeLabel = Workflow.name("masters.label.remove")
 	.input(RemoveInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RemoveLabelSchema, input);
-
+		const parsed = z.parse(RemoveLabelSchema, input);
 		await ctx.db
 			.delete(masterEntityLabel)
 			.where(
@@ -22,7 +20,6 @@ export const removeLabel = Workflow.name("masters.label.remove")
 					eq(masterEntityLabel.label_id, parsed.labelId),
 				),
 			);
-
 		await ctx.step.run("notify", async () => {
 			await ctx.pubsub.publish(LABEL_EVENTS.REMOVED_FROM_ENTITY, {
 				entityId: parsed.entityId,
@@ -30,6 +27,5 @@ export const removeLabel = Workflow.name("masters.label.remove")
 				labelId: parsed.labelId,
 			});
 		});
-
 		return { removed: true };
 	});

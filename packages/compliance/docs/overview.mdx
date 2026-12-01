@@ -103,4 +103,4 @@ Soft FKs are logical — enforced by workflows and event-bridge dedup, not DB co
 `$prepareRuntime()` registers exactly two participants:
 
 1. **Obligation generator** — `pubsub.subscribe("compliance.obligation-generate", generatePendingDocuments)` via `registerObligationGenerator()`; handler iterates `obligations.getActive`, computes periods, dedupes by `obligationId:periodStart:periodEnd:dueDate:expiryDate`, then `documents.create` + `publish("compliance.document_generated")`.
-2. **Event bridge** — `registerEventBridgeSubscriptions({ audit, db, pubsub })` subscribes 6 topics validating with Valibot and deduping by `{sourceModule, sourceEntityId, documentType}`.
+2. **Event bridge** — `registerEventBridgeSubscriptions({ audit, db, pubsub })` subscribes 6 topics validating with Zod and deduping by `{sourceModule, sourceEntityId, documentType}`.

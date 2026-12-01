@@ -1,12 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingSupplierQuotation } from "#/db-schemas/purchase";
 import { parseMoney } from "#/utils/money";
 
-const InputSchema = object({ rfqId: string() });
-
+const InputSchema = z.object({ rfqId: z.string() });
 export const compareSupplierQuotations = Workflow.name("accounting.supplier-quotation.compare")
 	.input(InputSchema)
 	.handler(async ({ rfqId }, ctx) =>
@@ -15,7 +14,11 @@ export const compareSupplierQuotations = Workflow.name("accounting.supplier-quot
 				.select()
 				.from(accountingSupplierQuotation)
 				.where(eq(accountingSupplierQuotation.rfq_id, rfqId));
-			const rows: { grandTotal: number; quotationId: string; supplierId: string }[] = [];
+			const rows: {
+				grandTotal: number;
+				quotationId: string;
+				supplierId: string;
+			}[] = [];
 			for (const quotation of quotations) {
 				rows.push({
 					grandTotal: parseMoney(quotation.grand_total),

@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { shiftType } from "#/db-schemas";
 import { CreateShiftTypeSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateShiftTypeSchema,
 });
-
 export const createShiftType = Workflow.name("hr.shift.type.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(shiftType)
 			.values({
@@ -36,6 +34,5 @@ export const createShiftType = Workflow.name("hr.shift.type.create")
 				working_hours_threshold_for_half_day: parsed.workingHoursThresholdForHalfDay ?? null,
 			})
 			.returning();
-
 		return result;
 	});

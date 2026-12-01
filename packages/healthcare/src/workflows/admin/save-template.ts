@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTemplate } from "#/db-schemas/admin";
 import { SaveTemplateSchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 import { toTemplateDto } from "#/workflow-steps/fetch-admin";
 
-const SaveTemplateInputSchema = object({ input: SaveTemplateSchema });
-
+const SaveTemplateInputSchema = z.object({ input: SaveTemplateSchema });
 export const saveTemplate = Workflow.name("healthcare.admin.save-template")
 	.input(SaveTemplateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SaveTemplateSchema, input);
+		const parsed = z.parse(SaveTemplateSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-template", async () =>
 			ctx.db

@@ -1,10 +1,9 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { SlugSchema } from "#/types";
-
 /**
  * Public branding lookup for logged-out surfaces (login page, tenant guard).
  * Needs no session: `slug` is unique, so this is an exact match returning
@@ -12,7 +11,7 @@ import { SlugSchema } from "#/types";
  * stored (JSON text or null); callers parse it.
  */
 export const getTenantBySlug = Workflow.name("tenant.get-by-slug")
-	.input(object({ slug: SlugSchema }))
+	.input(z.object({ slug: SlugSchema }))
 	.handler(async ({ slug }, ctx) =>
 		ctx.step.run("query", async () => {
 			const [row] = await ctx.db
@@ -27,7 +26,6 @@ export const getTenantBySlug = Workflow.name("tenant.get-by-slug")
 				.from(organizations)
 				.where(eq(organizations.slug, slug))
 				.limit(1);
-
 			return row ?? null;
 		}),
 	);

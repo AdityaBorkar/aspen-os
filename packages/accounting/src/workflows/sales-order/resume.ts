@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesOrder } from "#/db-schemas/sales";
 import { SALES_ORDER_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const resumeSalesOrder = Workflow.name("accounting.sales-order.resume")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -23,15 +22,12 @@ export const resumeSalesOrder = Workflow.name("accounting.sales-order.resume")
 		if (existing.status !== "on_hold") {
 			throw new Error("Only on-hold sales orders can be resumed.");
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingSalesOrder)
 			.set({ status: "to_deliver_and_bill", updated_at: new Date() })
 			.where(eq(accountingSalesOrder.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Sales order "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -42,6 +38,5 @@ export const resumeSalesOrder = Workflow.name("accounting.sales-order.resume")
 			});
 			await ctx.pubsub.publish(SALES_ORDER_EVENTS.UPDATED, { salesOrderId: id });
 		});
-
 		return row;
 	});

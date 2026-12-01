@@ -1,11 +1,11 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { healthcareRiskFlag } from "#/db-schemas/psych";
 import { healthcareSafetyPlan } from "#/db-schemas/psych";
 
-type HealthcareDB = PostgresJsDatabase;
+type HealthcareDB = PostgresDatabase;
 
 type RiskRow = typeof healthcareRiskFlag.$inferSelect;
 

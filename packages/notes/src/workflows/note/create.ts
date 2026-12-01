@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { note } from "#/db-schemas";
 import { NOTE_EVENTS } from "#/pubsub";
@@ -8,13 +8,11 @@ import { CreateNoteSchema } from "#/schemas";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { resolveOwnerId } from "#/workflow-steps/access-service";
 
-const CreateInputSchema = object({ input: CreateNoteSchema });
-
+const CreateInputSchema = z.object({ input: CreateNoteSchema });
 export const createNote = Workflow.name("notes.note.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const ownerId = await resolveOwnerId(ctx.actorId, input.ownerId, ctx.auth);
-
 		const [created] = await ctx.db
 			.insert(note)
 			.values({
@@ -29,11 +27,9 @@ export const createNote = Workflow.name("notes.note.create")
 				type: input.type,
 			})
 			.returning();
-
 		if (!created) {
 			throw new Error("Failed to create note.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -42,7 +38,6 @@ export const createNote = Workflow.name("notes.note.create")
 				entityType: AUDIT_ENTITY_TYPE.NOTE,
 				newState: { body: created.body, title: created.title, type: created.type },
 			});
-
 			await ctx.pubsub.publish(NOTE_EVENTS.CREATED, {
 				note: {
 					access: created.access,
@@ -59,6 +54,5 @@ export const createNote = Workflow.name("notes.note.create")
 				},
 			});
 		});
-
 		return created;
 	});

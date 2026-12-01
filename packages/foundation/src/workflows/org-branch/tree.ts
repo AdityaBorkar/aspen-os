@@ -1,11 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { orgBranch } from "#/db-schemas";
 import { buildOrgBranchTree } from "#/workflows/org-branch/utils";
 
 export const getOrgBranchTree = Workflow.name("masters.org_branch.tree")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
 			const allBranches = await ctx.db
@@ -15,7 +15,6 @@ export const getOrgBranchTree = Workflow.name("masters.org_branch.tree")
 					parentOrgBranch: orgBranch.parent_org_branch,
 				})
 				.from(orgBranch);
-
 			return buildOrgBranchTree(allBranches);
 		}),
 	);

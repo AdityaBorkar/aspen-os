@@ -8,17 +8,17 @@ Task routing: write new module → `.agents/skills/write-module/SKILL.md` + §3 
 
 Runtime: Bun (not Node.js). Language: TypeScript, ESM only (`"type": "module"` in every package and root). Package manager: Bun workspaces (`bun install`); binary lockfile `bun.lockb` (`saveTextLockfile = false`).
 
-Workspace layout: `packages/*`, `examples/*`, `docs`. `packages/` holds 26 real packages. `examples/` holds only the empty dir `examples/recruiter/seaweedfs-s3.json/` (no manifest, not a build participant, safe to ignore). `docs` is the Fumadocs site. There is no `website/` directory on disk and no root `README.md`; `CONTEXT.md` (ubiquitous language), `.working-docs/`, and this file are the docs. `.working-docs/` holds `domain-model/`, `bounded-contexts/`, `adr/` plus top-level `DOMAIN_MODEL.md`/`BOUNDED_CONTEXTS.md`.
+Workspace layout: `packages/*`, `apps/*`, `docs/adr`, `examples/*`. `packages/` holds 26 real packages. `examples/` holds only the empty dir `examples/recruiter/seaweedfs-s3.json/` (no manifest, not a build participant, safe to ignore). `apps/www` is the Fumadocs site. There is no `website/` directory on disk and no root `README.md`; `CONTEXT.md` (ubiquitous language), `docs/adr/`, and this file are the docs.
 
 Build-step packages (have `build` script `bun run ../../scripts/build.ts` → `.output/`, 19 total): `platform`, `foundation`, `notes`, `calendar`, `management`, `dms`, `workspace`, `healthcare`, `tasks`, `hr-core`, `hr-attendance`, `hr-leave`, `diagnostics`, `emr`, `inpatient`, `pharmacy`, `accounting`, `products`, `inventory`. Raw-src packages (no build, export `./src/index.ts`, 2 total): `announcement`, `compliance`. Stub packages (`crm`, `fleet`, `reports`): `package.json` holds only `name`; `src/index.ts` is empty (0 bytes); each has only `docs/` plus `package.json`/`src/index.ts`/`tsconfig.json` tracked (`reports` additionally tracks a `README.md`).
 
-Workspace catalog (`package.json` `workspaces.catalog`): `@aws-sdk/client-ses`, `@standard-schema/spec`, `@standard-schema/utils`, `@types/bun`, `@types/web-push`, `bun`, `drizzle-kit`, `drizzle-orm`, `fflate`, `typescript`, `valibot`, `web-push`. Packages reference shared versions via `catalog:`.
+Workspace catalog (`package.json` `workspaces.catalog`): `@aws-sdk/client-ses`, `@standard-schema/spec`, `@standard-schema/utils`, `@types/bun`, `@types/web-push`, `bun`, `drizzle-kit`, `drizzle-orm`, `fflate`, `typescript`, `web-push`, `zod`. Packages reference shared versions via `catalog:`.
 
-Workspace inter-package dependencies use `workspace:*` (`@aspen-os/platform`, `@aspen-os/foundation`, etc.). Shared versions resolve via `catalog:` (`drizzle-orm`, `valibot`, `typescript`, `@types/bun`, `bun`, `drizzle-kit`, etc.). Infra deps are caret-pinned: `postgres`, `pg-boss`, `better-auth` + `@better-auth/api-key`/`@better-auth/passkey`, `@aws-sdk/client-s3`, `pino`, `@orpc/server`, `zod`. No package declares `packageManager`; `bun` itself is only catalog dep of `@aspen-os/platform`.
+Workspace inter-package dependencies use `workspace:*` (`@aspen-os/platform`, `@aspen-os/foundation`, etc.). Shared versions resolve via `catalog:` (`drizzle-orm`, `zod`, `typescript`, `@types/bun`, `bun`, `drizzle-kit`, etc.). Infra deps are caret-pinned: `postgres`, `pg-boss`, `better-auth` + `@better-auth/api-key`/`@better-auth/passkey`, `@aws-sdk/client-s3`, `pino`, `@orpc/server`. No package declares `packageManager`; `bun` itself is only catalog dep of `@aspen-os/platform`.
 
 Config files and effective settings:
 
-- `tsconfig.json` (root, extended by packages): `strict: true`, `noUncheckedIndexedAccess: true`, `noUncheckedSideEffectImports: true`, `verbatimModuleSyntax: true`, `moduleResolution: "bundler"`, `module: "ESNext"`, `target: "ESNext"`, `lib: ["ESNext"]`, `moduleDetection: "force"`, `jsx: "react-jsx"`, `composite: true`, `declaration: true`, `declarationMap: true`, `emitDeclarationOnly: true`, `declarationDir: "./.local/types/root"`, `noFallthroughCasesInSwitch: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: false`, `noPropertyAccessFromIndexSignature: false`, `skipLibCheck: true`, `types: ["bun","@types/bun"]`, `allowJs: true`, `allowImportingTsExtensions: true` (the engine `@adistack/query` ships raw `src/*.ts` with `.ts`-suffixed imports, so every consumer project needs it); excludes `**/node_modules`, `**/.output`, `**/.tanstack`, `tools/**`; project references to all 26 workspace packages + `docs`. Root has no `paths` mapping; each package maps `#/*` → `./src/*` locally.
+- `tsconfig.json` (root, extended by packages): `strict: true`, `noUncheckedIndexedAccess: true`, `noUncheckedSideEffectImports: true`, `verbatimModuleSyntax: true`, `moduleResolution: "bundler"`, `module: "ESNext"`, `target: "ESNext"`, `lib: ["ESNext"]`, `moduleDetection: "force"`, `jsx: "react-jsx"`, `composite: true`, `declaration: true`, `declarationMap: true`, `emitDeclarationOnly: true`, `declarationDir: "./.local/types/root"`, `noFallthroughCasesInSwitch: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: false`, `noPropertyAccessFromIndexSignature: false`, `skipLibCheck: true`, `types: ["bun","@types/bun"]`, `allowJs: true`, `allowImportingTsExtensions: true` (the engine `@adistack/query` ships raw `src/*.ts` with `.ts`-suffixed imports, so every consumer project needs it); excludes `**/node_modules`, `**/.output`, `**/.tanstack`, `tools/**`; project references to all 26 workspace packages + `apps/www`. Root has no `paths` mapping; each package maps `#/*` → `./src/*` locally.
 - `bunfig.toml`: `telemetry = false`, `logLevel = "warn"`, `[console] depth = 10`, `[run] bun = false, silent = false`, `[install] ignore-scripts = true, minimumReleaseAge = 259200 (3 days), saveTextLockfile = false`.
 - `.oxlintrc.json`: `ignorePatterns: [".agents/**","tools/**"]`, `overrides` disabling `unicorn/filename-case` for `**/$*.ts`/`**/$*.tsx` (TanStack route params), `jsPlugins: [{ name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" }]`, `options: { typeAware: true, typeCheck: true }`, `env: { browser:true, es2022:true, node:true }`, `categories: { correctness:"error", perf:"warn", style:"warn", suspicious:"warn" }`, `plugins: ["import","jsdoc","jsx-a11y","node","promise","react","react-perf","typescript","oxc","unicorn"]`, `globals: { Bun:"readonly" }`.
 - `.oxfmtrc.json`: `sortImports` with `customGroups` for `https://**`/`http://**` (`url`) and `bun:*`/`npm:*`/`deno:*`/`jsr:*` (`protocol`); groups `[url,[builtin,protocol,subpath],external,[internal,parent,sibling,index,style],unknown]`; no Tailwind section and no generated-directory skip list.
@@ -99,7 +99,7 @@ Every item below is imperative or explicit prohibition. Pair each prohibition wi
 - Never write Drizzle `relations()`/`one()`/`many()` in domain schemas — domain schemas have none; only generated better-auth schema uses `relations()`.
 - Never create migration files — use `pushSchema()` (`DatabaseUnit.$prepareInfra` / `pushSchemasToTenant` via `drizzle-kit/api`); zero `*migration*` files and zero `drizzle/` dirs exist on disk — never add `drizzle-kit` migration scripts.
 - Never create `Result<T, E>` or `PaginatedResult` types — use thrown errors and direct return values.
-- Map at DB boundary explicitly: Valibot schemas, event payloads, `AuditEntry`, and context (`ctx.actorId`, `ctx.tenantId`) stay `camelCase`, but inserts/updates use `snake_case` keys with camel values (`owner_id: input.ownerId`); row reads use `snake_case` (`created.owner_id`), event publishes map back (`ownerId`); use `?? null` for DB writes and `?? undefined` for event payloads, with `stripUndefined()` in update paths.
+- Map at DB boundary explicitly: Zod schemas, event payloads, `AuditEntry`, and context (`ctx.actorId`, `ctx.tenantId`) stay `camelCase`, but inserts/updates use `snake_case` keys with camel values (`owner_id: input.ownerId`); row reads use `snake_case` (`created.owner_id`), event publishes map back (`ownerId`); use `?? null` for DB writes and `?? undefined` for event payloads, with `stripUndefined()` in update paths.
 
 ### Module shape
 
@@ -132,9 +132,9 @@ Every item below is imperative or explicit prohibition. Pair each prohibition wi
         <entity>.ts       # per-entity pgTable defs
       schemas/
         index.ts          # re-exports all schemas + types (separate export type / export blocks)
-        enums.ts          # Valibot enum schemas mirroring constants
-        utils.ts          # shared valibot validators (NameSchema, SlugSchema, etc.)
-        <entity>.ts       # per-entity valibot schemas
+        enums.ts          # Zod enum schemas mirroring constants
+        utils.ts          # shared zod validators (NameSchema, SlugSchema, etc.)
+        <entity>.ts       # per-entity zod schemas
       workflows/
         <entity>/<verb>.ts            # Workflow definitions (usually one action per file)
         <entity>/<subresource>/<verb>.ts
@@ -150,10 +150,10 @@ Every item below is imperative or explicit prohibition. Pair each prohibition wi
 
 ### Validation
 
-- Use Valibot for all domain input validation, never Zod for domain schemas; define schemas as `Create<Entity>Schema`, `Update<Entity>Schema`, `<Entity>FiltersSchema` and types via `InferOutput<typeof Schema>`; co-export in separate `export type {}` / `export {}` blocks for `verbatimModuleSyntax`.
-- Use `Workflow.input(schema)` Standard Schema validation before handlers, never manual parsing inside handlers without `parse(Schema, input)`; handlers may call `parse` for narrowed or extra checks.
+- Use Zod for all domain input validation; define schemas as `Create<Entity>Schema`, `Update<Entity>Schema`, `<Entity>FiltersSchema` and types via `z.infer<typeof Schema>`; co-export in separate `export type {}` / `export {}` blocks for `verbatimModuleSyntax`.
+- Use `Workflow.input(schema)` Standard Schema validation before handlers, never manual parsing inside handlers without `z.parse(Schema, input)`; handlers may call `z.parse` for narrowed or extra checks.
 - Place shared validators in `schemas/utils.ts` (`NameSchema`, `SlugSchema`, `CountryCodeSchema`, `EmailSchema`, etc.), never duplicate regex/length logic.
-- Use Zod only for oRPC procedure inputs and environment variables, never for domain workflows or DB schemas; zero `from "zod"` imports exist in `packages/*/src` (only `docs/` uses Zod); current RPC source has no Zod input schemas (only `base.handler(async () => ...)` for `echo` and `health.check`); do not introduce new Zod-based domain validation without checking this document.
+- Use Zod for oRPC procedure inputs, environment variables, domain workflows and DB schemas; `from "zod"` imports exist in `packages/*/src` via `import { z } from "zod"`; do not introduce Zod-based validation.
 
 ### Events
 
@@ -190,7 +190,7 @@ Every item below is imperative or explicit prohibition. Pair each prohibition wi
 - Always build build-step packages before typechecking raw-src consumers, never typecheck `announcement`/`compliance` fresh without rebuilding `platform`; `scripts/build.ts` rewrites `exports`/`bin` to `.output/` in place (`git status` shows `package.json` modified); `bun run build --dev` rewrites `exports`/`bin` back to `./src/*` without emitting; fresh clone or `bun run clean` wipes `.output/` — never commit `.output/`.
 - Use `bun install` to install, never `npm install`; `bunfig.toml` sets `ignore-scripts=true` so postinstall hooks never run on install.
 - Use `bun run check:lint` (mutating `oxlint --fix . ; oxfmt .`) and `bun run check:types` (`tsc -b` composite) for verification, never bare `tsc` without `-b`; run focused checks via `cd packages/<name> && bun run check:lint` or `bun run check:types` (only in packages with those scripts — `crm`, `fleet`, `inventory`, `reports` are scriptless stubs); `nx.json` makes `check:types` depend only on `^check:types`, never on `^build`; use `nx run-many -t <target>` for cross-package verification, never raw per-package loops.
-- Use `bunx fumadocs-mdx` when `docs/.source/` is missing, never assume install generated it (`ignore-scripts=true` blocks it); docs commands run from `docs` and always start with `gen:ref`: `bun run dev` (`gen:ref` + Vite on port 3005), `check:types` (`gen:ref` + `fumadocs-mdx` + `tsc --noEmit`), `build` (`gen:ref` + `gen:cf-types` + Vite), `deploy` (`wrangler deploy`).
+- Use `bunx fumadocs-mdx` when `apps/www/.source/` is missing, never assume install generated it (`ignore-scripts=true` blocks it); docs commands run from `apps/www` and always start with `gen:ref`: `bun run dev` (`gen:ref` + Vite on port 3005), `check:types` (`gen:ref` + `fumadocs-mdx` + `tsc --noEmit`), `build` (`gen:ref` + `gen:cf-types` + Vite), `deploy` (`wrangler deploy`).
 - Use `bun run clean` sparingly — it deletes `bun.lockb` plus `node_modules/.nx/.output/.local`, never use it when only needing to rebuild; use `bun run build` per package to rewrite exports.
 - Never provide external PostgreSQL via checked-in compose — no compose file exists; tests and runs need externally provided Postgres; S3 via SeaweedFS stub `examples/recruiter/seaweedfs-s3.json` (empty directory placeholder) is only infra hint.
 - Never commit files violating `.oxlintrc.json` or `tsconfig.json` rules — `check:lint` and `check:types` are gates; maintained custom test suite is `cd tools/oxlint/anti-slop && bun test`; no package test scripts or CI workflows exist.
@@ -212,7 +212,7 @@ Pair each prohibition with its replacement:
 - Never add second `task_reminder` surface — `@aspen-os/calendar` owns single reminder surface (`calendar_reminder`); `@aspen-os/tasks` publishes `task.*` events consumed by calendar's task bridge, never direct cross-module calls.
 - Never own `master_note` or duplicate notes — `@aspen-os/notes` owns notes (`notes_note`).
 - Never add overloaded `run()` signature — all server platforms use uniform `run(tenantId, fn)` (`"$global"` = control plane).
-- Never use Zod for domain input validation — use Valibot; Zod stays for oRPC procedures and `docs/` only.
+- Never use Zod for domain input validation — use Zod.
 - Never use package's `#/*` alias from another package — root has no `paths`, each package maps locally.
 - Never call `wrapHandler` or `publish` outside `Platform.run()` context — `getContext()` must have store.
 

@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { attendanceRequest } from "#/db-schemas";
 import { CreateAttendanceRequestSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateAttendanceRequestSchema,
 });
-
 export const createAttendanceRequest = Workflow.name("hr.attendance.request.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(attendanceRequest)
 			.values({
@@ -22,6 +20,5 @@ export const createAttendanceRequest = Workflow.name("hr.attendance.request.crea
 				to_date: parsed.toDate,
 			})
 			.returning();
-
 		return result;
 	});

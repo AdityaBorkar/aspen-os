@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareReportDefinition } from "#/db-schemas/operations";
 import { OperationsIdSchema } from "#/schemas/operations";
 
-const ReportsGetInputSchema = object({ input: OperationsIdSchema });
-
+const ReportsGetInputSchema = z.object({ input: OperationsIdSchema });
 export const reportsGet = Workflow.name("healthcare.operations.reports-get")
 	.input(ReportsGetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(OperationsIdSchema, input);
+		const parsed = z.parse(OperationsIdSchema, input);
 		const [row] = await ctx.step.run("load-report", async () =>
 			ctx.db
 				.select()

@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTemplate } from "#/db-schemas/admin";
 import { TemplateFiltersSchema } from "#/schemas/admin";
 import { toTemplateDto } from "#/workflow-steps/fetch-admin";
 
-const ListTemplatesInputSchema = object({ input: TemplateFiltersSchema });
-
+const ListTemplatesInputSchema = z.object({ input: TemplateFiltersSchema });
 export const listTemplates = Workflow.name("healthcare.admin.list-templates")
 	.input(ListTemplatesInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TemplateFiltersSchema, input);
+		const parsed = z.parse(TemplateFiltersSchema, input);
 		const rows = await ctx.step.run("list-templates", async () => {
 			const conditions: SQL[] = [eq(healthcareTemplate.status, "active")];
 			if (parsed.branchId) {

@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ilike } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { dmsClass } from "#/db-schemas";
 import { ClassFiltersSchema } from "#/types";
 
-const ListInputSchema = object({ filters: ClassFiltersSchema });
-
+const ListInputSchema = z.object({ filters: ClassFiltersSchema });
 export const listClasses = Workflow.name("dms.class.list")
 	.input(ListInputSchema)
 	.handler(async ({ filters }, ctx) =>
@@ -20,7 +19,6 @@ export const listClasses = Workflow.name("dms.class.list")
 				const term = `%${filters.search}%`;
 				conditions.push(ilike(dmsClass.name, term));
 			}
-
 			return ctx.db
 				.select()
 				.from(dmsClass)

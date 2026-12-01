@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { CreateAnnouncementSchema } from "#/announcement-types";
 import { announcement } from "#/db-schemas";
 import { ANNOUNCEMENT_EVENTS } from "#/pubsub";
 import { resolveAudienceDefinition, validateAudienceStrongRefs } from "#/utils/announcement-utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateAnnouncementSchema,
 });
-
 export const createAnnouncement = Workflow.name("announcement.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		let scheduledAt: Date | null = null;
 		if (parsed.scheduleAt) {
 			scheduledAt = new Date(parsed.scheduleAt);
@@ -25,16 +23,13 @@ export const createAnnouncement = Workflow.name("announcement.create")
 				throw new Error("Scheduling requires scheduleAt in the future.");
 			}
 		}
-
 		const { ids, type } = resolveAudienceDefinition({
 			audience: parsed.audience,
 		});
 		await validateAudienceStrongRefs(ctx.db, type, ids);
-
 		if (!ctx.actorId) {
 			throw new Error("Announcement author identity is required.");
 		}
-
 		const [result] = await ctx.db
 			.insert(announcement)
 			.values({
@@ -48,11 +43,9 @@ export const createAnnouncement = Workflow.name("announcement.create")
 				title: parsed.title,
 			})
 			.returning();
-
 		if (!result) {
 			throw new Error("Failed to create announcement.");
 		}
-
 		await ctx.pubsub.publish(ANNOUNCEMENT_EVENTS.CREATED, {
 			announcement: {
 				id: result.id,
@@ -60,6 +53,5 @@ export const createAnnouncement = Workflow.name("announcement.create")
 				title: result.title,
 			},
 		});
-
 		return result;
 	});

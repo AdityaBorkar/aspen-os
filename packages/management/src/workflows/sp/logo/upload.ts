@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, string } from "valibot";
+import { z } from "zod";
 
 import { serviceProvider } from "#/db-schemas";
 import { SERVICE_PROVIDER_EVENTS } from "#/pubsub";
@@ -8,7 +8,6 @@ import { UploadLogoSchema } from "#/schemas/logo";
 import { computeLogoKey, uploadLogoObject } from "#/services/logo-storage";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchServiceProviderStep } from "#/workflow-steps/fetch-sp";
-
 /**
  * Upload a service-provider logo through the Storage unit.
  *
@@ -19,29 +18,28 @@ export const uploadServiceProviderLogo = Workflow.name("sp.logo.upload")
 	.input(UploadLogoSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchServiceProviderStep, { id: input.id });
-
 		const { body } = input;
-		if (!(body instanceof Buffer) && !(body instanceof ReadableStream) && !is(string(), body)) {
+		if (
+			!(body instanceof Buffer) &&
+			!(body instanceof ReadableStream) &&
+			!z.safeParse(z.string(), body).success
+		) {
 			throw new Error("Invalid logo body: expected a string, Buffer, or ReadableStream.");
 		}
-
 		const storageKey = computeLogoKey({
 			fileName: input.fileName,
 			ownerId: input.id,
 			ownerType: "service-provider",
 		});
-
 		const fileObject = await ctx.step.run("upload-storage", async () =>
 			uploadLogoObject({
-				body,
+				body: body as string | Buffer | ReadableStream,
 				contentType: input.contentType,
 				key: storageKey,
 				ownerId: input.id,
 			}),
 		);
-
 		const previous = current.logo;
-
 		await ctx.step.run("store-reference", async () => {
 			const [updated] = await ctx.db
 				.update(serviceProvider)
@@ -52,14 +50,12 @@ export const uploadServiceProviderLogo = Workflow.name("sp.logo.upload")
 				throw new Error(`Service Provider with id "${input.id}" not found.`);
 			}
 		});
-
 		if (previous && previous !== storageKey) {
 			await ctx.step.run("remove-previous", async () => {
 				const { removeLogoObject } = await import("#/services/logo-storage");
 				await removeLogoObject(previous).catch(() => undefined);
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SP_LOGO_UPLOADED,
@@ -73,6 +69,5 @@ export const uploadServiceProviderLogo = Workflow.name("sp.logo.upload")
 				serviceProvider: { id: input.id, name: current.name },
 			});
 		});
-
 		return ctx.step.run(fetchServiceProviderStep, { id: input.id });
 	});

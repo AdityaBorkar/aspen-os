@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { attachment } from "#/db-schemas/attachment";
 import { IdSchema } from "#/types";
 
 export const listAttachments = Workflow.name("collaboration.list-attachments")
-	.input(object({ taskId: IdSchema }))
+	.input(z.object({ taskId: IdSchema }))
 	.handler(async ({ taskId }, ctx) =>
 		ctx.step.run("query", async () =>
 			ctx.db.select().from(attachment).where(eq(attachment.task_id, taskId)),

@@ -4,7 +4,7 @@ description: PostgreSQL connection pool and Drizzle ORM integration with tenancy
 icon: IconDatabase
 ---
 
-The `DatabaseUnit` (`$name: "db"`) owns a control-plane `postgres-js` pool and Drizzle instance, plus lazily-created per-tenant pools.
+The `DatabaseUnit` (`$name: "db"`) owns a control-plane built-in Postgres pool and Drizzle instance, plus lazily-created per-tenant pools.
 
 ## Configuration
 
@@ -35,7 +35,7 @@ A `Proxy` that resolves per-request drizzle via `AsyncLocalStorage` — workflow
 ```ts
 p.db.db; // stable wrapper — resolves per-request
 p.db.controlPlaneDb; // direct control-plane instance
-p.db.pool; // postgres-js Sql pool
+p.db.pool; // built-in Postgres Pool
 ```
 
 ### Schema push
@@ -51,7 +51,7 @@ No migrations — `pushSchema` only.
 
 ### Tenant pools
 
-Lazily create and cache a per-tenant `postgres-js` pool.
+Lazily create and cache a per-tenant built-in Postgres pool.
 
 ```ts
 await p.db.getTenantDb("tenant_123");

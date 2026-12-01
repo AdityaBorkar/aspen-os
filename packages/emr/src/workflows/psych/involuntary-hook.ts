@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePsychAssessment, healthcareRiskFlag } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -9,17 +9,15 @@ import { CreateInvoluntaryHookSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const InvoluntaryHookInputSchema = object({
+const InvoluntaryHookInputSchema = z.object({
 	input: CreateInvoluntaryHookSchema,
 });
-
 export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 	.input(InvoluntaryHookInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateInvoluntaryHookSchema, input);
+		const parsed = z.parse(CreateInvoluntaryHookSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			const encounter = await ctx.step.run(fetchEncounterStep, {
 				id: parsed.encounterId,
@@ -28,7 +26,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 				throw new Error("Patient does not match the parent encounter; check the selected patient");
 			}
 		}
-
 		// No certificate is issued here; the hook only records the legal
 		// reference against the latest assessment for escalation review.
 		const assessment = await ctx.step.run("fetch-latest-assessment", async () => {
@@ -50,7 +47,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 			}
 			return row;
 		});
-
 		const nowIso = new Date().toISOString();
 		const hook = {
 			actorId,
@@ -62,7 +58,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 		} satisfies Record<string, JsonValue>;
 		const prior = assessment.payload.involuntaryHooks;
 		const hooks = [...(Array.isArray(prior) ? prior : []), hook];
-
 		const [row] = await ctx.step.run("append-involuntary-hook", async () =>
 			ctx.db
 				.update(healthcarePsychAssessment)
@@ -73,7 +68,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 		if (!row) {
 			throw new Error("Failed to record the involuntary hook.");
 		}
-
 		// Flag the legal hook on the latest risk screen when one exists.
 		const [risk] = await ctx.step.run("fetch-latest-risk", async () =>
 			ctx.db
@@ -98,7 +92,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 					.where(eq(healthcareRiskFlag.id, riskId));
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.ESCALATED,
@@ -119,7 +112,6 @@ export const involuntaryHook = Workflow.name("emr.psych.involuntary-hook")
 				id: row.id,
 			});
 		});
-
 		return {
 			assessmentId: row.id,
 			authority: parsed.authority ?? null,

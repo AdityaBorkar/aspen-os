@@ -1,26 +1,22 @@
-import { minLength, number, object, optional, picklist, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const UpsertMasterSchema = object({
+const Id = z.string().min(1, "ID is required");
+const UpsertMasterSchema = z.object({
 	branchId: BranchIdSchema,
-	domain: pipe(string(), minLength(1, "Master domain is required")),
-	key: pipe(string(), minLength(1, "Key is required")),
-	value: string(),
+	domain: z.string().min(1, "Master domain is required"),
+	key: z.string().min(1, "Key is required"),
+	value: z.string(),
 });
-
-const MasterFiltersSchema = object({
-	...PaginationSchema.entries,
+const MasterFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	domain: optional(string()),
+	domain: z.optional(z.string()),
 });
-
-const SeedPresetsSchema = object({
+const SeedPresetsSchema = z.object({
 	branchId: BranchIdSchema,
-	preset: picklist([
+	preset: z.enum([
 		"masters",
 		"pricelist",
 		"tests",
@@ -32,92 +28,79 @@ const SeedPresetsSchema = object({
 		"facility-therapy",
 	]),
 });
-
-const DefineReportSchema = object({
+const DefineReportSchema = z.object({
 	branchId: BranchIdSchema,
-	collection: pipe(string(), minLength(1, "Collection is required")),
-	filters: optional(string()),
-	name: pipe(string(), minLength(1, "Report name is required")),
+	collection: z.string().min(1, "Collection is required"),
+	filters: z.optional(z.string()),
+	name: z.string().min(1, "Report name is required"),
 });
-
-const UpdateReportSchema = object({
+const UpdateReportSchema = z.object({
 	reportId: Id,
-	status: optional(picklist(["draft", "published"])),
+	status: z.optional(z.enum(["draft", "published"])),
 });
-
-const ReportFiltersSchema = object({
-	...PaginationSchema.entries,
+const ReportFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	collection: optional(string()),
+	collection: z.optional(z.string()),
 });
-
-const RunReportSchema = object({
+const RunReportSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(number()),
+	limit: z.optional(z.number()),
 	reportId: Id,
 });
-
-const RecordComplianceEvidenceSchema = object({
-	attestedBy: optional(string()),
+const RecordComplianceEvidenceSchema = z.object({
+	attestedBy: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	control: pipe(string(), minLength(1, "Control reference is required")),
-	evidencePath: pipe(string(), minLength(1, "Evidence path is required")),
-	framework: picklist(["CEA", "NABH", "NABL"]),
+	control: z.string().min(1, "Control reference is required"),
+	evidencePath: z.string().min(1, "Evidence path is required"),
+	framework: z.enum(["CEA", "NABH", "NABL"]),
 });
-
-const ComplianceFiltersSchema = object({
-	...PaginationSchema.entries,
+const ComplianceFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	framework: optional(picklist(["CEA", "NABH", "NABL"])),
+	framework: z.optional(z.enum(["CEA", "NABH", "NABL"])),
 });
-
-const GrantExplorerSchema = object({
+const GrantExplorerSchema = z.object({
 	branchId: BranchIdSchema,
-	expiresAt: optional(string()),
+	expiresAt: z.optional(z.string()),
 	granteeId: Id,
-	scope: pipe(string(), minLength(1, "Scope is required")),
+	scope: z.string().min(1, "Scope is required"),
 });
-
-const QueryExplorerSchema = object({
+const QueryExplorerSchema = z.object({
 	branchId: BranchIdSchema,
-	collection: pipe(string(), minLength(1, "Collection is required")),
-	filters: optional(string()),
-	limit: optional(number()),
-	offset: optional(number()),
-	sort: optional(string()),
+	collection: z.string().min(1, "Collection is required"),
+	filters: z.optional(z.string()),
+	limit: z.optional(z.number()),
+	offset: z.optional(z.number()),
+	sort: z.optional(z.string()),
 });
-
-const ExplorerGrantFiltersSchema = object({
-	...PaginationSchema.entries,
+const ExplorerGrantFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	granteeId: optional(string()),
+	granteeId: z.optional(z.string()),
 });
-
-const QueryAuditSchema = object({
+const QueryAuditSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(number()),
+	limit: z.optional(z.number()),
 });
-
-const OperationsIdSchema = object({
+const OperationsIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-type UpsertMasterInput = InferOutput<typeof UpsertMasterSchema>;
-type MasterFilters = InferOutput<typeof MasterFiltersSchema>;
-type SeedPresetsInput = InferOutput<typeof SeedPresetsSchema>;
-type DefineReportInput = InferOutput<typeof DefineReportSchema>;
-type UpdateReportInput = InferOutput<typeof UpdateReportSchema>;
-type ReportFilters = InferOutput<typeof ReportFiltersSchema>;
-type RunReportInput = InferOutput<typeof RunReportSchema>;
-type RecordComplianceEvidenceInput = InferOutput<typeof RecordComplianceEvidenceSchema>;
-type ComplianceFilters = InferOutput<typeof ComplianceFiltersSchema>;
-type GrantExplorerInput = InferOutput<typeof GrantExplorerSchema>;
-type QueryExplorerInput = InferOutput<typeof QueryExplorerSchema>;
-type ExplorerGrantFilters = InferOutput<typeof ExplorerGrantFiltersSchema>;
-type QueryAuditInput = InferOutput<typeof QueryAuditSchema>;
-type OperationsIdInput = InferOutput<typeof OperationsIdSchema>;
-
+type UpsertMasterInput = z.infer<typeof UpsertMasterSchema>;
+type MasterFilters = z.infer<typeof MasterFiltersSchema>;
+type SeedPresetsInput = z.infer<typeof SeedPresetsSchema>;
+type DefineReportInput = z.infer<typeof DefineReportSchema>;
+type UpdateReportInput = z.infer<typeof UpdateReportSchema>;
+type ReportFilters = z.infer<typeof ReportFiltersSchema>;
+type RunReportInput = z.infer<typeof RunReportSchema>;
+type RecordComplianceEvidenceInput = z.infer<typeof RecordComplianceEvidenceSchema>;
+type ComplianceFilters = z.infer<typeof ComplianceFiltersSchema>;
+type GrantExplorerInput = z.infer<typeof GrantExplorerSchema>;
+type QueryExplorerInput = z.infer<typeof QueryExplorerSchema>;
+type ExplorerGrantFilters = z.infer<typeof ExplorerGrantFiltersSchema>;
+type QueryAuditInput = z.infer<typeof QueryAuditSchema>;
+type OperationsIdInput = z.infer<typeof OperationsIdSchema>;
 export {
 	ComplianceFiltersSchema,
 	DefineReportSchema,
@@ -134,7 +117,6 @@ export {
 	UpdateReportSchema,
 	UpsertMasterSchema,
 };
-
 export type {
 	ComplianceFilters,
 	DefineReportInput,

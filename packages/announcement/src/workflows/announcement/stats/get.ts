@@ -1,33 +1,32 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, sql } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { announcementRecipient } from "#/db-schemas";
 import { fetchAnnouncementById } from "#/utils/announcement-utils";
 
-const InputSchema = object({
-	announcementId: pipe(string(), minLength(1, "announcementId is required")),
+const InputSchema = z.object({
+	announcementId: z.string().min(1, "announcementId is required"),
 });
-
 export const getAnnouncementStats = Workflow.name("announcement.stats.get")
 	.input(InputSchema)
 	.handler(async ({ announcementId }, ctx) => {
 		await fetchAnnouncementById(ctx.db, announcementId);
-
 		const recipients = await ctx.db
 			.select({ hasUser: announcementRecipient.user_id })
 			.from(announcementRecipient)
 			.where(eq(announcementRecipient.announcement_id, announcementId));
-
 		const totalRecipients = recipients.length;
 		const deliveredUserCount = recipients.filter((recipient) => recipient.hasUser !== null).length;
 		const employeeOnlyCount = totalRecipients - deliveredUserCount;
-
 		// NOTE: notification is owned by the platform comms unit. Its drizzle table
 		// cannot be imported here: comms' built declarations reference the
 		// package-local `#/*` alias, which would resolve to hr's own sources.
 		// Query the table directly so the dependency stays one-directional.
-		const statusCounts = await ctx.db.execute<{ count: number; status: string }>(sql`
+		const { rows: statusCounts } = await ctx.db.execute<{
+			count: number;
+			status: string;
+		}>(sql`
       SELECT status, COUNT(*)::int AS "count"
       FROM notification
       WHERE source_module = 'announcement'
@@ -35,14 +34,11 @@ export const getAnnouncementStats = Workflow.name("announcement.stats.get")
         AND source_entity->>'id' = ${announcementId}
       GROUP BY status
     `);
-
 		const countFor = (status: "dismissed" | "read" | "unread"): number =>
 			statusCounts.find((row) => row.status === status)?.count ?? 0;
-
 		const unreadCount = countFor("unread");
 		const readCount = countFor("read");
 		const dismissedCount = countFor("dismissed");
-
 		return {
 			acknowledgementCount: readCount,
 			deliveredUserCount,

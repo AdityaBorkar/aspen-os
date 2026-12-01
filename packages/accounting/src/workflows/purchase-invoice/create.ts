@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingPurchaseInvoice, accountingPurchaseInvoiceItem } from "#/db-schemas/purchase";
 import { PURCHASE_INVOICE_EVENTS } from "#/pubsub";
@@ -9,19 +9,16 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreatePurchaseInvoiceSchema });
-
+const InputSchema = z.object({ input: CreatePurchaseInvoiceSchema });
 export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePurchaseInvoiceSchema, input);
-
+		const parsed = z.parse(CreatePurchaseInvoiceSchema, input);
 		if (parsed.updateStock && parsed.receiptId) {
 			throw new Error(
 				"update_stock invoice is forbidden when a receipt already moved the quantity.",
 			);
 		}
-
 		if (parsed.supplierInvoiceNo) {
 			const [duplicate] = await ctx.db
 				.select({ id: accountingPurchaseInvoice.id })
@@ -39,7 +36,6 @@ export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				);
 			}
 		}
-
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -51,9 +47,7 @@ export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const sign = parsed.isReturn ? -1 : 1;
-
 		const [invoice] = await ctx.db
 			.insert(accountingPurchaseInvoice)
 			.values({
@@ -83,11 +77,9 @@ export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				written_off_amount: "0",
 			})
 			.returning();
-
 		if (!invoice) {
 			throw new Error("Failed to create purchase invoice.");
 		}
-
 		await ctx.db.insert(accountingPurchaseInvoiceItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item) * sign)),
@@ -108,7 +100,6 @@ export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -119,6 +110,5 @@ export const createPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 			});
 			await ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.CREATED, { purchaseInvoiceId: invoice.id });
 		});
-
 		return invoice;
 	});

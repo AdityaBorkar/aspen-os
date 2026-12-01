@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { statusTransition } from "#/db-schemas/status-transition";
 import { CreateStatusTransitionSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateStatusTransitionSchema,
 });
-
 export const createTransition = Workflow.name("status.create-transition")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		if (input.fromStatusId === input.toStatusId) {
 			throw new Error("From and to status cannot be the same.");
 		}
-
 		const [result] = await ctx.db
 			.insert(statusTransition)
 			.values({
@@ -25,6 +23,5 @@ export const createTransition = Workflow.name("status.create-transition")
 				to_status_id: input.toStatusId,
 			})
 			.returning();
-
 		return result;
 	});

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacilityBlock, healthcareSterilizationLog } from "#/db-schemas/facilities";
 import { FacilityIdSchema } from "#/schemas/facilities";
@@ -11,12 +11,11 @@ import {
 	toSterilizationLogDto,
 } from "#/workflow-steps/fetch-facility";
 
-const GetFacilityInputSchema = object({ input: FacilityIdSchema });
-
+const GetFacilityInputSchema = z.object({ input: FacilityIdSchema });
 export const getFacility = Workflow.name("healthcare.facilities.get")
 	.input(GetFacilityInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FacilityIdSchema, input);
+		const parsed = z.parse(FacilityIdSchema, input);
 		const facility = await ctx.step.run(fetchFacilityStep, { id: parsed.id });
 		const [blocks, sterilizationLogs] = await ctx.step.run("fetch-aggregate", async () =>
 			Promise.all([

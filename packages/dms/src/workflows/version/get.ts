@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { integer, number as valibotNumber, object, pipe, safeParse } from "valibot";
+import { z } from "zod";
 
 import { dmsFileVersion } from "#/db-schemas";
 import { getDmsConfig } from "#/runtime";
@@ -11,16 +11,14 @@ import { SETTING_KEYS } from "#/utils/constants";
 import { fetchFileStep } from "#/workflow-steps/fetch-file";
 import { getSetting } from "#/workflow-steps/settings-service";
 
-const GetVersionInputSchema = object({
+const GetVersionInputSchema = z.object({
 	fileId: IdSchema,
-	version: pipe(valibotNumber(), integer()),
+	version: z.number().int(),
 });
-
 export const getFileVersion = Workflow.name("dms.version.get")
 	.input(GetVersionInputSchema)
 	.handler(async ({ fileId, version }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id: fileId });
-
 		const config = getDmsConfig();
 		const isCurrent = version === file.version;
 		const storageKey = isCurrent
@@ -36,13 +34,11 @@ export const getFileVersion = Workflow.name("dms.version.get")
 					}
 					return row.storageKey;
 				});
-
 		const defaultExpiry = await ctx.step.run("resolve-expiry", async () => {
 			const setting = await getSetting(ctx.db, SETTING_KEYS.PRESIGNED_URL_DEFAULT_EXPIRY);
-			const parsed = safeParse(valibotNumber(), setting);
-			return parsed.success ? parsed.output : config.defaultDownloadLinkExpiry;
+			const parsed = z.safeParse(z.number(), setting);
+			return parsed.success ? parsed.data : config.defaultDownloadLinkExpiry;
 		});
-
 		const url = await ctx.step.run("get-signed-url", async () =>
 			getSignedGetUrl({
 				expiresIn: resolveDownloadExpiry({
@@ -53,6 +49,5 @@ export const getFileVersion = Workflow.name("dms.version.get")
 				key: storageKey,
 			}),
 		);
-
 		return { fileId, url, version };
 	});

@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDrugAdministration, healthcareNursingEscalation } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { TasksFromOrdersSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const MissedEscalateInputSchema = object({ input: TasksFromOrdersSchema });
-
+const MissedEscalateInputSchema = z.object({ input: TasksFromOrdersSchema });
 export const missedEscalate = Workflow.name("inpatient.nursing.missed-escalate")
 	.input(MissedEscalateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TasksFromOrdersSchema, input);
+		const parsed = z.parse(TasksFromOrdersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const missed = await ctx.step.run("load-missed", async () => {
 			const filters = [eq(healthcareDrugAdministration.branch_id, branchId)];

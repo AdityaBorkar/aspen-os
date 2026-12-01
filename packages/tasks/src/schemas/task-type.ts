@@ -1,30 +1,22 @@
-import { boolean, nullable, object, omit, optional, partial, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { HexColorSchema, IdSchema, NameSchema } from "#/schemas/utils";
 
-export const CreateTaskTypeSchema = object({
-	color: optional(nullable(HexColorSchema)),
-	icon: optional(nullable(string())),
-	isDefault: optional(boolean()),
+export const CreateTaskTypeSchema = z.object({
+	color: z.optional(z.nullable(HexColorSchema)),
+	icon: z.optional(z.nullable(z.string())),
+	isDefault: z.optional(z.boolean()),
 	name: NameSchema,
-	projectId: optional(nullable(IdSchema)),
+	projectId: z.optional(z.nullable(IdSchema)),
 });
-
-export type CreateTaskTypeInput = InferOutput<typeof CreateTaskTypeSchema>;
-
-export const UpdateTaskTypeSchema = partial(omit(CreateTaskTypeSchema, ["projectId"]));
-
-export type UpdateTaskTypeInput = InferOutput<typeof UpdateTaskTypeSchema>;
-
-export const CreateLabelSchema = object({
-	color: optional(nullable(HexColorSchema)),
+export type CreateTaskTypeInput = z.infer<typeof CreateTaskTypeSchema>;
+export const UpdateTaskTypeSchema = CreateTaskTypeSchema.omit({ projectId: true }).partial();
+export type UpdateTaskTypeInput = z.infer<typeof UpdateTaskTypeSchema>;
+export const CreateLabelSchema = z.object({
+	color: z.optional(z.nullable(HexColorSchema)),
 	name: NameSchema,
-	projectId: optional(nullable(IdSchema)),
+	projectId: z.optional(z.nullable(IdSchema)),
 });
-
-export type CreateLabelInput = InferOutput<typeof CreateLabelSchema>;
-
-export const UpdateLabelSchema = partial(omit(CreateLabelSchema, ["projectId"]));
-
-export type UpdateLabelInput = InferOutput<typeof UpdateLabelSchema>;
+export type CreateLabelInput = z.infer<typeof CreateLabelSchema>;
+export const UpdateLabelSchema = CreateLabelSchema.omit({ projectId: true }).partial();
+export type UpdateLabelInput = z.infer<typeof UpdateLabelSchema>;

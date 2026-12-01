@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareDailyLog,
@@ -10,12 +10,11 @@ import {
 import { ResidentIdSchema } from "#/schemas/residents";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const FamilySummaryInputSchema = object({ input: ResidentIdSchema });
-
+const FamilySummaryInputSchema = z.object({ input: ResidentIdSchema });
 export const familySummary = Workflow.name("inpatient.residents.family-summary")
 	.input(FamilySummaryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ResidentIdSchema, input);
+		const parsed = z.parse(ResidentIdSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.id });
 		const [scores, logs, rounds] = await ctx.step.run("load-summary", async () =>

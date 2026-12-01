@@ -1,6 +1,6 @@
 import type { AuditUnit, DatabaseUnit, LogUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { SCHEDULED_JOBS } from "#/utils/constants";
 import { processPendingReminders } from "#/workflows/reminder/process-pending";
@@ -8,7 +8,7 @@ import { processPendingReminders } from "#/workflows/reminder/process-pending";
 export interface ReminderDispatcherDeps {
 	audit: AuditUnit;
 	cron: string;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	/** Isolated-tenancy routing: sweeps every tenant database. */
 	dbUnit?: DatabaseUnit;
 	log?: LogUnit;
@@ -21,7 +21,7 @@ export interface ReminderDispatcherDeps {
  * keeps working when the resolver is the default empty list.
  */
 export async function listReminderTenantDatabases(deps: {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	dbUnit?: DatabaseUnit;
 }): Promise<string[]> {
 	const seen = new Set<string>();
@@ -42,7 +42,7 @@ export async function listReminderTenantDatabases(deps: {
 		// Resolver failures fall through to pg_database discovery.
 	}
 	try {
-		const rows = await deps.db.execute<{ datname: string }>(
+		const { rows } = await deps.db.execute<{ datname: string }>(
 			sql`SELECT datname FROM pg_database WHERE datname LIKE 'tenant\\_%' ESCAPE '\\' AND datistemplate = false`,
 		);
 		for (const row of rows) {

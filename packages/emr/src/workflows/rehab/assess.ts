@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabAssessment } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -9,8 +9,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 import { scoreBand } from "#/workflow-steps/rehab-band";
 
-const AssessInputSchema = object({ input: CreateRehabAssessmentSchema });
-
+const AssessInputSchema = z.object({ input: CreateRehabAssessmentSchema });
 // Scale-specific totals for severity interpretation when the caller omits maxScore.
 function defaultMax(tool: string): number | null {
 	switch (tool) {
@@ -31,16 +30,13 @@ function defaultMax(tool: string): number | null {
 		}
 	}
 }
-
 const MMT_GRADE = /^[0-5][+-]?$/;
-
 export const assess = Workflow.name("emr.rehab.assess")
 	.input(AssessInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRehabAssessmentSchema, input);
+		const parsed = z.parse(CreateRehabAssessmentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -50,7 +46,6 @@ export const assess = Workflow.name("emr.rehab.assess")
 		if (episode.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		// GUSS high-risk (<=9/20) forces an NPO flag for swallow safety.
 		const npoFlag = parsed.tool === "GUSS" && parsed.score <= 9;
 		// Scale-specific totals: per-item entries must add up to the reported
@@ -74,7 +69,6 @@ export const assess = Workflow.name("emr.rehab.assess")
 			romDegrees: parsed.romDegrees ?? null,
 			romType: parsed.romType ?? null,
 		} satisfies Record<string, JsonValue>;
-
 		const [row] = await ctx.step.run("insert-rehab-assessment", async () =>
 			ctx.db
 				.insert(healthcareRehabAssessment)
@@ -97,7 +91,6 @@ export const assess = Workflow.name("emr.rehab.assess")
 		if (!row) {
 			throw new Error("Failed to record the rehab assessment.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -120,7 +113,6 @@ export const assess = Workflow.name("emr.rehab.assess")
 				id: row.id,
 			});
 		});
-
 		return {
 			band,
 			branchId: row.branch_id,

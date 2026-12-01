@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareService } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { CreateServiceSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toServiceDto } from "#/workflow-steps/fetch-service";
 
-const CreateServiceInputSchema = object({ input: CreateServiceSchema });
-
+const CreateServiceInputSchema = z.object({ input: CreateServiceSchema });
 export const createService = Workflow.name("healthcare.services.create")
 	.input(CreateServiceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateServiceSchema, input);
+		const parsed = z.parse(CreateServiceSchema, input);
 		if (parsed.basePrice !== undefined && parsed.basePrice < 0) {
 			throw new Error(`Base price (${parsed.basePrice}) cannot be negative.`);
 		}

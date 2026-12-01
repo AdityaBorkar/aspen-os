@@ -1,12 +1,12 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsFile } from "#/db-schemas";
 import type { DmsFile } from "#/types";
 
 export async function patchFileMetadata(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	file: DmsFile,
 	mutate: (metadata: Record<string, JsonValue>) => Record<string, JsonValue>,
 ): Promise<DmsFile> {

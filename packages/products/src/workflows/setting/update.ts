@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsSetting } from "#/db-schemas";
 import { UpdateSettingsSchema } from "#/schemas";
@@ -9,8 +9,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { stripUndefined } from "#/utils/strip-undefined";
 import { runAuditStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ patch: UpdateSettingsSchema });
-
+const UpdateInputSchema = z.object({ patch: UpdateSettingsSchema });
 export const updateSettings = Workflow.name("products.settings.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ patch }, ctx) => {
@@ -27,11 +26,9 @@ export const updateSettings = Workflow.name("products.settings.update")
 			serial_batch_enabled: patch.serialBatchEnabled,
 			show_barcode_field: patch.showBarcodeField,
 		});
-
 		if (Object.keys(updates).length === 0) {
 			return existing;
 		}
-
 		const [row] = await ctx.db
 			.update(productsSetting)
 			.set({ ...updates, updated_at: new Date() })

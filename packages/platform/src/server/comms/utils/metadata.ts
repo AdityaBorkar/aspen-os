@@ -1,4 +1,4 @@
-import { record, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import { JsonValueSchema } from "#/server/comms/schemas/json";
 import type { JsonValue } from "#/server/types";
@@ -7,9 +7,8 @@ function isRecord(value: JsonValue | null | undefined): value is Record<string, 
 	if (Array.isArray(value)) {
 		return false;
 	}
-	return safeParse(record(string(), JsonValueSchema), value).success;
+	return z.safeParse(z.record(z.string(), JsonValueSchema), value).success;
 }
-
 function sortKeys(value: JsonValue | null | undefined): JsonValue | null {
 	if (value === null || value === undefined) {
 		return null;
@@ -29,7 +28,6 @@ function sortKeys(value: JsonValue | null | undefined): JsonValue | null {
 	}
 	return sorted;
 }
-
 /**
  * Key-order-insensitive metadata comparison. JSON key order is not
  * significant, so a naive `JSON.stringify` diff would flag a no-op reorder

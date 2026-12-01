@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAsset } from "#/db-schemas/asset";
 import type { AssetRepairRecord } from "#/db-schemas/asset";
@@ -9,12 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string(), repair: RepairAssetSchema });
-
+const InputSchema = z.object({ id: z.string(), repair: RepairAssetSchema });
 export const logAssetRepair = Workflow.name("accounting.asset.log-repair")
 	.input(InputSchema)
 	.handler(async ({ id, repair }, ctx) => {
-		const parsed = parse(RepairAssetSchema, repair);
+		const parsed = z.parse(RepairAssetSchema, repair);
 		const [asset] = await ctx.db
 			.select()
 			.from(accountingAsset)

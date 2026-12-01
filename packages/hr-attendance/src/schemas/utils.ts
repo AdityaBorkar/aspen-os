@@ -1,19 +1,12 @@
-import { maxLength, minLength, nullable, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
 export { NameSchema } from "@aspen-os/platform/server";
-
-export const EmployeeIdSchema = pipe(
-	string(),
-	minLength(1, "Employee ID is required"),
-	maxLength(50, "Must be at most 50 characters"),
-);
-
-export const EmailSchema = pipe(string(), maxLength(255, "Must be at most 255 characters"));
-
-export const PhoneSchema = pipe(string(), maxLength(20, "Must be at most 20 characters"));
-
-export const OptionalStringSchema = optional(nullable(string()));
-
-export const DateStringSchema = pipe(string(), minLength(1, "Date is required"));
-
-export const OptionalDateStringSchema = optional(string());
+export const EmployeeIdSchema = z
+	.string()
+	.min(1, "Employee ID is required")
+	.max(50, "Must be at most 50 characters");
+export const EmailSchema = z.string().max(255, "Must be at most 255 characters");
+export const PhoneSchema = z.string().max(20, "Must be at most 20 characters");
+export const OptionalStringSchema = z.optional(z.nullable(z.string()));
+export const DateStringSchema = z.string().min(1, "Date is required");
+export const OptionalDateStringSchema = z.optional(z.string());

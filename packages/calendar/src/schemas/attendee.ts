@@ -1,38 +1,32 @@
-import { boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { AttendeeStatusSchema, AttendeeTypeSchema } from "#/schemas/enums";
 import { EmailSchema, IdSchema } from "#/schemas/utils";
 
-export const CreateAttendeeSchema = object({
-	attendeeId: optional(nullable(IdSchema)),
-	attendeeType: optional(AttendeeTypeSchema, "user"),
+export const CreateAttendeeSchema = z.object({
+	attendeeId: z.optional(z.nullable(IdSchema)),
+	attendeeType: z.optional(AttendeeTypeSchema).default("user"),
 	email: EmailSchema,
 	eventId: IdSchema,
-	name: optional(nullable(string())),
-	optional: optional(boolean(), false),
-	status: optional(AttendeeStatusSchema, "invited"),
+	name: z.optional(z.nullable(z.string())),
+	optional: z.optional(z.boolean()).default(false),
+	status: z.optional(AttendeeStatusSchema).default("invited"),
 });
-
-export type CreateAttendeeInput = InferOutput<typeof CreateAttendeeSchema>;
-
-export const UpdateAttendeeSchema = object({
-	attendeeId: optional(nullable(IdSchema)),
-	attendeeType: optional(AttendeeTypeSchema),
-	email: optional(EmailSchema),
-	name: optional(nullable(string())),
-	optional: optional(boolean()),
-	status: optional(AttendeeStatusSchema),
+export type CreateAttendeeInput = z.infer<typeof CreateAttendeeSchema>;
+export const UpdateAttendeeSchema = z.object({
+	attendeeId: z.optional(z.nullable(IdSchema)),
+	attendeeType: z.optional(AttendeeTypeSchema),
+	email: z.optional(EmailSchema),
+	name: z.optional(z.nullable(z.string())),
+	optional: z.optional(z.boolean()),
+	status: z.optional(AttendeeStatusSchema),
 });
-
-export type UpdateAttendeeInput = InferOutput<typeof UpdateAttendeeSchema>;
-
-export const AttendeeFiltersSchema = object({
-	email: optional(string()),
-	eventId: optional(IdSchema),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(AttendeeStatusSchema),
+export type UpdateAttendeeInput = z.infer<typeof UpdateAttendeeSchema>;
+export const AttendeeFiltersSchema = z.object({
+	email: z.optional(z.string()),
+	eventId: z.optional(IdSchema),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(AttendeeStatusSchema),
 });
-
-export type AttendeeFilters = InferOutput<typeof AttendeeFiltersSchema>;
+export type AttendeeFilters = z.infer<typeof AttendeeFiltersSchema>;

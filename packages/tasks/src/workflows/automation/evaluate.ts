@@ -1,7 +1,7 @@
 import { JsonValueSchema, Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { array, object, optional, record, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import { automationRule } from "#/db-schemas/automation-rule";
 import { AutomationTriggerSchema } from "#/schemas/enums";
@@ -12,42 +12,36 @@ export interface AutomationContext {
 	trigger: string;
 	values: Record<string, JsonValue>;
 }
-
 export interface AutomationAction {
 	field?: string;
 	type: string;
 	value?: JsonValue;
 }
-
-const AutomationActionSchema = object({
-	field: optional(string()),
-	type: string(),
-	value: optional(JsonValueSchema),
+const AutomationActionSchema = z.object({
+	field: z.optional(z.string()),
+	type: z.string(),
+	value: z.optional(JsonValueSchema),
 });
-
-const AutomationActionArraySchema = array(AutomationActionSchema);
-
-const ConditionMapSchema = record(string(), JsonValueSchema);
-
+const AutomationActionArraySchema = z.array(AutomationActionSchema);
+const ConditionMapSchema = z.record(z.string(), JsonValueSchema);
 export const evaluateAutomationRules = Workflow.name("automation.evaluate")
 	.input(
-		object({
-			context: object({
-				projectId: string(),
-				taskId: string(),
-				trigger: string(),
-				values: record(string(), JsonValueSchema),
+		z.object({
+			context: z.object({
+				projectId: z.string(),
+				taskId: z.string(),
+				trigger: z.string(),
+				values: z.record(z.string(), JsonValueSchema),
 			}),
 		}),
 	)
 	.handler(async ({ context }, ctx) => {
-		const parsedTrigger = safeParse(AutomationTriggerSchema, context.trigger);
+		const parsedTrigger = z.safeParse(AutomationTriggerSchema, context.trigger);
 		if (!parsedTrigger.success) {
 			// Unknown triggers match no rules; evaluation succeeds with zero actions.
 			return [];
 		}
-		const trigger = parsedTrigger.output;
-
+		const trigger = parsedTrigger.data;
 		const rules = await ctx.step.run("query", async () =>
 			ctx.db
 				.select()
@@ -60,27 +54,23 @@ export const evaluateAutomationRules = Workflow.name("automation.evaluate")
 					),
 				),
 		);
-
 		const matchingActions: AutomationAction[] = [];
-
 		for (const rule of rules) {
-			const parsedConditions = safeParse(ConditionMapSchema, rule.conditions);
+			const parsedConditions = z.safeParse(ConditionMapSchema, rule.conditions);
 			// A rule with unparseable stored conditions/actions is skipped so one
 			// corrupt rule cannot break evaluation of the remaining rules.
 			const conditionsMatch = parsedConditions.success
-				? matchesConditions(parsedConditions.output, context.values)
+				? matchesConditions(parsedConditions.data, context.values)
 				: false;
 			if (conditionsMatch) {
-				const parsedActions = safeParse(AutomationActionArraySchema, rule.actions);
+				const parsedActions = z.safeParse(AutomationActionArraySchema, rule.actions);
 				if (parsedActions.success) {
-					matchingActions.push(...parsedActions.output);
+					matchingActions.push(...parsedActions.data);
 				}
 			}
 		}
-
 		return matchingActions;
 	});
-
 function matchesConditions(
 	conditions: Record<string, JsonValue>,
 	values: Record<string, JsonValue>,
@@ -92,7 +82,6 @@ function matchesConditions(
 	}
 	return true;
 }
-
 function stableStringify(value: JsonValue): string {
 	if (Array.isArray(value)) {
 		return `[${value.map((entry) => stableStringify(entry)).join(",")}]`;

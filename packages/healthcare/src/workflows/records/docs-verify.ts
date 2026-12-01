@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
 import { RecordsIdSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const DocsVerifyInputSchema = object({ input: RecordsIdSchema });
-
+const DocsVerifyInputSchema = z.object({ input: RecordsIdSchema });
 export const docsVerify = Workflow.name("healthcare.records.docs-verify")
 	.input(DocsVerifyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordsIdSchema, input);
+		const parsed = z.parse(RecordsIdSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("verify-document", async () =>
 			ctx.db

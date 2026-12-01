@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareAdvance,
@@ -14,12 +14,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const CompileStayBillInputSchema = object({ input: CompileStayBillSchema });
-
+const CompileStayBillInputSchema = z.object({ input: CompileStayBillSchema });
 export const compileStayBill = Workflow.name("inpatient.residents.compile-stay-bill")
 	.input(CompileStayBillInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CompileStayBillSchema, input);
+		const parsed = z.parse(CompileStayBillSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const uptoDate = parsed.uptoDate ?? new Date().toISOString().slice(0, 10);

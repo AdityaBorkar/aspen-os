@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDentalChart } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateDentalChartSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ChartInputSchema = object({ input: CreateDentalChartSchema });
-
+const ChartInputSchema = z.object({ input: CreateDentalChartSchema });
 export const chart = Workflow.name("emr.dental.chart")
 	.input(ChartInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDentalChartSchema, input);
+		const parsed = z.parse(CreateDentalChartSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-dental-chart", async () =>
 			ctx.db
 				.insert(healthcareDentalChart)
@@ -36,7 +33,6 @@ export const chart = Workflow.name("emr.dental.chart")
 		if (!row) {
 			throw new Error("Failed to save the dental chart.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -56,7 +52,6 @@ export const chart = Workflow.name("emr.dental.chart")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

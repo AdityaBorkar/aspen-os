@@ -36,7 +36,7 @@ The HR module is a comprehensive HRMS (Human Resource Management System) built o
 
 | Component                                | Status                                                    |
 | ---------------------------------------- | --------------------------------------------------------- |
-| `src/schemas/` (9 files, ~1,500 lines)   | Complete -- all Phase 1 valibot schemas written           |
+| `src/schemas/` (9 files, ~1,500 lines)   | Complete -- all Phase 1 zod schemas written               |
 | `src/workflows/` (7 files, ~4,370 lines) | Complete -- all Phase 1 workflow logic written            |
 | `src/db-schema.ts`                       | **Empty** -- ~39 drizzle tables need to be defined        |
 | `src/types.ts`                           | **Empty** -- needs re-exports + 4 domain interfaces       |
@@ -50,7 +50,7 @@ The HR module is a comprehensive HRMS (Human Resource Management System) built o
 2. Populate `types.ts` to re-export schema types and define `EmployeeTreeNode`, `AttendanceSummary`, `LeaveBalance`, `OvertimeSummary`.
 3. Rewrite `index.ts` to follow the [Domain Module Pattern](../framework/README.md#writing-a-domain-module).
 4. Define HR events in `event-map.ts`.
-5. Update `package.json` with dependencies (`@aspen-os/platform`, `drizzle-orm`, `valibot`) and exports.
+5. Update `package.json` with dependencies (`@aspen-os/platform`, `drizzle-orm`, `zod`) and exports.
 
 ## Installation
 
@@ -215,11 +215,11 @@ Modules planned:
 
 ## Validation Schemas
 
-All Phase 1 schemas are complete in `src/schemas/` (9 files, ~1,500 lines). They use **Valibot** and follow the `Create*Schema` / `Update*Schema` / `*FiltersSchema` naming convention.
+All Phase 1 schemas are complete in `src/schemas/` (9 files, ~1,500 lines). They use **Zod** and follow the `Create*Schema` / `Update*Schema` / `*FiltersSchema` naming convention.
 
 | File                        | Content                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `enums.ts` (163 lines)      | 23 valibot `enum_` schemas covering all HR domain enums                                                       |
+| `enums.ts` (163 lines)      | 23 zod `enum_` schemas covering all HR domain enums                                                           |
 | `utils.ts` (39 lines)       | `NameSchema`, `EmployeeIdSchema`, `EmailSchema`, `PhoneSchema`, `DateStringSchema`, etc.                      |
 | `employee.ts` (219 lines)   | Employee create/update/filters, group, health insurance, skill map schemas                                    |
 | `attendance.ts` (130 lines) | Attendance, checkin, attendance request schemas                                                               |
@@ -232,7 +232,7 @@ All Phase 1 schemas are complete in `src/schemas/` (9 files, ~1,500 lines). They
 
 ## Workflows
 
-All Phase 1 workflows are complete in `src/workflows/` (7 files, ~4,370 lines). They perform real DB operations via drizzle and validate input with Valibot `parse()`.
+All Phase 1 workflows are complete in `src/workflows/` (7 files, ~4,370 lines). They perform real DB operations via drizzle and validate input with Zod `parse()`.
 
 | File            | Class                | Lines | Tables Referenced                                                                                           |
 | --------------- | -------------------- | ----- | ----------------------------------------------------------------------------------------------------------- |
@@ -260,7 +260,7 @@ The HR module integrates with other framework units and modules:
 
 ### Dependencies
 
-- **Required**: `@aspen-os/platform`, `drizzle-orm`, `valibot`
+- **Required**: `@aspen-os/platform`, `drizzle-orm`, `zod`
 - **Optional**: `@aspen-os/foundation` (for shared enums if promoted from local)
 - **Cross-module**: Tasks module optionally depends on HR for employee resolution and business-day logic
 
@@ -275,7 +275,7 @@ packages/hr/
     event-map.ts          # EMPTY -- HR events not yet defined
     schemas/
       index.ts            # Barrel re-exports (271 lines)
-      enums.ts             # 23 valibot enum schemas
+      enums.ts             # 23 zod enum schemas
       utils.ts             # Shared validators
       employee.ts          # Employee + group + insurance + skills
       attendance.ts        # Attendance + checkin + requests

@@ -6,7 +6,7 @@ depth = 10
 
 [install]
 auto = "disable"
-minimumReleaseAge = "3d"
+# minimumReleaseAge = "3d"
 ignore-scripts = true
 exact = true
 

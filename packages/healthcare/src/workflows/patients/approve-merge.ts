@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMergeRequest, healthcarePatient } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -8,20 +8,17 @@ import { ApproveMergeSchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchMergeRequestStep } from "#/workflow-steps/fetch-patient";
 
-const ApproveMergeInputSchema = object({ input: ApproveMergeSchema });
-
+const ApproveMergeInputSchema = z.object({ input: ApproveMergeSchema });
 export const approveMerge = Workflow.name("healthcare.patients.approve-merge")
 	.input(ApproveMergeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ApproveMergeSchema, input);
+		const parsed = z.parse(ApproveMergeSchema, input);
 		const request = await ctx.step.run(fetchMergeRequestStep, { id: parsed.id });
-
 		if (request.status !== "pending") {
 			throw new Error(
 				`Merge request "${request.id}" is already ${request.status}; only pending requests can be approved.`,
 			);
 		}
-
 		// Never delete: the duplicate row stays, marked as merged into the primary.
 		await ctx.step.run("mark-merged", async () => {
 			const updated = await ctx.db
@@ -33,7 +30,6 @@ export const approveMerge = Workflow.name("healthcare.patients.approve-merge")
 				throw new Error(`Duplicate patient "${request.duplicate_id}" not found.`);
 			}
 		});
-
 		const [decided] = await ctx.step.run("approve-request", async () =>
 			ctx.db
 				.update(healthcareMergeRequest)
@@ -44,7 +40,6 @@ export const approveMerge = Workflow.name("healthcare.patients.approve-merge")
 		if (!decided) {
 			throw new Error("Failed to approve merge request.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.MERGED,
@@ -61,7 +56,6 @@ export const approveMerge = Workflow.name("healthcare.patients.approve-merge")
 				id: request.duplicate_id,
 			});
 		});
-
 		return {
 			decidedAt: decided.decided_at?.toISOString() ?? null,
 			duplicateId: decided.duplicate_id,

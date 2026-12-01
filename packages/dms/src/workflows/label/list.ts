@@ -1,21 +1,18 @@
 import { masterLabel } from "@aspen-os/foundation";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { ListLabelsOptionsSchema } from "#/types";
 
-const ListLabelsSchema = object({
-	opts: optional(ListLabelsOptionsSchema),
+const ListLabelsSchema = z.object({
+	opts: z.optional(ListLabelsOptionsSchema),
 });
-
 export const listLabels = Workflow.name("dms.label.list")
 	.input(ListLabelsSchema)
 	.handler(async ({ opts }, ctx) => {
 		const parsed = opts ?? { includeGlobal: true, limit: 50, offset: 0 };
-
 		const conditions = [];
-
 		if (parsed.ownerId) {
 			if (parsed.includeGlobal) {
 				conditions.push(
@@ -32,9 +29,7 @@ export const listLabels = Workflow.name("dms.label.list")
 		} else if (parsed.includeGlobal) {
 			conditions.push(and(isNull(masterLabel.scope_type), isNull(masterLabel.scope_id))!);
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db
 			.select()
 			.from(masterLabel)

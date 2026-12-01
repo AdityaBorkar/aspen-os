@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingAccount } from "#/db-schemas/chart";
 import { accountingTaxRule, accountingTaxTemplate } from "#/db-schemas/tax";
@@ -8,13 +8,11 @@ import { CreateTaxTemplateSchema } from "#/schemas/tax";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateTaxTemplateSchema });
-
+const InputSchema = z.object({ input: CreateTaxTemplateSchema });
 export const createTaxTemplate = Workflow.name("accounting.tax-template.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTaxTemplateSchema, input);
-
+		const parsed = z.parse(CreateTaxTemplateSchema, input);
 		await ctx.step.run("validate-accounts", async () => {
 			for (const rule of parsed.rules) {
 				const [account] = await ctx.db
@@ -33,7 +31,6 @@ export const createTaxTemplate = Workflow.name("accounting.tax-template.create")
 				}
 			}
 		});
-
 		const [template] = await ctx.db
 			.insert(accountingTaxTemplate)
 			.values({
@@ -42,11 +39,9 @@ export const createTaxTemplate = Workflow.name("accounting.tax-template.create")
 				tax_category: parsed.taxCategory ?? null,
 			})
 			.returning();
-
 		if (!template) {
 			throw new Error("Failed to create tax template.");
 		}
-
 		await ctx.db.insert(accountingTaxRule).values(
 			parsed.rules.map((rule, index) => ({
 				account_head: rule.accountHead,
@@ -57,7 +52,6 @@ export const createTaxTemplate = Workflow.name("accounting.tax-template.create")
 				template_id: template.id,
 			})),
 		);
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -67,6 +61,5 @@ export const createTaxTemplate = Workflow.name("accounting.tax-template.create")
 				newState: { name: template.name },
 			});
 		});
-
 		return template;
 	});

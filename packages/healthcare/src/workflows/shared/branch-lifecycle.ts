@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 // Canonical branch plumbing for the healthcare bounded context.
 //
@@ -11,7 +11,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 // .working-docs/bounded-contexts/healthcare.md language section.
 import { healthcareBranch } from "#/db-schemas/branch";
 
-type HealthcareDB = PostgresJsDatabase;
+type HealthcareDB = PostgresDatabase;
 
 export function slugifyBranchName(name: string): string {
 	return name

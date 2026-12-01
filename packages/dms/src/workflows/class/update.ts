@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { dmsClass } from "#/db-schemas";
 import { CLASS_EVENTS } from "#/pubsub";
@@ -10,16 +10,14 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchClassStep } from "#/workflow-steps/fetch-class";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	id: IdSchema,
 	patch: UpdateClassSchema,
 });
-
 export const updateClass = Workflow.name("dms.class.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, patch }, ctx) => {
 		const current = await ctx.step.run(fetchClassStep, { id });
-
 		const updates = stripUndefined({
 			color: patch.color,
 			description: patch.description,
@@ -28,17 +26,14 @@ export const updateClass = Workflow.name("dms.class.update")
 			name: patch.name,
 			retentionDays: patch.retentionDays,
 		});
-
 		const [updated] = await ctx.db
 			.update(dmsClass)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(dmsClass.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Class "${id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			// SAFETY: diff() compares JsonValue-typed state snapshots.
 			// New/old values are JSON-safe and fit the audit entry's changes contract.
@@ -57,9 +52,7 @@ export const updateClass = Workflow.name("dms.class.update")
 					retentionDays: current.retention_days,
 				},
 			});
-
 			await ctx.pubsub.publish(CLASS_EVENTS.UPDATED, { classId: id });
 		});
-
 		return updated;
 	});

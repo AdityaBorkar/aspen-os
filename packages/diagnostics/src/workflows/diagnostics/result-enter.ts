@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareLabOrder,
@@ -20,14 +20,12 @@ import {
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ResultEntryInputSchema = object({ input: ResultEntrySchema });
-
+const ResultEntryInputSchema = z.object({ input: ResultEntrySchema });
 export const resultEnter = Workflow.name("diagnostics.result-enter")
 	.input(ResultEntryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ResultEntrySchema, input);
+		const parsed = z.parse(ResultEntrySchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
@@ -42,14 +40,13 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 			});
 		}
 		const rawDetail = order.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "ordered";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "ordered";
 		if (detail === "cancelled") {
 			throw new Error("Lab order is cancelled; results cannot be entered against it.");
 		}
 		if (detail === "authorized" || detail === "delivered" || detail === "billed") {
 			throw new Error("Report is already authorized or beyond; amend via a fresh order.");
 		}
-
 		const prior = await ctx.step.run("fetch-prior-results", async () =>
 			ctx.db
 				.select()
@@ -63,7 +60,6 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 				),
 		);
 		const version = prior.length + 1;
-
 		const ref = await ctx.step.run("fetch-test-ref", async () => {
 			const [row] = await ctx.db
 				.select({
@@ -80,7 +76,6 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 				.limit(1);
 			return row ?? null;
 		});
-
 		let flag = parsed.flag ?? "normal";
 		const numericValue = Number(parsed.value);
 		const valueIsNumeric = parsed.value.trim() !== "" && Number.isFinite(numericValue);
@@ -93,7 +88,6 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 				flag = "H";
 			}
 		}
-
 		let delta: number | null = null;
 		const lastPrior = prior[prior.length - 1];
 		if (valueIsNumeric && lastPrior) {
@@ -102,7 +96,6 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 				delta = numericValue - priorNumeric;
 			}
 		}
-
 		// The observation id is pinned up front so the event hint can
 		// reference the canonical row without changing the DTO.
 		const observationId = crypto.randomUUID();
@@ -164,7 +157,6 @@ export const resultEnter = Workflow.name("diagnostics.result-enter")
 			}
 			return row;
 		});
-
 		const dto = {
 			delta,
 			draftWatermark: true as const,

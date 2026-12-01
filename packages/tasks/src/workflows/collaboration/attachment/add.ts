@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { attachment } from "#/db-schemas/attachment";
 import { CreateAttachmentSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateAttachmentSchema,
 });
-
 export const addAttachment = Workflow.name("collaboration.add-attachment")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -20,6 +19,5 @@ export const addAttachment = Workflow.name("collaboration.add-attachment")
 				uploaded_by: input.uploadedBy,
 			})
 			.returning();
-
 		return result;
 	});

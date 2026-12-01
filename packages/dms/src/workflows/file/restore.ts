@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { nullable, object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { dmsFile, dmsFolder } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";
@@ -8,17 +8,17 @@ import { FileIdSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchFileStep } from "#/workflow-steps/fetch-file";
 
-const RestoreInputSchema = object({ expiryDate: optional(nullable(string())), id: FileIdSchema });
-
+const RestoreInputSchema = z.object({
+	expiryDate: z.optional(z.nullable(z.string())),
+	id: FileIdSchema,
+});
 export const restoreFile = Workflow.name("dms.file.restore")
 	.input(RestoreInputSchema)
 	.handler(async ({ id, expiryDate }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id });
-
 		if (file.status !== "trashed" && file.status !== "expired") {
 			throw new Error(`File "${id}" is not in the trash.`);
 		}
-
 		let { folder_id } = file;
 		if (folder_id) {
 			const [folder] = await ctx.db
@@ -30,7 +30,6 @@ export const restoreFile = Workflow.name("dms.file.restore")
 				folder_id = null;
 			}
 		}
-
 		const [updated] = await ctx.db
 			.update(dmsFile)
 			.set({
@@ -45,11 +44,9 @@ export const restoreFile = Workflow.name("dms.file.restore")
 			})
 			.where(eq(dmsFile.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`File "${id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.RESTORED,
@@ -59,9 +56,7 @@ export const restoreFile = Workflow.name("dms.file.restore")
 				newState: { status: "active" },
 				previousState: { status: file.status },
 			});
-
 			await ctx.pubsub.publish(FILE_EVENTS.RESTORED, { fileId: id });
 		});
-
 		return updated;
 	});

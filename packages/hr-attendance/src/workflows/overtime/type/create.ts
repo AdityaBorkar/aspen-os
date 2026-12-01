@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { overtimeType } from "#/db-schemas";
 import { CreateOvertimeTypeSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateOvertimeTypeSchema,
 });
-
 export const createOvertimeType = Workflow.name("hr.overtime.type.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(overtimeType)
 			.values({
@@ -27,6 +25,5 @@ export const createOvertimeType = Workflow.name("hr.overtime.type.create")
 				weekend_multiplier: parsed.weekendMultiplier ?? "2",
 			})
 			.returning();
-
 		return result;
 	});

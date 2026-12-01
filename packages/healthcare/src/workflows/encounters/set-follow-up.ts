@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFollowUp } from "#/db-schemas/encounters";
 import { ENCOUNTER_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { SetFollowUpSchema } from "#/schemas/encounters";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep, toFollowUpDto } from "#/workflow-steps/fetch-encounter";
 
-const SetFollowUpInputSchema = object({ input: SetFollowUpSchema });
-
+const SetFollowUpInputSchema = z.object({ input: SetFollowUpSchema });
 export const setFollowUp = Workflow.name("healthcare.encounters.set-follow-up")
 	.input(SetFollowUpInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SetFollowUpSchema, input);
+		const parsed = z.parse(SetFollowUpSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

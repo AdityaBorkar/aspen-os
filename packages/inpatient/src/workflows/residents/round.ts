@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingTask } from "#/db-schemas/nursing";
 import { healthcareRound } from "#/db-schemas/residents";
@@ -8,12 +8,11 @@ import { CreateRoundSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const RoundInputSchema = object({ input: CreateRoundSchema });
-
+const RoundInputSchema = z.object({ input: CreateRoundSchema });
 export const round = Workflow.name("inpatient.residents.round")
 	.input(RoundInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRoundSchema, input);
+		const parsed = z.parse(CreateRoundSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const ordersNote = parsed.plan ?? `Follow-up on: ${parsed.findings}`;

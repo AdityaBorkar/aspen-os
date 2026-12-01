@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePrescription } from "#/db-schemas/encounters";
 import { RecentRxQuerySchema } from "#/schemas/records";
 
-const RecentRxInputSchema = object({ input: RecentRxQuerySchema });
-
+const RecentRxInputSchema = z.object({ input: RecentRxQuerySchema });
 export const recentlyUsedRx = Workflow.name("healthcare.records.recently-used-rx")
 	.input(RecentRxInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecentRxQuerySchema, input);
+		const parsed = z.parse(RecentRxQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const rows = await ctx.step.run("load-prescriptions", async () =>
 			ctx.db
 				.select()
@@ -26,9 +24,11 @@ export const recentlyUsedRx = Workflow.name("healthcare.records.recently-used-rx
 				.orderBy(desc(healthcarePrescription.created_at))
 				.limit(parsed.limit ?? 10),
 		);
-
 		const seen = new Set<string>();
-		const items: { item: unknown; lastUsedAt: string }[] = [];
+		const items: {
+			item: unknown;
+			lastUsedAt: string;
+		}[] = [];
 		for (const row of rows) {
 			const raw = row.payload.items;
 			const list = Array.isArray(raw) ? raw : [];

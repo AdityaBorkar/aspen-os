@@ -11,7 +11,7 @@ import {
 	twoFactor,
 	username,
 } from "better-auth/plugins";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { DatabaseUnit } from "#/server/db";
 import * as db_schema from "#/server/db/schema/auth.gen";
@@ -60,7 +60,7 @@ export interface AuthRestApi {
 	};
 }
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export class AuthUnit implements Unit {
 	readonly $name = "auth" as const;

@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -11,9 +11,9 @@ import { toPricelistDto } from "#/workflow-steps/fetch-service";
 import { DEFAULT_PRICELIST_CODE, todayDateString } from "#/workflows/pricelists/shared";
 
 export const listPricelists = Workflow.name("healthcare.pricelists.list")
-	.input(object({ input: PricelistFiltersSchema }))
+	.input(z.object({ input: PricelistFiltersSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PricelistFiltersSchema, input);
+		const parsed = z.parse(PricelistFiltersSchema, input);
 		const limit = parsed.limit ?? 50;
 		const offset = parsed.offset ?? 0;
 		const rows = await ctx.step.run("query-pricelists", async () => {
@@ -50,13 +50,11 @@ export const listPricelists = Workflow.name("healthcare.pricelists.list")
 		});
 		return { items: rows.map(toPricelistDto), limit, offset };
 	});
-
-const EnsureDefaultInputSchema = object({ input: EnsureDefaultPricelistSchema });
-
+const EnsureDefaultInputSchema = z.object({ input: EnsureDefaultPricelistSchema });
 export const ensureDefaultPricelist = Workflow.name("healthcare.pricelists.ensure-default")
 	.input(EnsureDefaultInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(EnsureDefaultPricelistSchema, input);
+		const parsed = z.parse(EnsureDefaultPricelistSchema, input);
 		const [existing] = await ctx.step.run("find-default", async () =>
 			ctx.db
 				.select()

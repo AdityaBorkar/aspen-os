@@ -1,8 +1,8 @@
 import { Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { count, eq, isNotNull } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { object, parse } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { dmsClass, dmsFile } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";
@@ -15,11 +15,9 @@ import {
 } from "#/workflow-steps/classify-service";
 import { fetchFileStep } from "#/workflow-steps/fetch-file";
 
-const ClassifyInputSchema = object({ id: IdSchema, input: ClassifyFileSchema });
-
+const ClassifyInputSchema = z.object({ id: IdSchema, input: ClassifyFileSchema });
 const MAX_SEQ = 999_999;
-
-async function nextDocNumber(db: PostgresJsDatabase): Promise<string> {
+async function nextDocNumber(db: PostgresDatabase): Promise<string> {
 	// Count-based numbering: two concurrent classifies can read the same count
 	// and produce the same docNumber. A DB sequence would fix the race but
 	// requires a migration; kept count-based to avoid migration risk.
@@ -31,18 +29,14 @@ async function nextDocNumber(db: PostgresJsDatabase): Promise<string> {
 	const seq = (value + 1) % (MAX_SEQ + 1);
 	return `DOC-${String(seq).padStart(6, "0")}`;
 }
-
 export const classifyFile = Workflow.name("dms.file.classify")
 	.input(ClassifyInputSchema)
 	.handler(async ({ id, input }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id });
-
 		if (file.status !== "triaged") {
 			throw new Error(`File "${id}" must be in triage to be classified.`);
 		}
-
-		const parsed = parse(ClassifyFileSchema, input);
-
+		const parsed = z.parse(ClassifyFileSchema, input);
 		const cls = await ctx.step.run("fetch-class", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -57,9 +51,7 @@ export const classifyFile = Workflow.name("dms.file.classify")
 			}
 			return row;
 		});
-
 		const fields = await ctx.step.run("get-fields", async () => getActiveFields(ctx.db, cls.id));
-
 		const resolvedValues = await ctx.step.run("resolve-field-values", async () => {
 			const values: Record<string, JsonValue> = {};
 			for (const field of fields) {
@@ -67,16 +59,13 @@ export const classifyFile = Workflow.name("dms.file.classify")
 			}
 			return values;
 		});
-
 		const validation = validateFieldValues(fields, resolvedValues);
 		if (validation.errors.length > 0 || validation.missing.length > 0) {
 			throw new Error(
 				`File "${id}" failed classification: ${validation.errors.map((error) => error.message).join(" ")}`,
 			);
 		}
-
 		const docNumber = await ctx.step.run("next-doc-number", async () => nextDocNumber(ctx.db));
-
 		const newName = await ctx.step.run("render-file-name", async () => {
 			const rendered = renderFileNamingSchema({
 				className: cls.name,
@@ -87,7 +76,6 @@ export const classifyFile = Workflow.name("dms.file.classify")
 			});
 			return rendered ?? file.name;
 		});
-
 		const [updated] = await ctx.db
 			.update(dmsFile)
 			.set({
@@ -100,11 +88,9 @@ export const classifyFile = Workflow.name("dms.file.classify")
 			})
 			.where(eq(dmsFile.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`File "${id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			// SAFETY: diff() compares JsonValue-typed state snapshots.
 			// New/old values are JSON-safe and fit the audit entry's changes contract.
@@ -120,13 +106,11 @@ export const classifyFile = Workflow.name("dms.file.classify")
 				newState: { classId: cls.id, fieldValues: resolvedValues, name: newName, status: "active" },
 				previousState: { classId: null, name: file.name, status: "triaged" },
 			});
-
 			await ctx.pubsub.publish(FILE_EVENTS.CLASSIFIED, {
 				classId: cls.id,
 				docNumber,
 				fileId: id,
 			});
 		});
-
 		return updated;
 	});

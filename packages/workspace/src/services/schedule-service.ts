@@ -1,6 +1,6 @@
 import type { AuditUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { workspaceDashboard, workspaceDeliverySchedule } from "#/db-schemas";
 import { DELIVERY_SCHEDULE_EVENTS } from "#/pubsub";
@@ -12,7 +12,7 @@ import {
 
 export interface ScheduleDeps {
 	audit: AuditUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
 

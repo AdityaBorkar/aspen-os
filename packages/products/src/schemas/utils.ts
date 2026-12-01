@@ -1,23 +1,17 @@
-import { integer, maxValue, minValue, nullish, number, object, optional, pipe } from "valibot";
-import type { BaseIssue, BaseSchema, InferOutput } from "valibot";
+import { z } from "zod";
 
 export { EmailSchema, HexColorSchema, NameSchema } from "@aspen-os/platform/server";
 export { IdSchema, WithIdSchema } from "@aspen-os/platform/server";
-
 /**
  * 3-state update protocol for nullable fields: absent (undefined) means ignore,
  * null means clear, and a value means set. Use in Update* schemas instead of the
- * redundant nullish(nullable(...)).
+ * redundant z.nullish(z.nullable(...)).
  */
-export function clearable<const TWrapped extends BaseSchema<unknown, unknown, BaseIssue<unknown>>>(
-	wrapped: TWrapped,
-) {
-	return nullish(wrapped);
+export function clearable<const TWrapped extends z.ZodType>(wrapped: TWrapped) {
+	return z.nullish(wrapped);
 }
-
-export const ListPaginationSchema = object({
-	limit: optional(pipe(number(), integer(), minValue(0), maxValue(500))),
-	offset: optional(pipe(number(), integer(), minValue(0))),
+export const ListPaginationSchema = z.object({
+	limit: z.optional(z.number().int().min(0).max(500)),
+	offset: z.optional(z.number().int().min(0)),
 });
-
-export type ListPaginationInput = InferOutput<typeof ListPaginationSchema>;
+export type ListPaginationInput = z.infer<typeof ListPaginationSchema>;

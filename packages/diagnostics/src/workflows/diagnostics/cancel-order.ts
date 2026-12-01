@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareRadioBooking } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,18 +8,15 @@ import { CancelOrderSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep, fetchRadioBookingStep } from "#/workflow-steps/fetch-diagnostics";
 
-const CancelOrderInputSchema = object({ input: CancelOrderSchema });
-
+const CancelOrderInputSchema = z.object({ input: CancelOrderSchema });
 export const cancelOrder = Workflow.name("diagnostics.cancel-order")
 	.input(CancelOrderInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CancelOrderSchema, input);
+		const parsed = z.parse(CancelOrderSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (!parsed.orderId && !parsed.bookingId) {
 			throw new Error("Nothing to cancel; provide orderId or bookingId and retry.");
 		}
-
 		if (parsed.orderId) {
 			const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 			if (order.branch_id !== branchId) {
@@ -68,7 +65,6 @@ export const cancelOrder = Workflow.name("diagnostics.cancel-order")
 			});
 			return dto;
 		}
-
 		const bookingId = parsed.bookingId ?? "";
 		const booking = await ctx.step.run(fetchRadioBookingStep, { id: bookingId });
 		if (booking.branch_id !== branchId) {

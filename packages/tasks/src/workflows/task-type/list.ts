@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { taskType } from "#/db-schemas/task-type";
 import { IdSchema } from "#/types";
 
 export const listTaskTypes = Workflow.name("task-type.list")
-	.input(object({ projectId: optional(IdSchema) }))
+	.input(z.object({ projectId: z.optional(IdSchema) }))
 	.handler(async ({ projectId }, ctx) =>
 		ctx.step.run("query", async () => {
 			const conditions = projectId ? eq(taskType.project_id, projectId) : undefined;

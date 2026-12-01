@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { boolean, object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { dmsFile, dmsFolder } from "#/db-schemas";
 import { FOLDER_EVENTS } from "#/pubsub";
 
-const DeleteInputSchema = object({
-	force: optional(boolean()),
-	id: string(),
+const DeleteInputSchema = z.object({
+	force: z.optional(z.boolean()),
+	id: z.string(),
 });
-
 export const deleteFolder = Workflow.name("dms.folder.delete")
 	.input(DeleteInputSchema)
 	.handler(async ({ id, force }, ctx) => {
@@ -24,7 +23,6 @@ export const deleteFolder = Workflow.name("dms.folder.delete")
 			}
 			return row;
 		});
-
 		const [[childFolder], [childFile]] = await Promise.all([
 			ctx.db
 				.select({ id: dmsFolder.id })
@@ -37,24 +35,19 @@ export const deleteFolder = Workflow.name("dms.folder.delete")
 				.where(and(eq(dmsFile.folder_id, id), eq(dmsFile.status, "active")))
 				.limit(1),
 		]);
-
 		if ((childFolder || childFile) && !force) {
 			throw new Error(
 				"Cannot delete a non-empty folder. Use force=true or empty the folder first.",
 			);
 		}
-
 		const [updated] = await ctx.db
 			.update(dmsFolder)
 			.set({ is_trashed: true, trashed_at: new Date(), updated_at: new Date() })
 			.where(eq(dmsFolder.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Folder with id "${id}" not found.`);
 		}
-
 		await ctx.pubsub.publish(FOLDER_EVENTS.TRASHED, { folderId: id });
-
 		return updated;
 	});

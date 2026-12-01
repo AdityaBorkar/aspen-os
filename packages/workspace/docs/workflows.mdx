@@ -6,7 +6,7 @@ icon: IconListCheck
 
 The Workspace module exposes `dashboards`, `schedules`, `drafts`, `filterViews`, `pins`, `recent`, `search`, and `widgets` via `p.workspace` (`$name = "workspace"`).
 
-Workflows validate with Valibot; `create` takes `{ input }`, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Mutations write an audit entry and publish a domain event.
+Workflows validate with Zod; `create` takes `{ input }`, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Mutations write an audit entry and publish a domain event.
 
 ## Features
 

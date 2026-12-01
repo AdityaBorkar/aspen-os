@@ -1,9 +1,7 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { OrgBranchTypeSchema } from "#/schemas/enums";
 import { GstinSchema, IdSchema, NameSchema, OrgBranchCodeSchema } from "#/schemas/utils";
-
 /**
  * Org branch identity only. Postal addresses live in `master_address`
  * (`entityType: "org_branch"`, canonical `AddressSchema` in `@aspen-os/foundation`),
@@ -13,43 +11,37 @@ import { GstinSchema, IdSchema, NameSchema, OrgBranchCodeSchema } from "#/schema
  * Billing/location pointers reference an address/contact row anywhere in the
  * tenant; `null` clears the pointer.
  */
-export const CreateOrgBranchSchema = object({
-	billingAddressId: optional(nullable(IdSchema)),
-	billingContactId: optional(nullable(IdSchema)),
+export const CreateOrgBranchSchema = z.object({
+	billingAddressId: z.optional(z.nullable(IdSchema)),
+	billingContactId: z.optional(z.nullable(IdSchema)),
 	code: OrgBranchCodeSchema,
-	gstin: optional(nullable(GstinSchema)),
-	locationAddressId: optional(nullable(IdSchema)),
-	locationContactId: optional(nullable(IdSchema)),
-	metadata: optional(nullable(object({}))),
+	gstin: z.optional(z.nullable(GstinSchema)),
+	locationAddressId: z.optional(z.nullable(IdSchema)),
+	locationContactId: z.optional(z.nullable(IdSchema)),
+	metadata: z.optional(z.nullable(z.object({}))),
 	name: NameSchema,
-	parentOrgBranch: optional(nullable(string())),
+	parentOrgBranch: z.optional(z.nullable(z.string())),
 	type: OrgBranchTypeSchema,
 });
-
-export type CreateOrgBranchInput = InferOutput<typeof CreateOrgBranchSchema>;
-
-export const UpdateOrgBranchSchema = object({
-	billingAddressId: optional(nullable(IdSchema)),
-	billingContactId: optional(nullable(IdSchema)),
-	code: optional(OrgBranchCodeSchema),
-	gstin: optional(nullable(GstinSchema)),
-	locationAddressId: optional(nullable(IdSchema)),
-	locationContactId: optional(nullable(IdSchema)),
-	metadata: optional(nullable(object({}))),
-	name: optional(NameSchema),
-	parentOrgBranch: optional(nullable(string())),
-	type: optional(OrgBranchTypeSchema),
+export type CreateOrgBranchInput = z.infer<typeof CreateOrgBranchSchema>;
+export const UpdateOrgBranchSchema = z.object({
+	billingAddressId: z.optional(z.nullable(IdSchema)),
+	billingContactId: z.optional(z.nullable(IdSchema)),
+	code: z.optional(OrgBranchCodeSchema),
+	gstin: z.optional(z.nullable(GstinSchema)),
+	locationAddressId: z.optional(z.nullable(IdSchema)),
+	locationContactId: z.optional(z.nullable(IdSchema)),
+	metadata: z.optional(z.nullable(z.object({}))),
+	name: z.optional(NameSchema),
+	parentOrgBranch: z.optional(z.nullable(z.string())),
+	type: z.optional(OrgBranchTypeSchema),
 });
-
-export type UpdateOrgBranchInput = InferOutput<typeof UpdateOrgBranchSchema>;
-
-export const OrgBranchFiltersSchema = object({
-	parentOrgBranch: optional(string()),
-	type: optional(OrgBranchTypeSchema),
+export type UpdateOrgBranchInput = z.infer<typeof UpdateOrgBranchSchema>;
+export const OrgBranchFiltersSchema = z.object({
+	parentOrgBranch: z.optional(z.string()),
+	type: z.optional(OrgBranchTypeSchema),
 });
-
-export type OrgBranchFilters = InferOutput<typeof OrgBranchFiltersSchema>;
-
+export type OrgBranchFilters = z.infer<typeof OrgBranchFiltersSchema>;
 export interface OrgBranchTreeNode {
 	children: OrgBranchTreeNode[];
 	id: string;

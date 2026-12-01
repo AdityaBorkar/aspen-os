@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
-import { is, string } from "valibot";
+import { z } from "zod";
 
 import { TENANT_EVENTS } from "#/pubsub";
 import { UploadLogoSchema } from "#/schemas/logo";
 import { computeLogoKey, uploadLogoObject } from "#/services/logo-storage";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchTenantStep } from "#/workflow-steps/fetch-tenant";
-
 /**
  * Upload a tenant logo through the Storage unit.
  *
@@ -21,27 +20,27 @@ export const uploadTenantLogo = Workflow.name("tenant.logo.upload")
 	.input(UploadLogoSchema)
 	.handler(async (input, ctx) => {
 		await ctx.step.run(fetchTenantStep, { id: input.id });
-
 		const { body } = input;
-		if (!(body instanceof Buffer) && !(body instanceof ReadableStream) && !is(string(), body)) {
+		if (
+			!(body instanceof Buffer) &&
+			!(body instanceof ReadableStream) &&
+			!z.safeParse(z.string(), body).success
+		) {
 			throw new Error("Invalid logo body: expected a string, Buffer, or ReadableStream.");
 		}
-
 		const storageKey = computeLogoKey({
 			fileName: input.fileName,
 			ownerId: input.id,
 			ownerType: "tenant",
 		});
-
 		const fileObject = await ctx.step.run("upload-storage", async () =>
 			uploadLogoObject({
-				body,
+				body: body as string | Buffer | ReadableStream,
 				contentType: input.contentType,
 				key: storageKey,
 				ownerId: input.id,
 			}),
 		);
-
 		const previous = await ctx.step.run("read-previous", async () => {
 			const [row] = await ctx.db
 				.select({ logo: organizations.logo })
@@ -50,7 +49,6 @@ export const uploadTenantLogo = Workflow.name("tenant.logo.upload")
 				.limit(1);
 			return row?.logo ?? null;
 		});
-
 		await ctx.step.run("store-reference", async () => {
 			const [updated] = await ctx.db
 				.update(organizations)
@@ -61,14 +59,12 @@ export const uploadTenantLogo = Workflow.name("tenant.logo.upload")
 				throw new Error(`Tenant with id "${input.id}" not found.`);
 			}
 		});
-
 		if (previous && previous !== storageKey) {
 			await ctx.step.run("remove-previous", async () => {
 				const { removeLogoObject } = await import("#/services/logo-storage");
 				await removeLogoObject(previous).catch(() => undefined);
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.TENANT_LOGO_UPLOADED,
@@ -82,6 +78,5 @@ export const uploadTenantLogo = Workflow.name("tenant.logo.upload")
 				tenantId: input.id,
 			});
 		});
-
 		return ctx.step.run(fetchTenantStep, { id: input.id });
 	});

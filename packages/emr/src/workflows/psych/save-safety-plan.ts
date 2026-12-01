@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSafetyPlan } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateSafetyPlanSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const SaveSafetyPlanInputSchema = object({ input: CreateSafetyPlanSchema });
-
+const SaveSafetyPlanInputSchema = z.object({ input: CreateSafetyPlanSchema });
 export const saveSafetyPlan = Workflow.name("emr.psych.save-safety-plan")
 	.input(SaveSafetyPlanInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSafetyPlanSchema, input);
+		const parsed = z.parse(CreateSafetyPlanSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-safety-plan", async () =>
 			ctx.db
 				.insert(healthcareSafetyPlan)
@@ -39,7 +36,6 @@ export const saveSafetyPlan = Workflow.name("emr.psych.save-safety-plan")
 		if (!row) {
 			throw new Error("Failed to save the safety plan.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -59,7 +55,6 @@ export const saveSafetyPlan = Workflow.name("emr.psych.save-safety-plan")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

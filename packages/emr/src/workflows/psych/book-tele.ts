@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCounsellingSession } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -9,25 +9,21 @@ import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 import { fetchLatestRiskStep } from "#/workflow-steps/fetch-risk-flag";
 import { assertRiskCleared } from "#/workflows/shared/psych-booking";
 
-const BookTeleInputSchema = object({ input: BookCounsellingSchema });
-
+const BookTeleInputSchema = z.object({ input: BookCounsellingSchema });
 export const bookTele = Workflow.name("emr.psych.book-tele")
 	.input(BookTeleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BookCounsellingSchema, input);
+		const parsed = z.parse(BookCounsellingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		// D5: tele and minor consent gates deleted. Record tele/guardian
 		// discussion in the charting note instead of gating on it.
-
 		// Moderate/High risk blocks further sessions until safety plan + senior alert exist.
 		const risk = await ctx.step.run(fetchLatestRiskStep, {
 			branchId,
@@ -36,9 +32,7 @@ export const bookTele = Workflow.name("emr.psych.book-tele")
 		await ctx.step.run("check-risk-clearance", async () => {
 			await assertRiskCleared(ctx.db, { branchId, patientId: parsed.patientId }, risk);
 		});
-
 		// D5: no recorded-consent or minor gate before the link is issued.
-
 		const [row] = await ctx.step.run("insert-tele-session", async () =>
 			ctx.db
 				.insert(healthcareCounsellingSession)
@@ -63,7 +57,6 @@ export const bookTele = Workflow.name("emr.psych.book-tele")
 		if (!row) {
 			throw new Error("Failed to book the tele session.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -84,7 +77,6 @@ export const bookTele = Workflow.name("emr.psych.book-tele")
 				id: row.id,
 			});
 		});
-
 		return {
 			billingSlab: `${parsed.durationMins}min`,
 			branchId: row.branch_id,

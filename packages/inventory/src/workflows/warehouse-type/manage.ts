@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryWarehouseType } from "#/db-schemas/warehouse-type";
 import {
@@ -27,9 +27,8 @@ const SEED_TYPES = [
 	{ code: WAREHOUSE_TYPE.SHELF, description: "Shelf grouping", name: "Shelf" },
 	{ code: WAREHOUSE_TYPE.BIN, description: "Bin-level leaf storage", name: "Bin" },
 ];
-
 export const seedWarehouseTypes = Workflow.name("inventory.warehouse-type.seed")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) => {
 		const existing = await ctx.db
 			.select({ code: inventoryWarehouseType.code })
@@ -50,11 +49,10 @@ export const seedWarehouseTypes = Workflow.name("inventory.warehouse-type.seed")
 		});
 		return created;
 	});
-
 export const createWarehouseType = Workflow.name("inventory.warehouse-type.create")
-	.input(object({ input: CreateWarehouseTypeSchema }))
+	.input(z.object({ input: CreateWarehouseTypeSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateWarehouseTypeSchema, input);
+		const parsed = z.parse(CreateWarehouseTypeSchema, input);
 		const [row] = await ctx.db
 			.insert(inventoryWarehouseType)
 			.values({
@@ -73,15 +71,13 @@ export const createWarehouseType = Workflow.name("inventory.warehouse-type.creat
 		});
 		return created;
 	});
-
 export const getWarehouseType = Workflow.name("inventory.warehouse-type.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => ctx.step.run(fetchWarehouseTypeStep, { id: input.id }));
-
 export const listWarehouseTypes = Workflow.name("inventory.warehouse-type.list")
-	.input(object({ filters: WarehouseTypeFiltersSchema }))
+	.input(z.object({ filters: WarehouseTypeFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(WarehouseTypeFiltersSchema, filters);
+		const parsed = z.parse(WarehouseTypeFiltersSchema, filters);
 		const where = parsed.includeDisabled
 			? undefined
 			: eq(inventoryWarehouseType.is_disabled, false);
@@ -93,11 +89,10 @@ export const listWarehouseTypes = Workflow.name("inventory.warehouse-type.list")
 			.offset(parsed.offset ?? 0);
 		return rows;
 	});
-
 export const updateWarehouseType = Workflow.name("inventory.warehouse-type.update")
-	.input(object({ id: IdSchema, patch: UpdateWarehouseTypeSchema }))
+	.input(z.object({ id: IdSchema, patch: UpdateWarehouseTypeSchema }))
 	.handler(async ({ id, patch }, ctx) => {
-		const parsed = parse(UpdateWarehouseTypeSchema, patch);
+		const parsed = z.parse(UpdateWarehouseTypeSchema, patch);
 		const current = await ctx.step.run(fetchWarehouseTypeStep, { id });
 		const values: Partial<typeof inventoryWarehouseType.$inferInsert> = {};
 		if (parsed.description !== undefined) {
@@ -125,9 +120,8 @@ export const updateWarehouseType = Workflow.name("inventory.warehouse-type.updat
 		});
 		return next;
 	});
-
 export const disableWarehouseType = Workflow.name("inventory.warehouse-type.disable")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchWarehouseTypeStep, { id: input.id });
 		if (current.is_disabled) {

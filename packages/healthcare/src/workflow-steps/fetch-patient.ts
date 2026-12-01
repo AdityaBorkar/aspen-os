@@ -1,13 +1,12 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { healthcareMergeRequest, healthcarePatient } from "#/db-schemas/patient";
 import type { HealthcareMergeRequest, HealthcarePatient } from "#/db-schemas/patient";
 import { IdSchema } from "#/schemas/utils";
 
-const FetchInputSchema = object({ id: IdSchema });
-
+const FetchInputSchema = z.object({ id: IdSchema });
 export const fetchPatientStep = WorkflowStep.name("healthcare-fetch-patient")
 	.input(FetchInputSchema)
 	.handler(async (input, ctx): Promise<HealthcarePatient> => {
@@ -21,7 +20,6 @@ export const fetchPatientStep = WorkflowStep.name("healthcare-fetch-patient")
 		}
 		return row;
 	});
-
 export const fetchMergeRequestStep = WorkflowStep.name("healthcare-fetch-merge-request")
 	.input(FetchInputSchema)
 	.handler(async (input, ctx): Promise<HealthcareMergeRequest> => {
@@ -35,7 +33,6 @@ export const fetchMergeRequestStep = WorkflowStep.name("healthcare-fetch-merge-r
 		}
 		return row;
 	});
-
 export function toPatientDto(row: HealthcarePatient) {
 	return {
 		abha: row.abha,

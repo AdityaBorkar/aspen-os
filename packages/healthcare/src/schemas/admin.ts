@@ -1,121 +1,94 @@
-import { integer, minLength, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema as DefaultBranchIdSchema, NameSchema } from "#/schemas/utils";
 
-export const SaveCompanySchema = object({
-	logo: optional(string()),
+export const SaveCompanySchema = z.object({
+	logo: z.optional(z.string()),
 	name: NameSchema,
-	slug: optional(string()),
+	slug: z.optional(z.string()),
 });
-
-export type SaveCompanyInput = InferOutput<typeof SaveCompanySchema>;
-
-export const CreateBranchSchema = object({
-	address: optional(string()),
+export type SaveCompanyInput = z.infer<typeof SaveCompanySchema>;
+export const CreateBranchSchema = z.object({
+	address: z.optional(z.string()),
 	name: NameSchema,
-	orgBranchCode: optional(string()),
-	subdomain: pipe(string(), minLength(1, "Subdomain is required")),
+	orgBranchCode: z.optional(z.string()),
+	subdomain: z.string().min(1, "Subdomain is required"),
 });
-
-export type CreateBranchInput = InferOutput<typeof CreateBranchSchema>;
-
-export const BranchIdSchema = object({
-	id: pipe(string(), minLength(1, "Branch ID is required")),
+export type CreateBranchInput = z.infer<typeof CreateBranchSchema>;
+export const BranchIdSchema = z.object({
+	id: z.string().min(1, "Branch ID is required"),
 });
-
-export type BranchIdInput = InferOutput<typeof BranchIdSchema>;
-
-export const UpdateBranchSchema = object({
-	id: pipe(string(), minLength(1, "Branch ID is required")),
-	patch: object({
-		address: optional(string()),
-		name: optional(NameSchema),
-		orgBranchCode: optional(string()),
-		status: optional(string()),
+export type BranchIdInput = z.infer<typeof BranchIdSchema>;
+export const UpdateBranchSchema = z.object({
+	id: z.string().min(1, "Branch ID is required"),
+	patch: z.object({
+		address: z.optional(z.string()),
+		name: z.optional(NameSchema),
+		orgBranchCode: z.optional(z.string()),
+		status: z.optional(z.string()),
 	}),
 });
-export type UpdateBranchInput = InferOutput<typeof UpdateBranchSchema>;
-
-export const BranchFiltersSchema = object({
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(string()),
+export type UpdateBranchInput = z.infer<typeof UpdateBranchSchema>;
+export const BranchFiltersSchema = z.object({
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(z.string()),
 });
-
-export type BranchFiltersInput = InferOutput<typeof BranchFiltersSchema>;
-
-export const SaveMasterVersionSchema = object({
+export type BranchFiltersInput = z.infer<typeof BranchFiltersSchema>;
+export const SaveMasterVersionSchema = z.object({
 	branchId: DefaultBranchIdSchema,
-	domain: pipe(string(), minLength(1, "Domain is required")),
-	payload: optional(string()),
-	version: pipe(string(), minLength(1, "Version is required")),
+	domain: z.string().min(1, "Domain is required"),
+	payload: z.optional(z.string()),
+	version: z.string().min(1, "Version is required"),
 });
-
-export type SaveMasterVersionInput = InferOutput<typeof SaveMasterVersionSchema>;
-
-export const MasterVersionFiltersSchema = object({
-	branchId: optional(string()),
-	domain: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type SaveMasterVersionInput = z.infer<typeof SaveMasterVersionSchema>;
+export const MasterVersionFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	domain: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type MasterVersionFiltersInput = InferOutput<typeof MasterVersionFiltersSchema>;
-
-export const SaveTemplateSchema = object({
-	body: pipe(string(), minLength(1, "Template body is required")),
-	branchId: optional(string()),
-	kind: pipe(string(), minLength(1, "Template kind is required")),
+export type MasterVersionFiltersInput = z.infer<typeof MasterVersionFiltersSchema>;
+export const SaveTemplateSchema = z.object({
+	body: z.string().min(1, "Template body is required"),
+	branchId: z.optional(z.string()),
+	kind: z.string().min(1, "Template kind is required"),
 	name: NameSchema,
 });
-
-export type SaveTemplateInput = InferOutput<typeof SaveTemplateSchema>;
-
-export const TemplateIdSchema = object({
-	id: pipe(string(), minLength(1, "Template ID is required")),
+export type SaveTemplateInput = z.infer<typeof SaveTemplateSchema>;
+export const TemplateIdSchema = z.object({
+	id: z.string().min(1, "Template ID is required"),
 });
-
-export type TemplateIdInput = InferOutput<typeof TemplateIdSchema>;
-
-export const TemplateFiltersSchema = object({
-	branchId: optional(string()),
-	kind: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type TemplateIdInput = z.infer<typeof TemplateIdSchema>;
+export const TemplateFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	kind: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type TemplateFiltersInput = InferOutput<typeof TemplateFiltersSchema>;
-
-export const SaveRecallRuleSchema = object({
-	branchId: optional(string()),
-	daysAfter: pipe(number(), integer()),
-	message: pipe(string(), minLength(1, "Recall message is required")),
+export type TemplateFiltersInput = z.infer<typeof TemplateFiltersSchema>;
+export const SaveRecallRuleSchema = z.object({
+	branchId: z.optional(z.string()),
+	daysAfter: z.number().int(),
+	message: z.string().min(1, "Recall message is required"),
 	name: NameSchema,
 });
-
-export type SaveRecallRuleInput = InferOutput<typeof SaveRecallRuleSchema>;
-
-export const RecallRuleIdSchema = object({
-	id: pipe(string(), minLength(1, "Recall rule ID is required")),
+export type SaveRecallRuleInput = z.infer<typeof SaveRecallRuleSchema>;
+export const RecallRuleIdSchema = z.object({
+	id: z.string().min(1, "Recall rule ID is required"),
 });
-
-export type RecallRuleInput = InferOutput<typeof RecallRuleIdSchema>;
-
-export const RecallRuleFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type RecallRuleInput = z.infer<typeof RecallRuleIdSchema>;
+export const RecallRuleFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type RecallRuleFiltersInput = InferOutput<typeof RecallRuleFiltersSchema>;
-
-export const AuditLogsQuerySchema = object({
-	action: optional(string()),
-	branchId: optional(string()),
-	entityType: optional(string()),
-	limit: optional(pipe(number(), integer()), 100),
-	offset: optional(pipe(number(), integer())),
+export type RecallRuleFiltersInput = z.infer<typeof RecallRuleFiltersSchema>;
+export const AuditLogsQuerySchema = z.object({
+	action: z.optional(z.string()),
+	branchId: z.optional(z.string()),
+	entityType: z.optional(z.string()),
+	limit: z.optional(z.number().int()).default(100),
+	offset: z.optional(z.number().int()),
 });
-
-export type AuditLogsQueryInput = InferOutput<typeof AuditLogsQuerySchema>;
+export type AuditLogsQueryInput = z.infer<typeof AuditLogsQuerySchema>;

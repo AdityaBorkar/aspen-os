@@ -1,4 +1,4 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { DatabaseUnit } from "#/server/db";
 import { logs } from "#/server/db/schema";
@@ -10,7 +10,7 @@ import type { ChildLogger, LogConfig, LogEntry, LogLevel, LogQuery, LogStats } f
 import { createEntryFactory, createLogBuffer } from "./utils";
 import type { CreateEntryInput } from "./utils";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export class LogUnit {
 	readonly $name = "logs";
@@ -27,7 +27,7 @@ export class LogUnit {
 		this.serviceName = config.serviceName ?? "app";
 		this.defaultLevel = config.defaultLevel ?? "info";
 		this.createEntry = createEntryFactory(this.serviceName);
-		// SAFETY: the DatabaseUnit db is a valid postgres-js drizzle instance.
+		// SAFETY: the DatabaseUnit db is a valid built-in Postgres drizzle instance.
 		this.db = db.db;
 		this.queryService = new LogQueryService(this.db);
 

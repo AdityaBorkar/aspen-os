@@ -1,7 +1,7 @@
 import { IdSchema, Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { note } from "#/db-schemas";
 import { NOTE_EVENTS } from "#/pubsub";
@@ -11,15 +11,12 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { assertCanMutate } from "#/workflow-steps/access-service";
 import { fetchNoteStep } from "#/workflow-steps/fetch-note";
 
-const UpdateInputSchema = object({ id: IdSchema, input: UpdateNoteSchema });
-
+const UpdateInputSchema = z.object({ id: IdSchema, input: UpdateNoteSchema });
 export const updateNote = Workflow.name("notes.note.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
 		const existing = await ctx.step.run(fetchNoteStep, { id });
-
 		await assertCanMutate(existing, ctx.actorId, ctx.auth);
-
 		const updates = stripUndefined({
 			access: input.access,
 			body: input.body,
@@ -30,18 +27,14 @@ export const updateNote = Workflow.name("notes.note.update")
 			title: input.title,
 			type: input.type,
 		});
-
 		if (Object.keys(updates).length === 0) {
 			throw new Error("Nothing to update: provide at least one field in input.");
 		}
-
 		// Metadata is replaced wholesale, not merged; callers send the full map.
 		const [updated] = await ctx.db.update(note).set(updates).where(eq(note.id, id)).returning();
-
 		if (!updated) {
 			throw new Error(`Note with id "${id}" not found.`);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -52,7 +45,6 @@ export const updateNote = Workflow.name("notes.note.update")
 				newState: { body: updated.body, title: updated.title, type: updated.type },
 				previousState: { body: existing.body, title: existing.title, type: existing.type },
 			});
-
 			await ctx.pubsub.publish(NOTE_EVENTS.UPDATED, {
 				changes: updates,
 				note: {
@@ -70,6 +62,5 @@ export const updateNote = Workflow.name("notes.note.update")
 				},
 			});
 		});
-
 		return updated;
 	});

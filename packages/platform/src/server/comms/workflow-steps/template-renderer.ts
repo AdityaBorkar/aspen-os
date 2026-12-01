@@ -1,18 +1,15 @@
-import { boolean, number, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import type { JsonValue } from "#/server/types";
 
 const TEMPLATE_VAR_PATTERN = /\{[a-zA-Z0-9_.]+\}/g;
-
 export interface RenderOptions {
 	/** When true, missing variables throw instead of leaving `{var}` in output. */
 	strict?: boolean;
 }
-
 function isRecord(value: JsonValue): value is Record<string, JsonValue> {
 	return value instanceof Object && !Array.isArray(value) && !(value instanceof Date);
 }
-
 function resolvePath(params: Record<string, JsonValue>, key: string): JsonValue | undefined {
 	if (Object.hasOwn(params, key)) {
 		return params[key];
@@ -29,23 +26,21 @@ function resolvePath(params: Record<string, JsonValue>, key: string): JsonValue 
 	}
 	return current;
 }
-
 function stringifyParam(value: JsonValue): string {
-	const asString = safeParse(string(), value);
+	const asString = z.safeParse(z.string(), value);
 	if (asString.success) {
-		return asString.output;
+		return asString.data;
 	}
-	const asNumber = safeParse(number(), value);
+	const asNumber = z.safeParse(z.number(), value);
 	if (asNumber.success) {
-		return String(asNumber.output);
+		return String(asNumber.data);
 	}
-	const asBoolean = safeParse(boolean(), value);
+	const asBoolean = z.safeParse(z.boolean(), value);
 	if (asBoolean.success) {
-		return String(asBoolean.output);
+		return String(asBoolean.data);
 	}
 	return JSON.stringify(value);
 }
-
 /**
  * Renders `{var}` / `{user.name}` placeholders. Dotted paths resolve into
  * nested objects. Missing variables leave the placeholder in place by

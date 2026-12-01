@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, optional, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabEpisode, healthcareRehabSitting } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -8,16 +8,13 @@ import { RecordRehabSittingSchema } from "#/schemas/rehab";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 
-const RecordSittingInputSchema = object({ input: RecordRehabSittingSchema });
-
-const RehabPackageUsageSchema = object({ usedSessions: optional(number()) });
-
+const RecordSittingInputSchema = z.object({ input: RecordRehabSittingSchema });
+const RehabPackageUsageSchema = z.object({ usedSessions: z.optional(z.number()) });
 export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 	.input(RecordSittingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordRehabSittingSchema, input);
+		const parsed = z.parse(RecordRehabSittingSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const sitting = await ctx.step.run("fetch-rehab-sitting", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -29,7 +26,6 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 			}
 			return row;
 		});
-
 		if (parsed.status === "Completed") {
 			if (!parsed.preVitals || !parsed.postVitals) {
 				throw new Error(
@@ -44,7 +40,6 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 				);
 			}
 		}
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: sitting.episode_id,
 		});
@@ -54,7 +49,6 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 		if (episode.patient_id !== sitting.patient_id) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		const [row] = await ctx.step.run("update-rehab-sitting", async () =>
 			ctx.db
 				.update(healthcareRehabSitting)
@@ -84,11 +78,10 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 		if (!row) {
 			throw new Error("Failed to record the rehab sitting.");
 		}
-
 		if (parsed.status === "Completed") {
 			await ctx.step.run("bump-package-usage", async () => {
 				const prior = episode.payload.rehabPackage;
-				const pkg = is(RehabPackageUsageSchema, prior) ? prior : { usedSessions: 0 };
+				const pkg = z.safeParse(RehabPackageUsageSchema, prior).data ?? { usedSessions: 0 };
 				const used = (pkg.usedSessions ?? 0) + 1;
 				await ctx.db
 					.update(healthcareRehabEpisode)
@@ -98,7 +91,6 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 					.where(eq(healthcareRehabEpisode.id, sitting.episode_id));
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -114,7 +106,6 @@ export const recordSitting = Workflow.name("emr.rehab.record-sitting")
 				id: row.id,
 			});
 		});
-
 		return {
 			billingLines: (parsed.consumables ?? []).map((line) => ({
 				item: line.item,

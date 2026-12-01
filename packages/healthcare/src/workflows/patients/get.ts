@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAllergy, healthcareFamilyLink, healthcareFlag } from "#/db-schemas/patient";
 import { PatientIdSchema } from "#/schemas/patients";
 import { fetchPatientStep, toPatientDto } from "#/workflow-steps/fetch-patient";
 
-const GetInputSchema = object({ input: PatientIdSchema });
-
+const GetInputSchema = z.object({ input: PatientIdSchema });
 export const getPatient = Workflow.name("healthcare.patients.get")
 	.input(GetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PatientIdSchema, input);
+		const parsed = z.parse(PatientIdSchema, input);
 		const patient = await ctx.step.run(fetchPatientStep, { id: parsed.id });
-
 		const [links, allergies, flags] = await Promise.all([
 			ctx.step.run("load-links", async () =>
 				ctx.db
@@ -28,7 +26,6 @@ export const getPatient = Workflow.name("healthcare.patients.get")
 				ctx.db.select().from(healthcareFlag).where(eq(healthcareFlag.patient_id, patient.id)),
 			),
 		]);
-
 		return {
 			allergies: allergies.map((row) => ({
 				id: row.id,

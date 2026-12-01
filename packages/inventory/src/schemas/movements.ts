@@ -1,5 +1,4 @@
-import { array, boolean, minLength, nullable, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	DocStatusSchema,
@@ -19,188 +18,148 @@ import {
 } from "#/schemas/utils";
 import { DEFAULT_DIFFERENCE_ACCOUNT } from "#/utils/constants";
 
-export const ReconciliationItemSchema = object({
-	batchNo: optional(nullable(string())),
+export const ReconciliationItemSchema = z.object({
+	batchNo: z.optional(z.nullable(z.string())),
 	itemId: IdSchema,
-	qty: optional(nullable(QuantitySchema)),
-	reconcileMode: optional(nullable(ReconcileModeSchema)),
+	qty: z.optional(z.nullable(QuantitySchema)),
+	reconcileMode: z.optional(z.nullable(ReconcileModeSchema)),
 	serialNos: SerialNosSchema,
-	valuationRate: optional(nullable(PositiveQuantitySchema)),
+	valuationRate: z.optional(z.nullable(PositiveQuantitySchema)),
 	warehouseId: IdSchema,
 });
-
-export type ReconciliationItemInput = InferOutput<typeof ReconciliationItemSchema>;
-
-export const CreateReconciliationSchema = object({
-	differenceAccount: optional(
-		pipe(string(), minLength(1, "Difference account is required")),
-		DEFAULT_DIFFERENCE_ACCOUNT,
-	),
-	items: pipe(array(ReconciliationItemSchema), minLength(1, "At least one item is required")),
+export type ReconciliationItemInput = z.infer<typeof ReconciliationItemSchema>;
+export const CreateReconciliationSchema = z.object({
+	differenceAccount: z
+		.optional(z.string().min(1, "Difference account is required"))
+		.default(DEFAULT_DIFFERENCE_ACCOUNT),
+	items: z.array(ReconciliationItemSchema).min(1, "At least one item is required"),
 	postingDate: DateStringSchema,
-	postingTime: optional(nullable(string())),
+	postingTime: z.optional(z.nullable(z.string())),
 	purpose: ReconciliationPurposeSchema,
 });
-
-export type CreateReconciliationInput = InferOutput<typeof CreateReconciliationSchema>;
-
-export const AddReconciliationItemsSchema = object({
+export type CreateReconciliationInput = z.infer<typeof CreateReconciliationSchema>;
+export const AddReconciliationItemsSchema = z.object({
 	id: IdSchema,
-	items: pipe(array(ReconciliationItemSchema), minLength(1, "At least one item is required")),
+	items: z.array(ReconciliationItemSchema).min(1, "At least one item is required"),
 });
-
-export type AddReconciliationItemsInput = InferOutput<typeof AddReconciliationItemsSchema>;
-
-export const UpdateReconciliationSchema = object({
-	differenceAccount: optional(pipe(string(), minLength(1, "Difference account is required"))),
-	items: optional(array(ReconciliationItemSchema)),
-	postingDate: optional(DateStringSchema),
-	postingTime: optional(nullable(string())),
+export type AddReconciliationItemsInput = z.infer<typeof AddReconciliationItemsSchema>;
+export const UpdateReconciliationSchema = z.object({
+	differenceAccount: z.optional(z.string().min(1, "Difference account is required")),
+	items: z.optional(z.array(ReconciliationItemSchema)),
+	postingDate: z.optional(DateStringSchema),
+	postingTime: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateReconciliationInput = InferOutput<typeof UpdateReconciliationSchema>;
-
+export type UpdateReconciliationInput = z.infer<typeof UpdateReconciliationSchema>;
 export const SubmitReconciliationSchema = DocActionSchema;
-
-export type SubmitReconciliationInput = InferOutput<typeof SubmitReconciliationSchema>;
-
-export const ReconciliationFiltersSchema = object({
-	...PaginationSchema.entries,
-	purpose: optional(ReconciliationPurposeSchema),
-	status: optional(DocStatusSchema),
+export type SubmitReconciliationInput = z.infer<typeof SubmitReconciliationSchema>;
+export const ReconciliationFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	purpose: z.optional(ReconciliationPurposeSchema),
+	status: z.optional(DocStatusSchema),
 });
-
-export type ReconciliationFiltersInput = InferOutput<typeof ReconciliationFiltersSchema>;
-
-export const CreateReservationSchema = object({
+export type ReconciliationFiltersInput = z.infer<typeof ReconciliationFiltersSchema>;
+export const CreateReservationSchema = z.object({
 	itemId: IdSchema,
-	pickListId: optional(nullable(IdSchema)),
+	pickListId: z.optional(z.nullable(IdSchema)),
 	reservedQty: PositiveQuantitySchema,
-	salesOrderId: optional(nullable(IdSchema)),
-	salesOrderItemId: optional(nullable(IdSchema)),
+	salesOrderId: z.optional(z.nullable(IdSchema)),
+	salesOrderItemId: z.optional(z.nullable(IdSchema)),
 	warehouseId: IdSchema,
 });
-
-export type CreateReservationInput = InferOutput<typeof CreateReservationSchema>;
-
-export const ConsumeReservationSchema = object({
+export type CreateReservationInput = z.infer<typeof CreateReservationSchema>;
+export const ConsumeReservationSchema = z.object({
 	id: IdSchema,
 	qty: QuantitySchema,
 });
-
-export type ConsumeReservationInput = InferOutput<typeof ConsumeReservationSchema>;
-
-export const ReservationFiltersSchema = object({
-	...PaginationSchema.entries,
-	itemId: optional(nullable(IdSchema)),
-	salesOrderId: optional(nullable(IdSchema)),
-	status: optional(ReservationStatusSchema),
-	warehouseId: optional(nullable(IdSchema)),
+export type ConsumeReservationInput = z.infer<typeof ConsumeReservationSchema>;
+export const ReservationFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	itemId: z.optional(z.nullable(IdSchema)),
+	salesOrderId: z.optional(z.nullable(IdSchema)),
+	status: z.optional(ReservationStatusSchema),
+	warehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type ReservationFiltersInput = InferOutput<typeof ReservationFiltersSchema>;
-
-export const PickListItemSchema = object({
-	batchNo: optional(nullable(string())),
+export type ReservationFiltersInput = z.infer<typeof ReservationFiltersSchema>;
+export const PickListItemSchema = z.object({
+	batchNo: z.optional(z.nullable(z.string())),
 	itemId: IdSchema,
-	materialRequestId: optional(nullable(string())),
+	materialRequestId: z.optional(z.nullable(z.string())),
 	qty: QuantitySchema,
-	salesOrderId: optional(nullable(IdSchema)),
-	salesOrderItemId: optional(nullable(IdSchema)),
+	salesOrderId: z.optional(z.nullable(IdSchema)),
+	salesOrderItemId: z.optional(z.nullable(IdSchema)),
 	serialNos: SerialNosSchema,
-	warehouseId: optional(nullable(IdSchema)),
+	warehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type PickListItemInput = InferOutput<typeof PickListItemSchema>;
-
-export const CreatePickListSchema = object({
-	items: pipe(array(PickListItemSchema), minLength(1, "At least one item is required")),
-	parentWarehouseId: optional(nullable(IdSchema)),
-	promptQty: optional(boolean(), false),
-	purpose: optional(PickListPurposeSchema, "delivery"),
-	scanMode: optional(boolean(), false),
+export type PickListItemInput = z.infer<typeof PickListItemSchema>;
+export const CreatePickListSchema = z.object({
+	items: z.array(PickListItemSchema).min(1, "At least one item is required"),
+	parentWarehouseId: z.optional(z.nullable(IdSchema)),
+	promptQty: z.optional(z.boolean()).default(false),
+	purpose: z.optional(PickListPurposeSchema).default("delivery"),
+	scanMode: z.optional(z.boolean()).default(false),
 });
-
-export type CreatePickListInput = InferOutput<typeof CreatePickListSchema>;
-
-export const UpdatePickListSchema = object({
-	items: optional(array(PickListItemSchema)),
-	parentWarehouseId: optional(nullable(IdSchema)),
-	promptQty: optional(boolean()),
-	scanMode: optional(boolean()),
+export type CreatePickListInput = z.infer<typeof CreatePickListSchema>;
+export const UpdatePickListSchema = z.object({
+	items: z.optional(z.array(PickListItemSchema)),
+	parentWarehouseId: z.optional(z.nullable(IdSchema)),
+	promptQty: z.optional(z.boolean()),
+	scanMode: z.optional(z.boolean()),
 });
-
-export type UpdatePickListInput = InferOutput<typeof UpdatePickListSchema>;
-
-export const UpdatePickedQtySchema = object({
+export type UpdatePickListInput = z.infer<typeof UpdatePickListSchema>;
+export const UpdatePickedQtySchema = z.object({
 	id: IdSchema,
-	lines: pipe(
-		array(
-			object({
+	lines: z
+		.array(
+			z.object({
 				pickItemId: IdSchema,
 				pickedQty: QuantitySchema,
 			}),
-		),
-		minLength(1, "At least one line is required"),
-	),
+		)
+		.min(1, "At least one line is required"),
 });
-
-export type UpdatePickedQtyInput = InferOutput<typeof UpdatePickedQtySchema>;
-
-export const PickListFiltersSchema = object({
-	...PaginationSchema.entries,
-	purpose: optional(PickListPurposeSchema),
-	status: optional(DocStatusSchema),
+export type UpdatePickedQtyInput = z.infer<typeof UpdatePickedQtySchema>;
+export const PickListFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	purpose: z.optional(PickListPurposeSchema),
+	status: z.optional(DocStatusSchema),
 });
-
-export type PickListFiltersInput = InferOutput<typeof PickListFiltersSchema>;
-
-export const SuggestPickLocationsSchema = object({
-	items: pipe(
-		array(
-			object({
-				batchNo: optional(nullable(string())),
+export type PickListFiltersInput = z.infer<typeof PickListFiltersSchema>;
+export const SuggestPickLocationsSchema = z.object({
+	items: z
+		.array(
+			z.object({
+				batchNo: z.optional(z.nullable(z.string())),
 				itemId: IdSchema,
 				qty: PositiveQuantitySchema,
 			}),
-		),
-		minLength(1, "At least one item is required"),
-	),
-	parentWarehouseId: optional(nullable(IdSchema)),
+		)
+		.min(1, "At least one item is required"),
+	parentWarehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type SuggestPickLocationsInput = InferOutput<typeof SuggestPickLocationsSchema>;
-
-export const ReleaseReservationsSchema = object({
-	ids: pipe(array(IdSchema), minLength(1, "At least one reservation is required")),
+export type SuggestPickLocationsInput = z.infer<typeof SuggestPickLocationsSchema>;
+export const ReleaseReservationsSchema = z.object({
+	ids: z.array(IdSchema).min(1, "At least one reservation is required"),
 });
-
-export type ReleaseReservationsInput = InferOutput<typeof ReleaseReservationsSchema>;
-
-export const CreatePutawayRuleSchema = object({
+export type ReleaseReservationsInput = z.infer<typeof ReleaseReservationsSchema>;
+export const CreatePutawayRuleSchema = z.object({
 	capacity: QuantitySchema,
-	capacityUom: pipe(string(), minLength(1, "Capacity UOM is required")),
+	capacityUom: z.string().min(1, "Capacity UOM is required"),
 	itemId: IdSchema,
-	priority: optional(PositiveQuantitySchema, 1),
+	priority: z.optional(PositiveQuantitySchema).default(1),
 	warehouseId: IdSchema,
 });
-
-export type CreatePutawayRuleInput = InferOutput<typeof CreatePutawayRuleSchema>;
-
-export const UpdatePutawayRuleSchema = object({
-	capacity: optional(QuantitySchema),
-	capacityUom: optional(pipe(string(), minLength(1, "Capacity UOM is required"))),
-	isDisabled: optional(boolean()),
-	priority: optional(PositiveQuantitySchema),
+export type CreatePutawayRuleInput = z.infer<typeof CreatePutawayRuleSchema>;
+export const UpdatePutawayRuleSchema = z.object({
+	capacity: z.optional(QuantitySchema),
+	capacityUom: z.optional(z.string().min(1, "Capacity UOM is required")),
+	isDisabled: z.optional(z.boolean()),
+	priority: z.optional(PositiveQuantitySchema),
 });
-
-export type UpdatePutawayRuleInput = InferOutput<typeof UpdatePutawayRuleSchema>;
-
-export const PutawayRuleFiltersSchema = object({
-	...PaginationSchema.entries,
-	includeDisabled: optional(boolean(), false),
-	itemId: optional(nullable(IdSchema)),
-	warehouseId: optional(nullable(IdSchema)),
+export type UpdatePutawayRuleInput = z.infer<typeof UpdatePutawayRuleSchema>;
+export const PutawayRuleFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	includeDisabled: z.optional(z.boolean()).default(false),
+	itemId: z.optional(z.nullable(IdSchema)),
+	warehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type PutawayRuleFiltersInput = InferOutput<typeof PutawayRuleFiltersSchema>;
+export type PutawayRuleFiltersInput = z.infer<typeof PutawayRuleFiltersSchema>;

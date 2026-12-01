@@ -1,20 +1,18 @@
 import type { JsonValue } from "@aspen-os/platform/server";
-import { nullable, safeParse } from "valibot";
+import { z } from "zod";
 
 import { OrganizationBrandingSchema } from "#/schemas/organization";
 
-const NullableBrandingSchema = nullable(OrganizationBrandingSchema);
-
+const NullableBrandingSchema = z.nullable(OrganizationBrandingSchema);
 export function readBrandingLogo(branding: JsonValue | null): string | null {
-	const parsed = safeParse(NullableBrandingSchema, branding);
+	const parsed = z.safeParse(NullableBrandingSchema, branding);
 	if (!parsed.success) {
 		return null;
 	}
-	return parsed.output?.logo ?? null;
+	return parsed.data?.logo ?? null;
 }
-
 export function brandingWithLogo(branding: JsonValue | null, logo: string | null): JsonValue {
-	const parsed = safeParse(NullableBrandingSchema, branding);
-	const existing = parsed.success && parsed.output ? parsed.output : {};
+	const parsed = z.safeParse(NullableBrandingSchema, branding);
+	const existing = parsed.success && parsed.data ? parsed.data : {};
 	return { ...existing, logo };
 }

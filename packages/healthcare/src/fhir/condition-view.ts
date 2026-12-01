@@ -1,5 +1,4 @@
-import { is, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcareCondition } from "#/db-schemas/condition";
 import type { FhirExtensionInput } from "./fhir-extension";
@@ -11,12 +10,10 @@ export interface FhirConditionCoding {
 	display: string | null;
 	system: string;
 }
-
 export interface FhirConditionCode {
 	coding: FhirConditionCoding[];
 	text: string;
 }
-
 export interface FhirConditionView {
 	clinicalStatus: ConditionClinicalCanonical;
 	code: FhirConditionCode;
@@ -31,16 +28,13 @@ export interface FhirConditionView {
 	subject: string;
 	verificationStatus: ConditionVerificationCanonical;
 }
-
-const ConditionCodingSchema = object({
-	code: string(),
-	display: optional(string()),
-	label: optional(string()),
-	system: optional(string()),
+const ConditionCodingSchema = z.object({
+	code: z.string(),
+	display: z.optional(z.string()),
+	label: z.optional(z.string()),
+	system: z.optional(z.string()),
 });
-
-type ConditionCodingEntry = InferOutput<typeof ConditionCodingSchema>;
-
+type ConditionCodingEntry = z.infer<typeof ConditionCodingSchema>;
 function resolveCodeSystem(raw: string): string {
 	if (raw === "ICD11") {
 		return CODE_SYSTEM.ICD11;
@@ -59,7 +53,6 @@ function resolveCodeSystem(raw: string): string {
 	}
 	return CODE_SYSTEM.LOCAL;
 }
-
 function mapClinicalStatus(raw: string): ConditionClinicalCanonical {
 	const normalized = raw.trim().toLowerCase();
 	if (normalized === CONDITION_CLINICAL_MAP.ACTIVE) {
@@ -82,7 +75,6 @@ function mapClinicalStatus(raw: string): ConditionClinicalCanonical {
 	}
 	return CONDITION_CLINICAL_MAP.ACTIVE;
 }
-
 function mapVerificationStatus(raw: string): ConditionVerificationCanonical {
 	const normalized = raw.trim().toLowerCase();
 	if (normalized === CONDITION_VERIFICATION_MAP.UNCONFIRMED) {
@@ -105,7 +97,6 @@ function mapVerificationStatus(raw: string): ConditionVerificationCanonical {
 	}
 	return CONDITION_VERIFICATION_MAP.UNCONFIRMED;
 }
-
 function asCoding(entry: ConditionCodingEntry): FhirConditionCoding {
 	return {
 		code: entry.code,
@@ -113,11 +104,9 @@ function asCoding(entry: ConditionCodingEntry): FhirConditionCoding {
 		system: entry.system === undefined ? CODE_SYSTEM.LOCAL : resolveCodeSystem(entry.system),
 	};
 }
-
 export function toFhirConditionView(row: HealthcareCondition): FhirConditionView {
 	const clinicalStatus = mapClinicalStatus(row.clinical_status);
 	const verificationStatus = mapVerificationStatus(row.verification_status);
-
 	const extension: FhirExtensionInput[] = [];
 	if (row.clinical_status.trim().toLowerCase() !== clinicalStatus) {
 		extension.push({ url: "urn:aspen-os:legacy-status", valueString: row.clinical_status });
@@ -128,17 +117,17 @@ export function toFhirConditionView(row: HealthcareCondition): FhirConditionView
 			valueString: row.verification_status,
 		});
 	}
-
 	const coding: FhirConditionCoding[] = [
 		{ code: row.code, display: row.label, system: resolveCodeSystem(row.code_system) },
 	];
 	const extra = Array.isArray(row.codings) ? row.codings : [];
 	for (const entry of extra) {
-		if (is(ConditionCodingSchema, entry)) {
-			coding.push(asCoding(entry));
+		const parsed = z.safeParse(ConditionCodingSchema, entry);
+		if (parsed.success) {
+			// SAFETY: safeParse success guarantees ConditionCodingSchema shape.
+			coding.push(asCoding(parsed.data));
 		}
 	}
-
 	return {
 		clinicalStatus,
 		code: { coding, text: row.label },

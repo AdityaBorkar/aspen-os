@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareReportDefinition } from "#/db-schemas/operations";
 import { OPERATIONS_EVENTS } from "#/pubsub";
 import { DefineReportSchema } from "#/schemas/operations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ReportsDefineInputSchema = object({ input: DefineReportSchema });
-
+const ReportsDefineInputSchema = z.object({ input: DefineReportSchema });
 const ALLOWLISTED_REPORT_COLLECTIONS = new Set([
 	"healthcare_invoice",
 	"healthcare_receipt",
@@ -19,11 +18,10 @@ const ALLOWLISTED_REPORT_COLLECTIONS = new Set([
 	"healthcare_clinical_document",
 	"healthcare_medical_register",
 ]);
-
 export const reportsDefine = Workflow.name("healthcare.operations.reports-define")
 	.input(ReportsDefineInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DefineReportSchema, input);
+		const parsed = z.parse(DefineReportSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (!ALLOWLISTED_REPORT_COLLECTIONS.has(parsed.collection)) {
 			throw new Error(

@@ -1,11 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsSetting } from "#/db-schemas";
 import { getOrCreateSingleton } from "#/services/singleton";
 
 export const getSettings = Workflow.name("products.settings.get")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () =>
 			getOrCreateSingleton(ctx.db, productsSetting, "products settings"),

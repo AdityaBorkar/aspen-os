@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageBalance } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { RedeemPackageSchema } from "#/schemas/billing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { applyBalanceRedemption, packageIsLapsed } from "#/workflows/shared/package-lifecycle";
 
-const PackageRedeemInputSchema = object({ input: RedeemPackageSchema });
-
+const PackageRedeemInputSchema = z.object({ input: RedeemPackageSchema });
 export const packageRedeem = Workflow.name("healthcare.billing.package-redeem")
 	.input(PackageRedeemInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RedeemPackageSchema, input);
+		const parsed = z.parse(RedeemPackageSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [sale] = await ctx.step.run("load-package", async () =>
 			ctx.db

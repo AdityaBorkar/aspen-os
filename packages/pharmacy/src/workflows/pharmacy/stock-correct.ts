@@ -1,15 +1,14 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyBatch } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
 import { StockCorrectSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const StockCorrectInputSchema = object({ input: StockCorrectSchema });
-
+const StockCorrectInputSchema = z.object({ input: StockCorrectSchema });
 export interface CorrectionNote {
 	[key: string]: string | number;
 	at: string;
@@ -17,13 +16,11 @@ export interface CorrectionNote {
 	deltaQty: number;
 	reason: string;
 }
-
 export const stockCorrect = Workflow.name("pharmacy.stock-correct")
 	.input(StockCorrectInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(StockCorrectSchema, input);
+		const parsed = z.parse(StockCorrectSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const [batch] = await ctx.step.run("load-batch", async () =>
 			ctx.db
 				.select()
@@ -51,7 +48,6 @@ export const stockCorrect = Workflow.name("pharmacy.stock-correct")
 		};
 		const raw = batch.payload.corrections;
 		const prior: JsonValue[] = Array.isArray(raw) ? raw : [];
-
 		const updated = await ctx.step.run("apply-correction", async () => {
 			const [row] = await ctx.db
 				.update(healthcarePharmacyBatch)
@@ -66,7 +62,6 @@ export const stockCorrect = Workflow.name("pharmacy.stock-correct")
 			}
 			return row;
 		});
-
 		const dto = {
 			batchId: updated.id,
 			correction: note,

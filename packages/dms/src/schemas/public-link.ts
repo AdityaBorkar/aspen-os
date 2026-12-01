@@ -1,43 +1,27 @@
-import {
-	boolean,
-	date,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { EntityTypeSchema, PublicLinkPermissionSchema } from "#/schemas/enums";
 
-export const CreatePublicLinkSchema = object({
-	createdBy: pipe(string(), minLength(1, "createdBy is required")),
-	entityId: pipe(string(), minLength(1, "entityId is required")),
+export const CreatePublicLinkSchema = z.object({
+	createdBy: z.string().min(1, "createdBy is required"),
+	entityId: z.string().min(1, "entityId is required"),
 	entityType: EntityTypeSchema,
-	expiresAt: optional(nullable(date())),
-	maxViews: optional(nullable(number())),
-	password: optional(nullable(string())),
+	expiresAt: z.optional(z.nullable(z.date())),
+	maxViews: z.optional(z.nullable(z.number())),
+	password: z.optional(z.nullable(z.string())),
 	permission: PublicLinkPermissionSchema,
 });
-
-export type CreatePublicLinkInput = InferOutput<typeof CreatePublicLinkSchema>;
-
-export const UpdatePublicLinkSchema = object({
-	expiresAt: optional(nullable(date())),
-	isActive: optional(boolean()),
-	maxViews: optional(nullable(number())),
-	password: optional(nullable(string())),
-	permission: optional(PublicLinkPermissionSchema),
+export type CreatePublicLinkInput = z.infer<typeof CreatePublicLinkSchema>;
+export const UpdatePublicLinkSchema = z.object({
+	expiresAt: z.optional(z.nullable(z.date())),
+	isActive: z.optional(z.boolean()),
+	maxViews: z.optional(z.nullable(z.number())),
+	password: z.optional(z.nullable(z.string())),
+	permission: z.optional(PublicLinkPermissionSchema),
 });
-
-export type UpdatePublicLinkInput = InferOutput<typeof UpdatePublicLinkSchema>;
-
-export const ResolvePublicLinkSchema = object({
-	password: optional(string()),
-	token: pipe(string(), minLength(1, "Token is required")),
+export type UpdatePublicLinkInput = z.infer<typeof UpdatePublicLinkSchema>;
+export const ResolvePublicLinkSchema = z.object({
+	password: z.optional(z.string()),
+	token: z.string().min(1, "Token is required"),
 });
-
-export type ResolvePublicLinkInput = InferOutput<typeof ResolvePublicLinkSchema>;
+export type ResolvePublicLinkInput = z.infer<typeof ResolvePublicLinkSchema>;

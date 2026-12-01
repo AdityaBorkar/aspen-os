@@ -1,24 +1,18 @@
-import { object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 
-export const PinItemInputSchema = object({
+export const PinItemInputSchema = z.object({
 	itemId: IdSchema,
-	itemType: string(),
-	userId: optional(IdSchema),
+	itemType: z.string(),
+	userId: z.optional(IdSchema),
 });
-
-export type PinItemInput = InferOutput<typeof PinItemInputSchema>;
-
-export const ListPinsSchema = object({
-	itemType: optional(string()),
+export type PinItemInput = z.infer<typeof PinItemInputSchema>;
+export const ListPinsSchema = z.object({
+	itemType: z.optional(z.string()),
 });
-
-export type ListPinsInput = InferOutput<typeof ListPinsSchema>;
-
-export const UnpinItemSchema = object({
+export type ListPinsInput = z.infer<typeof ListPinsSchema>;
+export const UnpinItemSchema = z.object({
 	id: IdSchema,
 });
-
-export type UnpinItemInput = InferOutput<typeof UnpinItemSchema>;
+export type UnpinItemInput = z.infer<typeof UnpinItemSchema>;

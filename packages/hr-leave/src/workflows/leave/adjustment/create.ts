@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leaveAdjustment } from "#/db-schemas";
 import { CreateLeaveAdjustmentSchema } from "#/types";
 import { assertUpdated } from "#/workflows/fetch";
 import { insertLeaveLedgerEntry } from "#/workflows/leave-accounts";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeaveAdjustmentSchema,
 });
-
 export const createLeaveAdjustment = Workflow.name("hr.leave.adjustment.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -21,7 +20,6 @@ export const createLeaveAdjustment = Workflow.name("hr.leave.adjustment.create")
 				leaveType: input.leaveType,
 				transactionType: "adjustment",
 			});
-
 			const [row] = await tx
 				.insert(leaveAdjustment)
 				.values({
@@ -34,9 +32,7 @@ export const createLeaveAdjustment = Workflow.name("hr.leave.adjustment.create")
 					reason: input.reason,
 				})
 				.returning();
-
 			return assertUpdated(row, "Leave adjustment");
 		});
-
 		return created;
 	});

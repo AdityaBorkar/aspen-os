@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { ResolvePriceSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
@@ -11,15 +11,13 @@ import {
 	todayDateString,
 } from "#/workflows/pricelists/shared";
 
-const ResolvePriceInputSchema = object({ input: ResolvePriceSchema });
-
+const ResolvePriceInputSchema = z.object({ input: ResolvePriceSchema });
 export const resolveServicePrice = Workflow.name("healthcare.pricelists.resolve-price")
 	.input(ResolvePriceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ResolvePriceSchema, input);
+		const parsed = z.parse(ResolvePriceSchema, input);
 		const date = parsed.date ?? todayDateString();
 		const service = await ctx.step.run(fetchServiceStep, { id: parsed.serviceId });
-
 		if (parsed.pricelistId) {
 			const pricelist = await ctx.step.run(fetchPricelistStep, { id: parsed.pricelistId });
 			if (pricelist.status !== "published") {
@@ -66,7 +64,6 @@ export const resolveServicePrice = Workflow.name("healthcare.pricelists.resolve-
 				}
 			}
 		}
-
 		const fallbackList = await ctx.step.run("find-default-pricelist", () =>
 			findPublishedPricelist(ctx.db, {
 				branchId: parsed.branchId,
@@ -87,7 +84,6 @@ export const resolveServicePrice = Workflow.name("healthcare.pricelists.resolve-
 				return { ...hit, fallback: true, serviceId: parsed.serviceId };
 			}
 		}
-
 		await ctx.step.run("audit-miss", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.OVERRIDE,
@@ -96,7 +92,6 @@ export const resolveServicePrice = Workflow.name("healthcare.pricelists.resolve-
 				metadata: { branchId: parsed.branchId, payer: parsed.payer ?? null, reason: "price-miss" },
 			});
 		});
-
 		throw new Error(
 			`No rate for service "${service.code}" on ${parsed.pricelistId ? "the requested pricelist" : parsed.payer ? `the "${parsed.payer}" pricelist` : "a payer pricelist"} nor Default (branch "${parsed.branchId}"); add a price before billing — zero-rating is forbidden.`,
 		);

@@ -1,41 +1,33 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { TenantStatusSchema } from "#/schemas/enums";
 import { LogoStorageKeySchema } from "#/schemas/logo";
 import { LimitSchema, NameSchema, OffsetSchema, SlugSchema } from "#/schemas/utils";
 
-export const ProvisionTenantSchema = object({
-	logo: optional(nullable(LogoStorageKeySchema)),
+export const ProvisionTenantSchema = z.object({
+	logo: z.optional(z.nullable(LogoStorageKeySchema)),
 	name: NameSchema,
-	plan: optional(nullable(string())),
-	serviceProviderId: optional(nullable(string())),
+	plan: z.optional(z.nullable(z.string())),
+	serviceProviderId: z.optional(z.nullable(z.string())),
 	slug: SlugSchema,
 });
-
-export type ProvisionTenantInput = InferOutput<typeof ProvisionTenantSchema>;
-
-export const UpdateTenantProfileSchema = object({
-	logo: optional(nullable(LogoStorageKeySchema)),
-	name: optional(NameSchema),
-	slug: optional(SlugSchema),
+export type ProvisionTenantInput = z.infer<typeof ProvisionTenantSchema>;
+export const UpdateTenantProfileSchema = z.object({
+	logo: z.optional(z.nullable(LogoStorageKeySchema)),
+	name: z.optional(NameSchema),
+	slug: z.optional(SlugSchema),
 });
-
-export type UpdateTenantProfileInput = InferOutput<typeof UpdateTenantProfileSchema>;
-
-export const UpdateTenantCompanionSchema = object({
-	plan: optional(nullable(string())),
+export type UpdateTenantProfileInput = z.infer<typeof UpdateTenantProfileSchema>;
+export const UpdateTenantCompanionSchema = z.object({
+	plan: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateTenantCompanionInput = InferOutput<typeof UpdateTenantCompanionSchema>;
-
-export const TenantFiltersSchema = object({
+export type UpdateTenantCompanionInput = z.infer<typeof UpdateTenantCompanionSchema>;
+export const TenantFiltersSchema = z.object({
 	limit: LimitSchema,
 	offset: OffsetSchema,
-	plan: optional(string()),
-	search: optional(string()),
-	serviceProviderId: optional(string()),
-	status: optional(TenantStatusSchema),
+	plan: z.optional(z.string()),
+	search: z.optional(z.string()),
+	serviceProviderId: z.optional(z.string()),
+	status: z.optional(TenantStatusSchema),
 });
-
-export type TenantFilters = InferOutput<typeof TenantFiltersSchema>;
+export type TenantFilters = z.infer<typeof TenantFiltersSchema>;

@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingQuotation } from "#/db-schemas/sales";
 import { QUOTATION_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const submitQuotation = Workflow.name("accounting.quotation.submit")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -23,15 +22,12 @@ export const submitQuotation = Workflow.name("accounting.quotation.submit")
 		if (existing.status !== "draft") {
 			throw new Error("Only draft quotations can be submitted.");
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingQuotation)
 			.set({ status: "submitted", updated_at: new Date() })
 			.where(eq(accountingQuotation.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Quotation "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SUBMITTED,
@@ -42,6 +38,5 @@ export const submitQuotation = Workflow.name("accounting.quotation.submit")
 			});
 			await ctx.pubsub.publish(QUOTATION_EVENTS.SUBMITTED, { quotationId: id });
 		});
-
 		return row;
 	});

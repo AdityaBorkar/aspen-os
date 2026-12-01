@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsItemSupplierCode } from "#/db-schemas";
 import { IdSchema } from "#/schemas";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditStep } from "#/workflows/audit";
 
-const RemoveInputSchema = object({ id: IdSchema });
-
+const RemoveInputSchema = z.object({ id: IdSchema });
 export const removeSupplierCode = Workflow.name("products.item.supplier-code.remove")
 	.input(RemoveInputSchema)
 	.handler(async ({ id }, ctx) => {

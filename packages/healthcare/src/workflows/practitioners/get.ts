@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareLeaveBlock,
@@ -22,12 +22,11 @@ import {
 	toScheduleDto,
 } from "#/workflow-steps/fetch-practitioner";
 
-const GetPractitionerInputSchema = object({ input: PractitionerIdSchema });
-
+const GetPractitionerInputSchema = z.object({ input: PractitionerIdSchema });
 export const getPractitioner = Workflow.name("healthcare.practitioners.get")
 	.input(GetPractitionerInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PractitionerIdSchema, input);
+		const parsed = z.parse(PractitionerIdSchema, input);
 		const practitioner = await ctx.step.run(fetchPractitionerStep, {
 			id: parsed.id,
 		});

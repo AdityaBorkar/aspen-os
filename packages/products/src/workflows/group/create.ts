@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { productsItemGroup } from "#/db-schemas";
 import { ITEM_GROUP_EVENTS } from "#/pubsub";
@@ -9,17 +9,14 @@ import { validateParentGroup } from "#/services/group-hierarchy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const CreateInputSchema = object({ input: CreateGroupSchema });
-
+const CreateInputSchema = z.object({ input: CreateGroupSchema });
 export const createGroup = Workflow.name("products.group.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateGroupSchema, input);
-
+		const parsed = z.parse(CreateGroupSchema, input);
 		if (parsed.parentId !== undefined && parsed.parentId !== null) {
 			await validateParentGroup(ctx.db, parsed.parentId);
 		}
-
 		const siblingCondition =
 			parsed.parentId === undefined || parsed.parentId === null
 				? isNull(productsItemGroup.parent_id)
@@ -32,7 +29,6 @@ export const createGroup = Workflow.name("products.group.create")
 		if (sibling) {
 			throw new Error(`Group "${parsed.name}" already exists under the same parent.`);
 		}
-
 		const [group] = await ctx.db
 			.insert(productsItemGroup)
 			.values({
@@ -53,11 +49,9 @@ export const createGroup = Workflow.name("products.group.create")
 				weightage: parsed.weightage ?? null,
 			})
 			.returning();
-
 		if (!group) {
 			throw new Error("Failed to create item group.");
 		}
-
 		await runAuditNotifyStep(
 			ctx,
 			{
@@ -72,6 +66,5 @@ export const createGroup = Workflow.name("products.group.create")
 				itemGroup: { id: group.id, name: group.name },
 			},
 		);
-
 		return group;
 	});

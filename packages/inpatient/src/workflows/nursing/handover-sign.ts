@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareHandover } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordHandoverSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const HandoverSignInputSchema = object({ input: RecordHandoverSchema });
-
+const HandoverSignInputSchema = z.object({ input: RecordHandoverSchema });
 export const handoverSign = Workflow.name("inpatient.nursing.handover-sign")
 	.input(HandoverSignInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordHandoverSchema, input);
+		const parsed = z.parse(RecordHandoverSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [draft] = await ctx.step.run("load-draft", async () =>
 			ctx.db

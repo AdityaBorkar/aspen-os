@@ -1,68 +1,46 @@
-import {
-	boolean,
-	check,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { EntityTypeSchema } from "#/schemas/enums";
 import { HexColorSchema, LabelNameSchema } from "#/schemas/utils";
 
-export const CreateLabelSchema = pipe(
-	object({
+export const CreateLabelSchema = z
+	.object({
 		color: HexColorSchema,
-		isGlobal: optional(boolean(), false),
+		isGlobal: z.optional(z.boolean()).default(false),
 		name: LabelNameSchema,
-		ownerId: optional(nullable(string())),
-	}),
-	check(
+		ownerId: z.optional(z.nullable(z.string())),
+	})
+	.refine(
 		(value) => value.isGlobal || Boolean(value.ownerId),
 		"Personal labels must have an ownerId. Set isGlobal=true for org-wide labels.",
-	),
-);
-
-export type CreateLabelInput = InferOutput<typeof CreateLabelSchema>;
-
-export const UpdateLabelSchema = object({
-	color: optional(HexColorSchema),
-	isGlobal: optional(boolean()),
-	name: optional(LabelNameSchema),
-	ownerId: optional(nullable(string())),
+	);
+export type CreateLabelInput = z.infer<typeof CreateLabelSchema>;
+export const UpdateLabelSchema = z.object({
+	color: z.optional(HexColorSchema),
+	isGlobal: z.optional(z.boolean()),
+	name: z.optional(LabelNameSchema),
+	ownerId: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateLabelInput = InferOutput<typeof UpdateLabelSchema>;
-
-export const ApplyLabelSchema = object({
-	appliedBy: pipe(string(), minLength(1, "appliedBy is required")),
-	entityId: pipe(string(), minLength(1, "entityId is required")),
+export type UpdateLabelInput = z.infer<typeof UpdateLabelSchema>;
+export const ApplyLabelSchema = z.object({
+	appliedBy: z.string().min(1, "appliedBy is required"),
+	entityId: z.string().min(1, "entityId is required"),
 	entityType: EntityTypeSchema,
-	labelId: pipe(string(), minLength(1, "labelId is required")),
+	labelId: z.string().min(1, "labelId is required"),
 });
-
-export type ApplyLabelInput = InferOutput<typeof ApplyLabelSchema>;
-
-export const ListLabelsOptionsSchema = object({
-	includeGlobal: optional(boolean(), true),
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
-	ownerId: optional(string()),
+export type ApplyLabelInput = z.infer<typeof ApplyLabelSchema>;
+export const ListLabelsOptionsSchema = z.object({
+	includeGlobal: z.optional(z.boolean()).default(true),
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
+	ownerId: z.optional(z.string()),
 });
-
-export type ListLabelsOptions = InferOutput<typeof ListLabelsOptionsSchema>;
-
-export const ListByLabelOptionsSchema = object({
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
+export type ListLabelsOptions = z.infer<typeof ListLabelsOptionsSchema>;
+export const ListByLabelOptionsSchema = z.object({
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
 });
-
-export type ListByLabelOptions = InferOutput<typeof ListByLabelOptionsSchema>;
-
+export type ListByLabelOptions = z.infer<typeof ListByLabelOptionsSchema>;
 /**
  * Runtime invariant shared by label create/update: personal labels must carry
  * an ownerId, global labels may omit it.

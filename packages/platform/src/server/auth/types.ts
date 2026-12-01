@@ -1,10 +1,10 @@
 import type { BetterAuthOptions } from "better-auth";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { PubSubUnit } from "#/server/pubsub";
 import type { createBetterAuthService } from "./unit";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export type AuthConfig = BetterAuthOptions;
 

@@ -1,22 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareImmunization } from "#/db-schemas/allopathy";
 import { ALLOPATHY_EVENTS } from "#/pubsub";
 import { CreateImmunizationSchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RecordImmunizationInputSchema = object({
+const RecordImmunizationInputSchema = z.object({
 	input: CreateImmunizationSchema,
 });
-
 export const recordImmunization = Workflow.name("emr.allopathy.record-immunization")
 	.input(RecordImmunizationInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateImmunizationSchema, input);
+		const parsed = z.parse(CreateImmunizationSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const [row] = await ctx.step.run("insert-immunization", async () =>
 			ctx.db
 				.insert(healthcareImmunization)
@@ -35,7 +33,6 @@ export const recordImmunization = Workflow.name("emr.allopathy.record-immunizati
 		if (!row) {
 			throw new Error("Failed to record the immunization.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -57,7 +54,6 @@ export const recordImmunization = Workflow.name("emr.allopathy.record-immunizati
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

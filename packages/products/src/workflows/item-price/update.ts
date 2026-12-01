@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsItemPrice } from "#/db-schemas";
 import { ITEM_PRICE_EVENTS } from "#/pubsub";
@@ -13,8 +13,7 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchItemPriceStep } from "#/workflow-steps/fetch";
 import { eventChanges, runAuditNotifyStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdateItemPriceSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdateItemPriceSchema });
 export const updateItemPrice = Workflow.name("products.item-price.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
@@ -29,7 +28,6 @@ export const updateItemPrice = Workflow.name("products.item-price.update")
 		if (patch.packingUnit !== undefined) {
 			normalizePackingUnit(patch.packingUnit);
 		}
-
 		// Single date-coercion for validUpto, shared by validation and the diff.
 		const nextUpto =
 			patch.validUpto === undefined
@@ -57,7 +55,6 @@ export const updateItemPrice = Workflow.name("products.item-price.update")
 		// carries the resolved conversion_factor back for the diff below, so the
 		// item + UOM rows are never fetched twice.
 		const validated = await validateItemPriceValues(ctx.db, next, current.id);
-
 		const updates = stripUndefined({
 			conversion_factor: patch.uom === undefined ? undefined : validated.conversion_factor,
 			lead_time_days: patch.leadTimeDays,

@@ -1,20 +1,4 @@
-import type { InferOutput } from "valibot";
-import {
-	array,
-	boolean,
-	integer,
-	maxValue,
-	minLength,
-	minValue,
-	nullable,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
+import { z } from "zod";
 
 import {
 	BatchStatusSchema,
@@ -24,336 +8,292 @@ import {
 } from "#/schemas/enums";
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-const Qty = pipe(number(), minValue(1, "Quantity must be positive"));
-const Money = pipe(number(), minValue(0));
-
-export const ItemUpsertSchema = object({
+const Id = z.string().min(1, "ID is required");
+const Qty = z.number().min(1, "Quantity must be positive");
+const Money = z.number().min(0);
+export const ItemUpsertSchema = z.object({
 	branchId: BranchIdSchema,
-	coldChain: optional(boolean()),
-	gstPct: optional(pipe(number(), minValue(0), maxValue(100))),
-	hsn: optional(string()),
-	name: pipe(string(), minLength(1, "Item name is required")),
-	pack: pipe(string(), minLength(1, "Pack is required")),
-	referenceUomCategory: optional(string()),
-	referenceUomId: optional(string()),
-	reorderLevel: optional(pipe(number(), minValue(0))),
-	salt: pipe(string(), minLength(1, "Salt is required")),
-	schedule: picklist(["H", "H1", "X", "OTC"]),
-	strength: pipe(string(), minLength(1, "Strength is required")),
+	coldChain: z.optional(z.boolean()),
+	gstPct: z.optional(z.number().min(0).max(100)),
+	hsn: z.optional(z.string()),
+	name: z.string().min(1, "Item name is required"),
+	pack: z.string().min(1, "Pack is required"),
+	referenceUomCategory: z.optional(z.string()),
+	referenceUomId: z.optional(z.string()),
+	reorderLevel: z.optional(z.number().min(0)),
+	salt: z.string().min(1, "Salt is required"),
+	schedule: z.enum(["H", "H1", "X", "OTC"]),
+	strength: z.string().min(1, "Strength is required"),
 });
-
-export const BatchReceiveSchema = object({
+export const BatchReceiveSchema = z.object({
 	branchId: BranchIdSchema,
-	expiry: pipe(string(), minLength(1, "Expiry is required")),
+	expiry: z.string().min(1, "Expiry is required"),
 	itemId: Id,
-	location: optional(string()),
-	lot: pipe(string(), minLength(1, "Lot number is required")),
+	location: z.optional(z.string()),
+	lot: z.string().min(1, "Lot number is required"),
 	mrp: Money,
 	qty: Qty,
 	rate: Money,
-	store: optional(string(), "main-store"),
+	store: z.optional(z.string()).default("main-store"),
 });
-
-export const SaleFromRxSchema = object({
+export const SaleFromRxSchema = z.object({
 	branchId: BranchIdSchema,
-	fefoOverrideReason: optional(string()),
-	items: array(
-		object({
-			batchId: optional(string()),
+	fefoOverrideReason: z.optional(z.string()),
+	items: z.array(
+		z.object({
+			batchId: z.optional(z.string()),
 			itemId: Id,
 			qty: Qty,
-			substituteOf: optional(string()),
-			substituteReason: optional(string()),
+			substituteOf: z.optional(z.string()),
+			substituteReason: z.optional(z.string()),
 		}),
 	),
-	mode: picklist(["cash", "upi", "card", "credit"]),
+	mode: z.enum(["cash", "upi", "card", "credit"]),
 	patientId: Id,
-	prescriptionId: optional(string()),
+	prescriptionId: z.optional(z.string()),
 });
-
-export const PartialCloseSchema = object({
+export const PartialCloseSchema = z.object({
 	amount: Money,
 	branchId: BranchIdSchema,
-	mode: picklist(["cash", "upi", "card", "cheque", "neft"]),
+	mode: z.enum(["cash", "upi", "card", "cheque", "neft"]),
 	saleId: Id,
 });
-
-export const ReturnSchema = object({
+export const ReturnSchema = z.object({
 	branchId: BranchIdSchema,
-	items: array(
-		object({
-			batchId: optional(string()),
-			disposition: optional(picklist(["restock", "quarantine"])),
+	items: z.array(
+		z.object({
+			batchId: z.optional(z.string()),
+			disposition: z.optional(z.enum(["restock", "quarantine"])),
 			itemId: Id,
 			qty: Qty,
 		}),
 	),
 	originalBillId: Id,
-	reason: pipe(string(), minLength(1, "Return reason is required")),
+	reason: z.string().min(1, "Return reason is required"),
 });
-
-export const PoCreateSchema = object({
+export const PoCreateSchema = z.object({
 	branchId: BranchIdSchema,
-	items: array(
-		object({
+	items: z.array(
+		z.object({
 			itemId: Id,
 			qty: Qty,
 		}),
 	),
-	note: optional(string()),
-	vendor: pipe(string(), minLength(1, "Vendor is required")),
+	note: z.optional(z.string()),
+	vendor: z.string().min(1, "Vendor is required"),
 });
-
-export const GrnVerifySchema = object({
+export const GrnVerifySchema = z.object({
 	branchId: BranchIdSchema,
-	damagedQty: optional(pipe(number(), minValue(0))),
-	note: optional(string()),
+	damagedQty: z.optional(z.number().min(0)),
+	note: z.optional(z.string()),
 	poId: Id,
-	received: array(
-		object({
-			damagedQty: optional(pipe(number(), minValue(0))),
+	received: z.array(
+		z.object({
+			damagedQty: z.optional(z.number().min(0)),
 			itemId: Id,
-			qty: pipe(number(), minValue(0)),
-			shortQty: optional(pipe(number(), minValue(0))),
+			qty: z.number().min(0),
+			shortQty: z.optional(z.number().min(0)),
 		}),
 	),
-	shortQty: optional(pipe(number(), minValue(0))),
+	shortQty: z.optional(z.number().min(0)),
 	verifiedBy: Id,
 });
-
-export const PiBookSchema = object({
+export const PiBookSchema = z.object({
 	amount: Money,
 	branchId: BranchIdSchema,
 	grnId: Id,
-	gstAmount: optional(Money),
-	invoiceNo: pipe(string(), minLength(1, "Vendor invoice number is required")),
+	gstAmount: z.optional(Money),
+	invoiceNo: z.string().min(1, "Vendor invoice number is required"),
 });
-
-export const PharmacyCndnSchema = object({
+export const PharmacyCndnSchema = z.object({
 	amount: Money,
 	approver: Id,
 	branchId: BranchIdSchema,
-	gstAmount: optional(Money),
-	kind: picklist(["CN", "DN"]),
-	reason: pipe(string(), minLength(1, "Reason is required")),
+	gstAmount: z.optional(Money),
+	kind: z.enum(["CN", "DN"]),
+	reason: z.string().min(1, "Reason is required"),
 	refId: Id,
-	refType: picklist(["po", "pi", "sale"]),
+	refType: z.enum(["po", "pi", "sale"]),
 });
-
-export const TransferSchema = object({
-	batchId: optional(string()),
+export const TransferSchema = z.object({
+	batchId: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	from: optional(string(), "store"),
+	from: z.optional(z.string()).default("store"),
 	itemId: Id,
-	note: optional(string()),
+	note: z.optional(z.string()),
 	qty: Qty,
-	to: picklist(["ward", "daycare", "store"]),
+	to: z.enum(["ward", "daycare", "store"]),
 });
-
-export const TransferAcceptSchema = object({
+export const TransferAcceptSchema = z.object({
 	acceptedBy: Id,
 	branchId: BranchIdSchema,
-	decision: optional(picklist(["accept", "reject"]), "accept"),
-	reason: optional(string()),
+	decision: z.optional(z.enum(["accept", "reject"])).default("accept"),
+	reason: z.optional(z.string()),
 	transferId: Id,
 });
-
-export const ReorderSuggestSchema = object({
+export const ReorderSuggestSchema = z.object({
 	branchId: BranchIdSchema,
-	store: optional(string()),
+	store: z.optional(z.string()),
 });
-
-export const PharmacyIdSchema = object({
+export const PharmacyIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-export const ExpiryAlertQuerySchema = object({
+export const ExpiryAlertQuerySchema = z.object({
 	branchId: BranchIdSchema,
-	store: optional(string()),
-	withinDays: optional(pipe(number(), minValue(1)), 90),
+	store: z.optional(z.string()),
+	withinDays: z.optional(z.number().min(1)).default(90),
 });
-
-export const StockLedgerQuerySchema = object({
+export const StockLedgerQuerySchema = z.object({
 	branchId: BranchIdSchema,
-	itemId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	store: optional(string()),
+	itemId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	store: z.optional(z.string()),
 });
-
-export const StockCorrectSchema = object({
+export const StockCorrectSchema = z.object({
 	batchId: Id,
 	branchId: BranchIdSchema,
 	correctedBy: Id,
-	deltaQty: pipe(number(), integer()),
-	reason: pipe(string(), minLength(1, "Correction reason is required")),
+	deltaQty: z.number().int(),
+	reason: z.string().min(1, "Correction reason is required"),
 });
-
 export const CreatePharmacyItemSchema = ItemUpsertSchema;
-
-export const UpdatePharmacyItemSchema = object({
-	gstPct: optional(pipe(number(), minValue(0), maxValue(100))),
-	hsn: optional(nullable(string())),
+export const UpdatePharmacyItemSchema = z.object({
+	gstPct: z.optional(z.number().min(0).max(100)),
+	hsn: z.optional(z.nullable(z.string())),
 	id: Id,
-	name: optional(pipe(string(), minLength(1))),
-	reorderLevel: optional(pipe(number(), minValue(0))),
+	name: z.optional(z.string().min(1)),
+	reorderLevel: z.optional(z.number().min(0)),
 });
-
-export const PharmacyItemFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	salt: optional(string()),
-	schedule: optional(picklist(["H", "H1", "X", "OTC"])),
+export const PharmacyItemFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	salt: z.optional(z.string()),
+	schedule: z.optional(z.enum(["H", "H1", "X", "OTC"])),
 });
-
 export const CreatePharmacyBatchSchema = BatchReceiveSchema;
-
-export const UpdatePharmacyBatchSchema = object({
+export const UpdatePharmacyBatchSchema = z.object({
 	id: Id,
-	location: optional(string()),
-	qty: optional(pipe(number(), minValue(0))),
-	status: optional(BatchStatusSchema),
+	location: z.optional(z.string()),
+	qty: z.optional(z.number().min(0)),
+	status: z.optional(BatchStatusSchema),
 });
-
-export const PharmacyBatchFiltersSchema = object({
-	branchId: optional(string()),
-	itemId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(BatchStatusSchema),
+export const PharmacyBatchFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	itemId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(BatchStatusSchema),
 });
-
 export const CreatePharmacySaleSchema = SaleFromRxSchema;
-
-export const UpdatePharmacySaleSchema = object({
+export const UpdatePharmacySaleSchema = z.object({
 	id: Id,
-	status: optional(SaleStatusSchema),
+	status: z.optional(SaleStatusSchema),
 });
-
-export const PharmacySaleFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
-	status: optional(SaleStatusSchema),
+export const PharmacySaleFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
+	status: z.optional(SaleStatusSchema),
 });
-
 export const CreatePharmacyReturnSchema = ReturnSchema;
-
-export const UpdatePharmacyReturnSchema = object({
+export const UpdatePharmacyReturnSchema = z.object({
 	id: Id,
-	status: optional(string()),
+	status: z.optional(z.string()),
 });
-
-export const PharmacyReturnFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	originalBillId: optional(string()),
+export const PharmacyReturnFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	originalBillId: z.optional(z.string()),
 });
-
 export const CreatePurchaseOrderSchema = PoCreateSchema;
-
-export const UpdatePurchaseOrderSchema = object({
+export const UpdatePurchaseOrderSchema = z.object({
 	id: Id,
-	note: optional(nullable(string())),
-	status: optional(PoStatusSchema),
-	vendor: optional(pipe(string(), minLength(1))),
+	note: z.optional(z.nullable(z.string())),
+	status: z.optional(PoStatusSchema),
+	vendor: z.optional(z.string().min(1)),
 });
-
-export const PurchaseOrderFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(PoStatusSchema),
-	vendor: optional(string()),
+export const PurchaseOrderFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(PoStatusSchema),
+	vendor: z.optional(z.string()),
 });
-
 export const CreateGrnSchema = GrnVerifySchema;
-
-export const UpdateGrnSchema = object({
+export const UpdateGrnSchema = z.object({
 	id: Id,
-	status: optional(GrnStatusSchema),
+	status: z.optional(GrnStatusSchema),
 });
-
-export const GrnFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	poId: optional(string()),
-	status: optional(GrnStatusSchema),
+export const GrnFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	poId: z.optional(z.string()),
+	status: z.optional(GrnStatusSchema),
 });
-
 export const CreatePurchaseInvoiceSchema = PiBookSchema;
-
-export const UpdatePurchaseInvoiceSchema = object({
+export const UpdatePurchaseInvoiceSchema = z.object({
 	id: Id,
-	status: optional(string()),
+	status: z.optional(z.string()),
 });
-
-export const PurchaseInvoiceFiltersSchema = object({
-	branchId: optional(string()),
-	grnId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export const PurchaseInvoiceFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	grnId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
 export const CreateStockTransferSchema = TransferSchema;
-
-export const UpdateStockTransferSchema = object({
+export const UpdateStockTransferSchema = z.object({
 	id: Id,
-	note: optional(nullable(string())),
-	status: optional(string()),
+	note: z.optional(z.nullable(z.string())),
+	status: z.optional(z.string()),
 });
-
-export const StockTransferFiltersSchema = object({
-	branchId: optional(string()),
-	itemId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(string()),
+export const StockTransferFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	itemId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(z.string()),
 });
-
-export const PharmacyItemPatchSchema = partial(UpdatePharmacyItemSchema);
-export const PharmacySalePatchSchema = partial(UpdatePharmacySaleSchema);
-export const PurchaseOrderPatchSchema = partial(UpdatePurchaseOrderSchema);
-
+export const PharmacyItemPatchSchema = UpdatePharmacyItemSchema.partial();
+export const PharmacySalePatchSchema = UpdatePharmacySaleSchema.partial();
+export const PurchaseOrderPatchSchema = UpdatePurchaseOrderSchema.partial();
 export { PaginationSchema };
-
-export type { InferOutput as PharmacyInferOutput };
-
-export type ItemUpsertInput = InferOutput<typeof ItemUpsertSchema>;
-export type BatchReceiveInput = InferOutput<typeof BatchReceiveSchema>;
-export type SaleFromRxInput = InferOutput<typeof SaleFromRxSchema>;
-export type PartialCloseInput = InferOutput<typeof PartialCloseSchema>;
-export type ReturnInput = InferOutput<typeof ReturnSchema>;
-export type PoCreateInput = InferOutput<typeof PoCreateSchema>;
-export type GrnVerifyInput = InferOutput<typeof GrnVerifySchema>;
-export type PiBookInput = InferOutput<typeof PiBookSchema>;
-export type PharmacyCndnInput = InferOutput<typeof PharmacyCndnSchema>;
-export type TransferInput = InferOutput<typeof TransferSchema>;
-export type TransferAcceptInput = InferOutput<typeof TransferAcceptSchema>;
-export type ReorderSuggestInput = InferOutput<typeof ReorderSuggestSchema>;
-export type PharmacyIdInput = InferOutput<typeof PharmacyIdSchema>;
-export type ExpiryAlertQueryInput = InferOutput<typeof ExpiryAlertQuerySchema>;
-export type StockLedgerQueryInput = InferOutput<typeof StockLedgerQuerySchema>;
-export type StockCorrectInput = InferOutput<typeof StockCorrectSchema>;
-export type CreatePharmacyItemInput = InferOutput<typeof CreatePharmacyItemSchema>;
-export type UpdatePharmacyItemInput = InferOutput<typeof UpdatePharmacyItemSchema>;
-export type PharmacyItemFilters = InferOutput<typeof PharmacyItemFiltersSchema>;
-export type UpdatePharmacyBatchInput = InferOutput<typeof UpdatePharmacyBatchSchema>;
-export type PharmacyBatchFilters = InferOutput<typeof PharmacyBatchFiltersSchema>;
-export type UpdatePharmacySaleInput = InferOutput<typeof UpdatePharmacySaleSchema>;
-export type PharmacySaleFilters = InferOutput<typeof PharmacySaleFiltersSchema>;
-export type UpdatePharmacyReturnInput = InferOutput<typeof UpdatePharmacyReturnSchema>;
-export type PharmacyReturnFilters = InferOutput<typeof PharmacyReturnFiltersSchema>;
-export type UpdatePurchaseOrderInput = InferOutput<typeof UpdatePurchaseOrderSchema>;
-export type PurchaseOrderFilters = InferOutput<typeof PurchaseOrderFiltersSchema>;
-export type UpdateGrnInput = InferOutput<typeof UpdateGrnSchema>;
-export type GrnFilters = InferOutput<typeof GrnFiltersSchema>;
-export type UpdatePurchaseInvoiceInput = InferOutput<typeof UpdatePurchaseInvoiceSchema>;
-export type PurchaseInvoiceFilters = InferOutput<typeof PurchaseInvoiceFiltersSchema>;
-export type UpdateStockTransferInput = InferOutput<typeof UpdateStockTransferSchema>;
-export type StockTransferFilters = InferOutput<typeof StockTransferFiltersSchema>;
+export type PharmacyInferOutput<T extends z.ZodType> = z.infer<T>;
+export type ItemUpsertInput = z.infer<typeof ItemUpsertSchema>;
+export type BatchReceiveInput = z.infer<typeof BatchReceiveSchema>;
+export type SaleFromRxInput = z.infer<typeof SaleFromRxSchema>;
+export type PartialCloseInput = z.infer<typeof PartialCloseSchema>;
+export type ReturnInput = z.infer<typeof ReturnSchema>;
+export type PoCreateInput = z.infer<typeof PoCreateSchema>;
+export type GrnVerifyInput = z.infer<typeof GrnVerifySchema>;
+export type PiBookInput = z.infer<typeof PiBookSchema>;
+export type PharmacyCndnInput = z.infer<typeof PharmacyCndnSchema>;
+export type TransferInput = z.infer<typeof TransferSchema>;
+export type TransferAcceptInput = z.infer<typeof TransferAcceptSchema>;
+export type ReorderSuggestInput = z.infer<typeof ReorderSuggestSchema>;
+export type PharmacyIdInput = z.infer<typeof PharmacyIdSchema>;
+export type ExpiryAlertQueryInput = z.infer<typeof ExpiryAlertQuerySchema>;
+export type StockLedgerQueryInput = z.infer<typeof StockLedgerQuerySchema>;
+export type StockCorrectInput = z.infer<typeof StockCorrectSchema>;
+export type CreatePharmacyItemInput = z.infer<typeof CreatePharmacyItemSchema>;
+export type UpdatePharmacyItemInput = z.infer<typeof UpdatePharmacyItemSchema>;
+export type PharmacyItemFilters = z.infer<typeof PharmacyItemFiltersSchema>;
+export type UpdatePharmacyBatchInput = z.infer<typeof UpdatePharmacyBatchSchema>;
+export type PharmacyBatchFilters = z.infer<typeof PharmacyBatchFiltersSchema>;
+export type UpdatePharmacySaleInput = z.infer<typeof UpdatePharmacySaleSchema>;
+export type PharmacySaleFilters = z.infer<typeof PharmacySaleFiltersSchema>;
+export type UpdatePharmacyReturnInput = z.infer<typeof UpdatePharmacyReturnSchema>;
+export type PharmacyReturnFilters = z.infer<typeof PharmacyReturnFiltersSchema>;
+export type UpdatePurchaseOrderInput = z.infer<typeof UpdatePurchaseOrderSchema>;
+export type PurchaseOrderFilters = z.infer<typeof PurchaseOrderFiltersSchema>;
+export type UpdateGrnInput = z.infer<typeof UpdateGrnSchema>;
+export type GrnFilters = z.infer<typeof GrnFiltersSchema>;
+export type UpdatePurchaseInvoiceInput = z.infer<typeof UpdatePurchaseInvoiceSchema>;
+export type PurchaseInvoiceFilters = z.infer<typeof PurchaseInvoiceFiltersSchema>;
+export type UpdateStockTransferInput = z.infer<typeof UpdateStockTransferSchema>;
+export type StockTransferFilters = z.infer<typeof StockTransferFiltersSchema>;

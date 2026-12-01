@@ -1,13 +1,13 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { users } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { serviceProviderUser } from "#/db-schemas";
 import { IdSchema } from "#/types";
 
 export const fetchUserStep = WorkflowStep.name("fetch-user")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const [result] = await ctx.db
 			.select({
@@ -23,10 +23,8 @@ export const fetchUserStep = WorkflowStep.name("fetch-user")
 			.leftJoin(serviceProviderUser, eq(serviceProviderUser.user_id, users.id))
 			.where(eq(users.id, input.id))
 			.limit(1);
-
 		if (!result) {
 			throw new Error(`Platform user with id "${input.id}" not found.`);
 		}
-
 		return { ...result, spId: result.spId ?? null };
 	});

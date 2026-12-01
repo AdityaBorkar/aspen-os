@@ -1,15 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { boolean, is, number, object, parse, record, string, union } from "valibot";
+import { z } from "zod";
 
 import { healthcareExplorerGrant } from "#/db-schemas/operations";
 import { QueryExplorerSchema } from "#/schemas/operations";
 import { healthcareExplorerTables, serializeExplorerRow } from "#/workflow-steps/explorer-tables";
 
-const ExplorerQueryInputSchema = object({ input: QueryExplorerSchema });
-
-const FiltersSchema = record(string(), union([string(), number(), boolean()]));
-
+const ExplorerQueryInputSchema = z.object({ input: QueryExplorerSchema });
+const FiltersSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
 function parseJsonRecord(raw: string | undefined) {
 	if (!raw) {
 		return {};
@@ -20,16 +18,16 @@ function parseJsonRecord(raw: string | undefined) {
 	} catch {
 		throw new Error("Explorer filters must be a JSON object of equality clauses.");
 	}
-	if (!is(FiltersSchema, value)) {
+	const parsed = z.safeParse(FiltersSchema, value);
+	if (!parsed.success) {
 		throw new Error("Explorer filters must be a JSON object of equality clauses.");
 	}
-	return value;
+	return parsed.data;
 }
-
 export const explorerQuery = Workflow.name("healthcare.operations.explorer-query")
 	.input(ExplorerQueryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(QueryExplorerSchema, input);
+		const parsed = z.parse(QueryExplorerSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		// SAFETY: the presence check below treats the registry as the allowlist, so the
 		// indexed access only satisfies the keyof constraint for the lookup.

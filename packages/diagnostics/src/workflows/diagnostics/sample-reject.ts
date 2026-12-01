@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabSample } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
 import { SampleRejectSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SampleRejectInputSchema = object({ input: SampleRejectSchema });
-
+const SampleRejectInputSchema = z.object({ input: SampleRejectSchema });
 export const sampleReject = Workflow.name("diagnostics.sample-reject")
 	.input(SampleRejectInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SampleRejectSchema, input);
+		const parsed = z.parse(SampleRejectSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const [sample] = await ctx.step.run("load-sample", async () =>
 			ctx.db
 				.select()
@@ -33,7 +31,6 @@ export const sampleReject = Workflow.name("diagnostics.sample-reject")
 		if (sample.status === "received") {
 			throw new Error("Sample already received; reject before receive, or recollect instead.");
 		}
-
 		await ctx.step.run("reject", async () => {
 			await ctx.db
 				.update(healthcareLabSample)
@@ -66,7 +63,6 @@ export const sampleReject = Workflow.name("diagnostics.sample-reject")
 					.where(eq(healthcareLabOrder.id, order.id));
 			}
 		});
-
 		const dto = {
 			barcode: parsed.barcode,
 			orderId: sample.order_id,

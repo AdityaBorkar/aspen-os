@@ -1,20 +1,16 @@
-import { nullable, object, optional } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 
-export const CreateAttachmentSchema = object({
-	commentId: optional(nullable(IdSchema)),
+export const CreateAttachmentSchema = z.object({
+	commentId: z.optional(z.nullable(IdSchema)),
 	fileId: IdSchema,
 	taskId: IdSchema,
 	uploadedBy: IdSchema,
 });
-
-export type CreateAttachmentInput = InferOutput<typeof CreateAttachmentSchema>;
-
-export const CreateWatcherSchema = object({
+export type CreateAttachmentInput = z.infer<typeof CreateAttachmentSchema>;
+export const CreateWatcherSchema = z.object({
 	taskId: IdSchema,
 	userId: IdSchema,
 });
-
-export type CreateWatcherInput = InferOutput<typeof CreateWatcherSchema>;
+export type CreateWatcherInput = z.infer<typeof CreateWatcherSchema>;

@@ -1,9 +1,8 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/types";
 import { generateTaskNumber } from "#/workflows/utils";
-
 /**
  * Atomically increments `task_project.task_counter` and returns the next
  * display number (`KEY-SEQ`). Runs against the control plane. Split
@@ -11,5 +10,5 @@ import { generateTaskNumber } from "#/workflows/utils";
  * because the tenant database cannot see `task_project`.
  */
 export const reserveTaskNumber = Workflow.name("project.reserve-task-number")
-	.input(object({ projectId: IdSchema }))
+	.input(z.object({ projectId: IdSchema }))
 	.handler(async ({ projectId }, ctx) => generateTaskNumber(ctx.db, projectId));

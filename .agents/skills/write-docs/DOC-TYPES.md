@@ -9,7 +9,7 @@ Domain workflows and operations — the reader wants to call them.
 ### Section order
 
 1. **Opening** — one sentence: workflow groups and the access key (e.g. `p.masters`)
-2. **Scope conventions** — two sentences max: scoping rules (`entityType`/`entityId`), input shape (Valibot create, `{ id, patch }` update), audit/event side effects
+2. **Scope conventions** — two sentences max: scoping rules (`entityType`/`entityId`), input shape (Zod create, `{ id, patch }` update), audit/event side effects
 3. **Features** — one H3 per group, each with a code example showing usage
 4. **Links out** — one line each to the events and schema pages; never duplicated tables
 

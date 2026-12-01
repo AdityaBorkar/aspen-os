@@ -1,46 +1,23 @@
-import {
-	array,
-	boolean,
-	integer,
-	maxLength,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	regex,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema } from "#/schemas/utils";
 
-const requiredText = (label: string) => pipe(string(), minLength(1, `${label} is required`));
-
+const requiredText = (label: string) => z.string().min(1, `${label} is required`);
 const nonNegative = (label: string) =>
-	pipe(number(`${label} must be a number`), minValue(0, `${label} cannot be negative`));
-
+	z.number(`${label} must be a number`).min(0, `${label} cannot be negative`);
 const percent = (label: string) =>
-	pipe(
-		number(`${label} must be a number`),
-		minValue(0, `${label} cannot be negative`),
-		maxValue(100, `${label} cannot exceed 100`),
-	);
-
+	z
+		.number(`${label} must be a number`)
+		.min(0, `${label} cannot be negative`)
+		.max(100, `${label} cannot exceed 100`);
 /** FDI notation: 11-18, 21-28, 31-38, 41-48 permanent + 51-55, 61-65, 71-75, 81-85 deciduous. */
-const FdiToothSchema = pipe(
-	string(),
-	regex(
+const FdiToothSchema = z
+	.string()
+	.regex(
 		/^(?<tooth>1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/,
 		"Must be a valid FDI tooth number",
-	),
-);
-
-const ToothConditionSchema = picklist([
+	);
+const ToothConditionSchema = z.enum([
 	"healthy",
 	"caries",
 	"fracture",
@@ -53,161 +30,123 @@ const ToothConditionSchema = picklist([
 	"abscess",
 	"other",
 ]);
-
-const ToothSurfaceSchema = picklist([
-	"mesial",
-	"distal",
-	"buccal",
-	"lingual",
-	"occlusal",
-	"incisal",
-]);
-
-const CreateDentalChartSchema = object({
+const ToothSurfaceSchema = z.enum(["mesial", "distal", "buccal", "lingual", "occlusal", "incisal"]);
+const CreateDentalChartSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
-	entries: pipe(
-		array(
-			object({
+	entries: z
+		.array(
+			z.object({
 				condition: ToothConditionSchema,
-				notes: optional(pipe(string(), maxLength(500))),
-				surface: optional(ToothSurfaceSchema),
+				notes: z.optional(z.string().max(500)),
+				surface: z.optional(ToothSurfaceSchema),
 				tooth: FdiToothSchema,
 			}),
-		),
-		minLength(1, "Chart at least one tooth"),
-	),
+		)
+		.min(1, "Chart at least one tooth"),
 	patientId: requiredText("Patient"),
 });
-
-const UpdateDentalChartSchema = partial(CreateDentalChartSchema);
-
-const PlanStageSchema = picklist(["Planned", "Scheduled", "InChair", "Done"]);
-
-const CreateTreatmentPlanSchema = object({
+const UpdateDentalChartSchema = CreateDentalChartSchema.partial();
+const PlanStageSchema = z.enum(["Planned", "Scheduled", "InChair", "Done"]);
+const CreateTreatmentPlanSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
 	patientId: requiredText("Patient"),
-	stages: pipe(
-		array(
-			object({
+	stages: z
+		.array(
+			z.object({
 				price: nonNegative("Price"),
 				procedure: requiredText("Procedure"),
 				stage: PlanStageSchema,
-				tooth: optional(FdiToothSchema),
+				tooth: z.optional(FdiToothSchema),
 			}),
-		),
-		minLength(1, "Plan at least one stage"),
-	),
-	status: picklist(["Draft", "Approved", "InProgress", "Completed"]),
+		)
+		.min(1, "Plan at least one stage"),
+	status: z.enum(["Draft", "Approved", "InProgress", "Completed"]),
 });
-
-const UpdateTreatmentPlanSchema = partial(CreateTreatmentPlanSchema);
-
-const CreateQuoteSchema = object({
+const UpdateTreatmentPlanSchema = CreateTreatmentPlanSchema.partial();
+const CreateQuoteSchema = z.object({
 	branchId: BranchIdSchema,
-	discountPct: optional(percent("Discount")),
-	gstPct: optional(percent("GST")),
+	discountPct: z.optional(percent("Discount")),
+	gstPct: z.optional(percent("GST")),
 	patientId: requiredText("Patient"),
 	planId: requiredText("Treatment plan"),
-	validDays: optional(pipe(number(), minValue(1, "Quote validity must be at least 1 day"))),
-	validTill: optional(pipe(string(), minLength(1))),
+	validDays: z.optional(z.number().min(1, "Quote validity must be at least 1 day")),
+	validTill: z.optional(z.string().min(1)),
 });
-
-const UpdateQuoteSchema = partial(CreateQuoteSchema);
-
-const CreateChairSlotSchema = object({
+const UpdateQuoteSchema = CreateQuoteSchema.partial();
+const CreateChairSlotSchema = z.object({
 	branchId: BranchIdSchema,
-	bufferMin: optional(pipe(number(), minValue(0, "Buffer cannot be negative"))),
+	bufferMin: z.optional(z.number().min(0, "Buffer cannot be negative")),
 	chairId: requiredText("Chair"),
 	date: requiredText("Date"),
-	durationMin: optional(pipe(number(), minValue(1, "Duration must be at least 1 minute"))),
+	durationMin: z.optional(z.number().min(1, "Duration must be at least 1 minute")),
 	encounterId: requiredText("Encounter"),
 	patientId: requiredText("Patient"),
 	slot: requiredText("Slot"),
 });
-
-const UpdateChairSlotSchema = partial(CreateChairSlotSchema);
-
-const CreateLabJobSchema = object({
+const UpdateChairSlotSchema = CreateChairSlotSchema.partial();
+const CreateLabJobSchema = z.object({
 	branchId: BranchIdSchema,
-	dueDate: optional(pipe(string(), minLength(1))),
-	encounterId: optional(pipe(string(), minLength(1))),
-	kind: picklist(["crown", "bridge", "denture", "implant", "aligner", "other"]),
+	dueDate: z.optional(z.string().min(1)),
+	encounterId: z.optional(z.string().min(1)),
+	kind: z.enum(["crown", "bridge", "denture", "implant", "aligner", "other"]),
 	labName: requiredText("Lab"),
-	metal: optional(pipe(string(), maxLength(200))),
+	metal: z.optional(z.string().max(200)),
 	patientId: requiredText("Patient"),
-	planId: optional(pipe(string(), minLength(1))),
-	qcNote: optional(pipe(string(), maxLength(1000))),
-	shade: optional(pipe(string(), maxLength(100))),
-	status: picklist(["Raised", "InLab", "Trial", "Delivered", "Remake"]),
-	tooth: optional(FdiToothSchema),
+	planId: z.optional(z.string().min(1)),
+	qcNote: z.optional(z.string().max(1000)),
+	shade: z.optional(z.string().max(100)),
+	status: z.enum(["Raised", "InLab", "Trial", "Delivered", "Remake"]),
+	tooth: z.optional(FdiToothSchema),
 });
-
-const UpdateLabJobSchema = partial(CreateLabJobSchema);
-
-const TrackLabJobSchema = object({
+const UpdateLabJobSchema = CreateLabJobSchema.partial();
+const TrackLabJobSchema = z.object({
 	labJobId: requiredText("Lab job"),
-	note: optional(pipe(string(), maxLength(1000))),
-	status: picklist(["Raised", "InLab", "Trial", "Delivered", "Remake"]),
+	note: z.optional(z.string().max(1000)),
+	status: z.enum(["Raised", "InLab", "Trial", "Delivered", "Remake"]),
 });
-
-const ClosePlanStageSchema = object({
-	completed: optional(boolean()),
-	nextAppointment: optional(pipe(string(), minLength(1))),
-	note: optional(pipe(string(), maxLength(2000))),
+const ClosePlanStageSchema = z.object({
+	completed: z.optional(z.boolean()),
+	nextAppointment: z.optional(z.string().min(1)),
+	note: z.optional(z.string().max(2000)),
 	planId: requiredText("Treatment plan"),
-	stageIndex: pipe(
-		number("Stage index must be a number"),
-		minValue(0, "Stage index cannot be negative"),
-	),
+	stageIndex: z.number("Stage index must be a number").min(0, "Stage index cannot be negative"),
 	to: PlanStageSchema,
 });
-
-const RescheduleStageSchema = object({
+const RescheduleStageSchema = z.object({
 	newDate: requiredText("New date"),
-	newSlot: optional(pipe(string(), minLength(1))),
+	newSlot: z.optional(z.string().min(1)),
 	planId: requiredText("Treatment plan"),
-	reason: optional(pipe(string(), maxLength(1000))),
-	stageIndex: pipe(
-		number("Stage index must be a number"),
-		minValue(0, "Stage index cannot be negative"),
-	),
+	reason: z.optional(z.string().max(1000)),
+	stageIndex: z.number("Stage index must be a number").min(0, "Stage index cannot be negative"),
 });
-
-const ImplantMilestoneSchema = object({
-	healingNote: optional(pipe(string(), maxLength(2000))),
-	milestone: picklist(["placement", "healing", "loading"]),
+const ImplantMilestoneSchema = z.object({
+	healingNote: z.optional(z.string().max(2000)),
+	milestone: z.enum(["placement", "healing", "loading"]),
 	planId: requiredText("Treatment plan"),
-	stageIndex: pipe(
-		number("Stage index must be a number"),
-		minValue(0, "Stage index cannot be negative"),
-	),
+	stageIndex: z.number("Stage index must be a number").min(0, "Stage index cannot be negative"),
 });
-
-const DentalPackageSchema = object({
+const DentalPackageSchema = z.object({
 	branchId: BranchIdSchema,
 	name: requiredText("Package name"),
 	patientId: requiredText("Patient"),
 	planId: requiredText("Treatment plan"),
 	price: nonNegative("Price"),
 });
-
-const PendingJobsFiltersSchema = object({
+const PendingJobsFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	patientId: optional(pipe(string(), minLength(1))),
-	planId: optional(pipe(string(), minLength(1))),
-	status: optional(picklist(["Raised", "InLab", "Trial", "Delivered", "Remake"])),
+	patientId: z.optional(z.string().min(1)),
+	planId: z.optional(z.string().min(1)),
+	status: z.optional(z.enum(["Raised", "InLab", "Trial", "Delivered", "Remake"])),
 });
-
-const DentalFiltersSchema = object({
+const DentalFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
-	planId: optional(pipe(string(), minLength(1))),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
+	planId: z.optional(z.string().min(1)),
 });
-
 export {
 	ClosePlanStageSchema,
 	DentalPackageSchema,
@@ -231,7 +170,6 @@ export {
 	UpdateQuoteSchema,
 	UpdateTreatmentPlanSchema,
 };
-
 export type {
 	ChairSlotInput as CreateChairSlotInput,
 	ClosePlanStageInput,
@@ -251,21 +189,20 @@ export type {
 	UpdateQuoteInput,
 	UpdateTreatmentPlanInput,
 };
-
-type DentalChartInput = InferOutput<typeof CreateDentalChartSchema>;
-type UpdateDentalChartInput = InferOutput<typeof UpdateDentalChartSchema>;
-type TreatmentPlanInput = InferOutput<typeof CreateTreatmentPlanSchema>;
-type UpdateTreatmentPlanInput = InferOutput<typeof UpdateTreatmentPlanSchema>;
-type QuoteInput = InferOutput<typeof CreateQuoteSchema>;
-type UpdateQuoteInput = InferOutput<typeof UpdateQuoteSchema>;
-type ChairSlotInput = InferOutput<typeof CreateChairSlotSchema>;
-type UpdateChairSlotInput = InferOutput<typeof UpdateChairSlotSchema>;
-type LabJobInput = InferOutput<typeof CreateLabJobSchema>;
-type UpdateLabJobInput = InferOutput<typeof UpdateLabJobSchema>;
-type TrackLabJobInput = InferOutput<typeof TrackLabJobSchema>;
-type ClosePlanStageInput = InferOutput<typeof ClosePlanStageSchema>;
-type RescheduleStageInput = InferOutput<typeof RescheduleStageSchema>;
-type ImplantMilestoneInput = InferOutput<typeof ImplantMilestoneSchema>;
-type DentalPackageInput = InferOutput<typeof DentalPackageSchema>;
-type PendingJobsFiltersInput = InferOutput<typeof PendingJobsFiltersSchema>;
-type DentalFiltersInput = InferOutput<typeof DentalFiltersSchema>;
+type DentalChartInput = z.infer<typeof CreateDentalChartSchema>;
+type UpdateDentalChartInput = z.infer<typeof UpdateDentalChartSchema>;
+type TreatmentPlanInput = z.infer<typeof CreateTreatmentPlanSchema>;
+type UpdateTreatmentPlanInput = z.infer<typeof UpdateTreatmentPlanSchema>;
+type QuoteInput = z.infer<typeof CreateQuoteSchema>;
+type UpdateQuoteInput = z.infer<typeof UpdateQuoteSchema>;
+type ChairSlotInput = z.infer<typeof CreateChairSlotSchema>;
+type UpdateChairSlotInput = z.infer<typeof UpdateChairSlotSchema>;
+type LabJobInput = z.infer<typeof CreateLabJobSchema>;
+type UpdateLabJobInput = z.infer<typeof UpdateLabJobSchema>;
+type TrackLabJobInput = z.infer<typeof TrackLabJobSchema>;
+type ClosePlanStageInput = z.infer<typeof ClosePlanStageSchema>;
+type RescheduleStageInput = z.infer<typeof RescheduleStageSchema>;
+type ImplantMilestoneInput = z.infer<typeof ImplantMilestoneSchema>;
+type DentalPackageInput = z.infer<typeof DentalPackageSchema>;
+type PendingJobsFiltersInput = z.infer<typeof PendingJobsFiltersSchema>;
+type DentalFiltersInput = z.infer<typeof DentalFiltersSchema>;

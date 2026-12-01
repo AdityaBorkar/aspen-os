@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { complianceDocument } from "#/db-schemas";
 import type { NewComplianceDocument } from "#/db-schemas";
@@ -19,9 +19,14 @@ const DATE_KEYS = new Set([
 	"periodStart",
 	"renewalDate",
 ]);
-
 const updateDocument = Workflow.name("document.update").handler(
-	async (input: { id: string; patch: UpdateComplianceDocumentInput }, ctx) => {
+	async (
+		input: {
+			id: string;
+			patch: UpdateComplianceDocumentInput;
+		},
+		ctx,
+	) => {
 		const { id, patch } = input;
 		if ("verificationStatus" in patch) {
 			throw new Error(
@@ -29,10 +34,8 @@ const updateDocument = Workflow.name("document.update").handler(
 			);
 		}
 		const current = await ctx.step.run(fetchDocumentStep, { id });
-		const parsed = parse(UpdateComplianceDocumentSchema, patch);
-
+		const parsed = z.parse(UpdateComplianceDocumentSchema, patch);
 		const updateData: Partial<NewComplianceDocument> = { updated_at: new Date() };
-
 		const CAMEL_TO_SNAKE = {
 			assignedReviewer: "assigned_reviewer",
 			assignedTo: "assigned_to",
@@ -45,7 +48,6 @@ const updateDocument = Workflow.name("document.update").handler(
 			referenceNumber: "reference_number",
 			renewalFrequency: "renewal_frequency",
 		} satisfies Record<string, string>;
-
 		for (const [key, value] of Object.entries(parsed)) {
 			if (value === undefined) {
 				continue;
@@ -62,19 +64,15 @@ const updateDocument = Workflow.name("document.update").handler(
 				Object.assign(updateData, { [dbKey]: value });
 			}
 		}
-
 		const [updated] = await ctx.db
 			.update(complianceDocument)
 			.set(updateData)
 			.where(eq(complianceDocument.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error("Database operation returned no result");
 		}
-
 		const changes = diffRecords(current, updated, Object.keys(updateData));
-
 		await ctx.audit.write({
 			action: "updated",
 			actorId: current.created_by,
@@ -85,12 +83,10 @@ const updateDocument = Workflow.name("document.update").handler(
 			newState: updated,
 			previousState: current,
 		});
-
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.DOCUMENT_UPDATED, {
 			changes,
 			document: { id: updated.id, name: updated.name },
 		});
-
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.DOCUMENT_EXPIRING, {
 			assignedTo: updated.assigned_to,
 			createdBy: updated.created_by,
@@ -101,9 +97,7 @@ const updateDocument = Workflow.name("document.update").handler(
 			snoozedUntil: updated.snoozed_until ? updated.snoozed_until.toISOString() : null,
 			verificationStatus: updated.verification_status,
 		});
-
 		return updated;
 	},
 );
-
 export { updateDocument };

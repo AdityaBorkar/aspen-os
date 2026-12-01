@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPurchaseOrder } from "#/db-schemas/purchase";
 import { PURCHASE_ORDER_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const resumePurchaseOrder = Workflow.name("accounting.purchase-order.resume")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {

@@ -1,17 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterEntityLabel } from "#/db-schemas";
 import { LABEL_EVENTS } from "#/pubsub";
 import { ApplyLabelSchema } from "#/types";
 
-const ApplyInputSchema = object({ input: ApplyLabelSchema });
-
+const ApplyInputSchema = z.object({ input: ApplyLabelSchema });
 export const applyLabel = Workflow.name("masters.label.apply")
 	.input(ApplyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ApplyLabelSchema, input);
-
+		const parsed = z.parse(ApplyLabelSchema, input);
 		await ctx.db
 			.insert(masterEntityLabel)
 			.values({
@@ -21,7 +19,6 @@ export const applyLabel = Workflow.name("masters.label.apply")
 				label_id: parsed.labelId,
 			})
 			.onConflictDoNothing();
-
 		await ctx.step.run("notify", async () => {
 			await ctx.pubsub.publish(LABEL_EVENTS.APPLIED, {
 				entityId: parsed.entityId,
@@ -29,6 +26,5 @@ export const applyLabel = Workflow.name("masters.label.apply")
 				labelId: parsed.labelId,
 			});
 		});
-
 		return { applied: true };
 	});

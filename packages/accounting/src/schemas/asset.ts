@@ -1,5 +1,4 @@
-import { minLength, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	AssetStatusSchema,
@@ -7,77 +6,62 @@ import {
 	DepreciationMethodSchema,
 } from "#/schemas/enums";
 
-export const CreateAssetCategorySchema = object({
-	accumulatedAccount: optional(nullable(string())),
-	depreciationAccount: optional(nullable(string())),
+export const CreateAssetCategorySchema = z.object({
+	accumulatedAccount: z.optional(z.nullable(z.string())),
+	depreciationAccount: z.optional(z.nullable(z.string())),
 	depreciationMethod: DepreciationMethodSchema,
-	frequency: optional(DepreciationFrequencySchema, "yearly"),
-	name: pipe(string(), minLength(1, "Name is required")),
-	residualValue: optional(number(), 0),
-	usefulLifeYears: optional(number(), 5),
+	frequency: z.optional(DepreciationFrequencySchema).default("yearly"),
+	name: z.string().min(1, "Name is required"),
+	residualValue: z.optional(z.number()).default(0),
+	usefulLifeYears: z.optional(z.number()).default(5),
 });
-
-export type CreateAssetCategoryInput = InferOutput<typeof CreateAssetCategorySchema>;
-
-export const CreateAssetLocationSchema = object({
-	address: optional(nullable(string())),
-	name: pipe(string(), minLength(1, "Name is required")),
+export type CreateAssetCategoryInput = z.infer<typeof CreateAssetCategorySchema>;
+export const CreateAssetLocationSchema = z.object({
+	address: z.optional(z.nullable(z.string())),
+	name: z.string().min(1, "Name is required"),
 });
-
-export type CreateAssetLocationInput = InferOutput<typeof CreateAssetLocationSchema>;
-
-export const FinanceBookInputSchema = object({
+export type CreateAssetLocationInput = z.infer<typeof CreateAssetLocationSchema>;
+export const FinanceBookInputSchema = z.object({
 	depreciationMethod: DepreciationMethodSchema,
-	frequency: optional(DepreciationFrequencySchema, "yearly"),
-	residualValue: optional(number(), 0),
-	usefulLifeYears: optional(number(), 5),
+	frequency: z.optional(DepreciationFrequencySchema).default("yearly"),
+	residualValue: z.optional(z.number()).default(0),
+	usefulLifeYears: z.optional(z.number()).default(5),
 });
-
-export type FinanceBookInput = InferOutput<typeof FinanceBookInputSchema>;
-
-export const CreateAssetSchema = object({
-	assetName: pipe(string(), minLength(1, "assetName is required")),
-	availableForUseDate: optional(nullable(string())),
-	categoryId: pipe(string(), minLength(1, "categoryId is required")),
-	custodian: optional(nullable(string())),
-	financeBook: optional(FinanceBookInputSchema),
-	grossValue: number(),
-	insurance: optional(nullable(string())),
-	itemId: optional(nullable(string())),
-	locationId: optional(nullable(string())),
-	openingAccumulatedDepreciation: optional(number(), 0),
-	purchaseDate: optional(nullable(string())),
-	quantity: optional(number(), 1),
-	supplierInvoiceId: optional(nullable(string())),
+export type FinanceBookInput = z.infer<typeof FinanceBookInputSchema>;
+export const CreateAssetSchema = z.object({
+	assetName: z.string().min(1, "assetName is required"),
+	availableForUseDate: z.optional(z.nullable(z.string())),
+	categoryId: z.string().min(1, "categoryId is required"),
+	custodian: z.optional(z.nullable(z.string())),
+	financeBook: z.optional(FinanceBookInputSchema),
+	grossValue: z.number(),
+	insurance: z.optional(z.nullable(z.string())),
+	itemId: z.optional(z.nullable(z.string())),
+	locationId: z.optional(z.nullable(z.string())),
+	openingAccumulatedDepreciation: z.optional(z.number()).default(0),
+	purchaseDate: z.optional(z.nullable(z.string())),
+	quantity: z.optional(z.number()).default(1),
+	supplierInvoiceId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateAssetInput = InferOutput<typeof CreateAssetSchema>;
-
-export const TransferAssetSchema = object({
-	note: optional(nullable(string())),
-	toLocationId: pipe(string(), minLength(1, "toLocationId is required")),
+export type CreateAssetInput = z.infer<typeof CreateAssetSchema>;
+export const TransferAssetSchema = z.object({
+	note: z.optional(z.nullable(z.string())),
+	toLocationId: z.string().min(1, "toLocationId is required"),
 });
-
-export type TransferAssetInput = InferOutput<typeof TransferAssetSchema>;
-
-export const RepairAssetSchema = object({
-	cost: optional(number(), 0),
-	note: optional(nullable(string())),
+export type TransferAssetInput = z.infer<typeof TransferAssetSchema>;
+export const RepairAssetSchema = z.object({
+	cost: z.optional(z.number()).default(0),
+	note: z.optional(z.nullable(z.string())),
 });
-
-export type RepairAssetInput = InferOutput<typeof RepairAssetSchema>;
-
-export const DisposeAssetSchema = object({
-	disposalAccount: optional(nullable(string())),
-	disposalDate: pipe(string(), minLength(1, "disposalDate is required")),
-	proceeds: optional(number(), 0),
+export type RepairAssetInput = z.infer<typeof RepairAssetSchema>;
+export const DisposeAssetSchema = z.object({
+	disposalAccount: z.optional(z.nullable(z.string())),
+	disposalDate: z.string().min(1, "disposalDate is required"),
+	proceeds: z.optional(z.number()).default(0),
 });
-
-export type DisposeAssetInput = InferOutput<typeof DisposeAssetSchema>;
-
-export const AssetFiltersSchema = object({
-	categoryId: optional(string()),
-	status: optional(AssetStatusSchema),
+export type DisposeAssetInput = z.infer<typeof DisposeAssetSchema>;
+export const AssetFiltersSchema = z.object({
+	categoryId: z.optional(z.string()),
+	status: z.optional(AssetStatusSchema),
 });
-
-export type AssetFilters = InferOutput<typeof AssetFiltersSchema>;
+export type AssetFilters = z.infer<typeof AssetFiltersSchema>;

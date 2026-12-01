@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRegisterEntry } from "#/db-schemas/allopathy";
 import { ALLOPATHY_EVENTS } from "#/pubsub";
@@ -7,15 +7,13 @@ import { CreateRegisterEntrySchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const RegisterEntryInputSchema = object({ input: CreateRegisterEntrySchema });
-
+const RegisterEntryInputSchema = z.object({ input: CreateRegisterEntrySchema });
 export const registerEntry = Workflow.name("emr.allopathy.register-entry")
 	.input(RegisterEntryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRegisterEntrySchema, input);
+		const parsed = z.parse(CreateRegisterEntrySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
@@ -27,7 +25,6 @@ export const registerEntry = Workflow.name("emr.allopathy.register-entry")
 				"Final register entry needs at least one diagnosis; save as Draft or add a diagnosis",
 			);
 		}
-
 		const [row] = await ctx.step.run("insert-register-entry", async () =>
 			ctx.db
 				.insert(healthcareRegisterEntry)
@@ -46,7 +43,6 @@ export const registerEntry = Workflow.name("emr.allopathy.register-entry")
 		if (!row) {
 			throw new Error("Failed to record the register entry.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -67,7 +63,6 @@ export const registerEntry = Workflow.name("emr.allopathy.register-entry")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

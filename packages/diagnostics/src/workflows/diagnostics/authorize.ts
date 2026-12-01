@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabResult } from "#/db-schemas/diagnostics";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -9,30 +9,27 @@ import { AuthorizeSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const AuthorizeInputSchema = object({ input: AuthorizeSchema });
-
+const AuthorizeInputSchema = z.object({ input: AuthorizeSchema });
 export const authorize = Workflow.name("diagnostics.authorize")
 	.input(AuthorizeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AuthorizeSchema, input);
+		const parsed = z.parse(AuthorizeSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
 		}
 		const rawDetail = order.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "ordered";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "ordered";
 		if (detail === "cancelled") {
 			throw new Error("Lab order is cancelled; it cannot be authorized.");
 		}
 		const rawEnteredBy = order.payload.enteredBy;
-		if (is(string(), rawEnteredBy) && rawEnteredBy === parsed.authorizedBy) {
+		if (z.safeParse(z.string(), rawEnteredBy).success && rawEnteredBy === parsed.authorizedBy) {
 			throw new Error(
 				"Four-eyes violation: authorizer must differ from result enterer; assign another authorizer.",
 			);
 		}
-
 		const results = await ctx.step.run("fetch-results", async () =>
 			ctx.db
 				.select({ flag: healthcareLabResult.flag })
@@ -53,7 +50,6 @@ export const authorize = Workflow.name("diagnostics.authorize")
 				"Critical result requires acknowledgement before release; record criticalAck first.",
 			);
 		}
-
 		await ctx.step.run("authorize-order", async () => {
 			await ctx.db
 				.update(healthcareLabOrder)
@@ -70,7 +66,6 @@ export const authorize = Workflow.name("diagnostics.authorize")
 				})
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = { orderId: order.id, status: "authorized" as const };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageDef } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPackageStep, readPackageCounters } from "#/workflow-steps/fetch-service";
 import { remainingSessions } from "#/workflows/shared/package-lifecycle";
 
-const RedeemPackageInputSchema = object({ input: RedeemPackageSchema });
-
+const RedeemPackageInputSchema = z.object({ input: RedeemPackageSchema });
 export const redeemPackage = Workflow.name("healthcare.services.redeem")
 	.input(RedeemPackageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RedeemPackageSchema, input);
+		const parsed = z.parse(RedeemPackageSchema, input);
 		const existing = await ctx.step.run(fetchPackageStep, {
 			id: parsed.packageId,
 		});

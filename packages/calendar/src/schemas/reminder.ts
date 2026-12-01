@@ -1,17 +1,4 @@
-import {
-	boolean,
-	date,
-	integer,
-	literal,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-	variant,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	CalendarAudienceTypeSchema,
@@ -22,7 +9,6 @@ import {
 } from "#/schemas/enums";
 import { REMINDER_TARGET } from "#/utils/constants";
 import type { ReminderTarget } from "#/utils/constants";
-
 /** Target types that must reference an existing row via `targetId`. */
 export const TARGETS_REQUIRING_ID: ReadonlySet<ReminderTarget> = new Set([
 	REMINDER_TARGET.EVENT,
@@ -30,70 +16,61 @@ export const TARGETS_REQUIRING_ID: ReadonlySet<ReminderTarget> = new Set([
 	REMINDER_TARGET.NOTE,
 	REMINDER_TARGET.TASK,
 ]);
-
-const ReminderBaseSchema = object({
-	audienceId: optional(nullable(string())),
-	audienceType: optional(CalendarAudienceTypeSchema, "organization"),
-	channel: optional(ReminderChannelSchema, "pubsub"),
-	interval: optional(nullable(ReminderIntervalSchema)),
-	isRecurring: optional(boolean(), false),
-	message: optional(nullable(string())),
-	targetId: optional(nullable(string())),
+const ReminderBaseSchema = z.object({
+	audienceId: z.optional(z.nullable(z.string())),
+	audienceType: z.optional(CalendarAudienceTypeSchema).default("organization"),
+	channel: z.optional(ReminderChannelSchema).default("pubsub"),
+	interval: z.optional(z.nullable(ReminderIntervalSchema)),
+	isRecurring: z.optional(z.boolean()).default(false),
+	message: z.optional(z.nullable(z.string())),
+	targetId: z.optional(z.nullable(z.string())),
 	targetType: ReminderTargetSchema,
 });
-
-const OffsetReminderSchema = object({
-	...ReminderBaseSchema.entries,
-	offsetMinutes: pipe(number(), integer()),
-	remindAt: optional(nullable(date())),
-	type: literal("offset"),
+const OffsetReminderSchema = z.object({
+	...ReminderBaseSchema.shape,
+	offsetMinutes: z.number().int(),
+	remindAt: z.optional(z.nullable(z.date())),
+	type: z.literal("offset"),
 });
-
 function anchoredReminderSchema<TType extends "custom" | "due_date" | "overdue">(type: TType) {
-	return object({
-		...ReminderBaseSchema.entries,
-		offsetMinutes: optional(nullable(pipe(number(), integer()))),
-		remindAt: date(),
-		type: literal(type),
+	return z.object({
+		...ReminderBaseSchema.shape,
+		offsetMinutes: z.optional(z.nullable(z.number().int())),
+		remindAt: z.date(),
+		type: z.literal(type),
 	});
 }
-
 /**
  * Discriminated union on `type`, so invalid states are unrepresentable:
  * `offset` requires `offsetMinutes` (its anchor resolves from the target or
  * the caller-supplied `remindAt`); every other type requires `remindAt`.
  */
-export const CreateReminderSchema = variant("type", [
+export const CreateReminderSchema = z.discriminatedUnion("type", [
 	OffsetReminderSchema,
 	anchoredReminderSchema("custom"),
 	anchoredReminderSchema("due_date"),
 	anchoredReminderSchema("overdue"),
 ]);
-
-export type CreateReminderInput = InferOutput<typeof CreateReminderSchema>;
-
-export const UpdateReminderSchema = object({
-	audienceId: optional(nullable(string())),
-	audienceType: optional(CalendarAudienceTypeSchema),
-	channel: optional(ReminderChannelSchema),
-	interval: optional(nullable(ReminderIntervalSchema)),
-	isRecurring: optional(boolean()),
-	message: optional(nullable(string())),
-	offsetMinutes: optional(nullable(pipe(number(), integer()))),
-	remindAt: optional(nullable(date())),
+export type CreateReminderInput = z.infer<typeof CreateReminderSchema>;
+export const UpdateReminderSchema = z.object({
+	audienceId: z.optional(z.nullable(z.string())),
+	audienceType: z.optional(CalendarAudienceTypeSchema),
+	channel: z.optional(ReminderChannelSchema),
+	interval: z.optional(z.nullable(ReminderIntervalSchema)),
+	isRecurring: z.optional(z.boolean()),
+	message: z.optional(z.nullable(z.string())),
+	offsetMinutes: z.optional(z.nullable(z.number().int())),
+	remindAt: z.optional(z.nullable(z.date())),
 });
-
-export type UpdateReminderInput = InferOutput<typeof UpdateReminderSchema>;
-
-export const ReminderFiltersSchema = object({
-	audienceId: optional(string()),
-	audienceType: optional(CalendarAudienceTypeSchema),
-	isSent: optional(boolean()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	targetId: optional(string()),
-	targetType: optional(ReminderTargetSchema),
-	type: optional(ReminderTypeSchema),
+export type UpdateReminderInput = z.infer<typeof UpdateReminderSchema>;
+export const ReminderFiltersSchema = z.object({
+	audienceId: z.optional(z.string()),
+	audienceType: z.optional(CalendarAudienceTypeSchema),
+	isSent: z.optional(z.boolean()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	targetId: z.optional(z.string()),
+	targetType: z.optional(ReminderTargetSchema),
+	type: z.optional(ReminderTypeSchema),
 });
-
-export type ReminderFilters = InferOutput<typeof ReminderFiltersSchema>;
+export type ReminderFilters = z.infer<typeof ReminderFiltersSchema>;

@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDrugAdministration, healthcareNursingEscalation } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { AdministerDrugSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const DrugAdminInputSchema = object({ input: AdministerDrugSchema });
-
+const DrugAdminInputSchema = z.object({ input: AdministerDrugSchema });
 const INJECTABLE_HINT =
 	/(?<injectable>inj\.?|injection|\biv\b|\bim\b|\bsc\b|vaccine|insulin|blood|infusion)/i;
-
 export const drugAdminister = Workflow.name("inpatient.nursing.drug-administer")
 	.input(DrugAdminInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AdministerDrugSchema, input);
+		const parsed = z.parse(AdministerDrugSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		// Batch/lot trace is mandatory for Given injectables, vaccines, and blood
 		// products; Held/Refused/Missed outcomes never need a batch.

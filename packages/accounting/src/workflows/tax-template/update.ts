@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingTaxRule, accountingTaxTemplate } from "#/db-schemas/tax";
 import { UpdateTaxTemplateSchema } from "#/schemas/tax";
@@ -8,8 +8,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string(), patch: UpdateTaxTemplateSchema });
-
+const InputSchema = z.object({ id: z.string(), patch: UpdateTaxTemplateSchema });
 export const updateTaxTemplate = Workflow.name("accounting.tax-template.update")
 	.input(InputSchema)
 	.handler(async ({ id, patch }, ctx) => {
@@ -21,7 +20,6 @@ export const updateTaxTemplate = Workflow.name("accounting.tax-template.update")
 		if (!existing) {
 			throw new Error(`Tax template "${id}" not found.`);
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingTaxTemplate)
 			.set({
@@ -32,9 +30,7 @@ export const updateTaxTemplate = Workflow.name("accounting.tax-template.update")
 			})
 			.where(eq(accountingTaxTemplate.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Tax template "${id}"`);
-
 		if (patch.rules) {
 			await ctx.db.delete(accountingTaxRule).where(eq(accountingTaxRule.template_id, id));
 			await ctx.db.insert(accountingTaxRule).values(
@@ -48,7 +44,6 @@ export const updateTaxTemplate = Workflow.name("accounting.tax-template.update")
 				})),
 			);
 		}
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -58,6 +53,5 @@ export const updateTaxTemplate = Workflow.name("accounting.tax-template.update")
 				newState: { name: row.name },
 			});
 		});
-
 		return row;
 	});

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabEpisode } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -7,22 +7,19 @@ import { CreateRehabEpisodeSchema } from "#/schemas/rehab";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const OpenEpisodeInputSchema = object({ input: CreateRehabEpisodeSchema });
-
+const OpenEpisodeInputSchema = z.object({ input: CreateRehabEpisodeSchema });
 export const openEpisode = Workflow.name("emr.rehab.open-episode")
 	.input(OpenEpisodeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRehabEpisodeSchema, input);
+		const parsed = z.parse(CreateRehabEpisodeSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		const [row] = await ctx.step.run("insert-rehab-episode", async () =>
 			ctx.db
 				.insert(healthcareRehabEpisode)
@@ -40,7 +37,6 @@ export const openEpisode = Workflow.name("emr.rehab.open-episode")
 		if (!row) {
 			throw new Error("Failed to open the rehab episode.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -61,7 +57,6 @@ export const openEpisode = Workflow.name("emr.rehab.open-episode")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			condition: row.condition,

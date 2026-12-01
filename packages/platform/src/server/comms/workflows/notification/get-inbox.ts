@@ -1,22 +1,19 @@
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsNotification } from "#/server/comms/db-schemas";
 import { GetInboxSchema } from "#/server/comms/schemas/notification";
 import { clampListLimit, clampListOffset } from "#/server/comms/utils/constants";
 import { Workflow } from "#/server/workflows";
 
-const GetInboxInputSchema = object({ input: GetInboxSchema });
-
+const GetInboxInputSchema = z.object({ input: GetInboxSchema });
 export const getInbox = Workflow.name("comms.notification.get-inbox")
 	.input(GetInboxInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const { filters } = input;
-
 		if (!ctx.actorId) {
 			throw new Error("Inbox queries require an authenticated actor.");
 		}
-
 		const where = [eq(commsNotification.recipient_id, ctx.actorId)];
 		if (filters?.unreadOnly) {
 			where.push(eq(commsNotification.status, "unread"));
@@ -33,10 +30,8 @@ export const getInbox = Workflow.name("comms.notification.get-inbox")
 		if (filters?.toDate) {
 			where.push(lte(commsNotification.created_at, new Date(filters.toDate)));
 		}
-
 		const limit = clampListLimit(filters?.limit);
 		const offset = clampListOffset(filters?.offset);
-
 		return ctx.db
 			.select()
 			.from(commsNotification)

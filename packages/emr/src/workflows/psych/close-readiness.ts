@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSafetyPlan } from "#/db-schemas/psych";
 import { CloseReadinessSchema } from "#/schemas/psych";
 import { fetchLatestRiskStep } from "#/workflow-steps/fetch-risk-flag";
 
-const CloseReadinessInputSchema = object({ input: CloseReadinessSchema });
-
+const CloseReadinessInputSchema = z.object({ input: CloseReadinessSchema });
 export const closeReadiness = Workflow.name("emr.psych.close-readiness")
 	.input(CloseReadinessInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CloseReadinessSchema, input);
+		const parsed = z.parse(CloseReadinessSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const risk = await ctx.step.run(fetchLatestRiskStep, {
 			branchId,
 			patientId: parsed.patientId,
@@ -21,7 +19,6 @@ export const closeReadiness = Workflow.name("emr.psych.close-readiness")
 		if (!risk || risk.level === "Low") {
 			return { blockers: [], encounterId: parsed.encounterId, ok: true };
 		}
-
 		const [plan, alerted] = await ctx.step.run("check-close-clearance", async () => {
 			const [found] = await ctx.db
 				.select({ id: healthcareSafetyPlan.id })
@@ -37,7 +34,6 @@ export const closeReadiness = Workflow.name("emr.psych.close-readiness")
 			const { alerts } = risk.payload;
 			return [found ?? null, Array.isArray(alerts) && alerts.length > 0] as const;
 		});
-
 		const blockers: string[] = [];
 		if (!plan) {
 			blockers.push(`${risk.level} risk on this encounter needs a saved safety plan before close`);

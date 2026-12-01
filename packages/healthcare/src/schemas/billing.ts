@@ -1,217 +1,179 @@
-import {
-	array,
-	boolean,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { InvoiceStatusAliasSchema } from "#/schemas/enums";
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const InvoiceLineSchema = object({
-	price: pipe(number(), minValue(0)),
-	qty: pipe(number(), minValue(1)),
+const Id = z.string().min(1, "ID is required");
+const InvoiceLineSchema = z.object({
+	price: z.number().min(0),
+	qty: z.number().min(1),
 	serviceId: Id,
-	source: picklist(["consult", "diagnostics", "package", "pharmacy", "procedure", "stay"]),
+	source: z.enum(["consult", "diagnostics", "package", "pharmacy", "procedure", "stay"]),
 });
-
-const CreateInvoiceSchema = object({
+const CreateInvoiceSchema = z.object({
 	branchId: BranchIdSchema,
-	discountPct: optional(pipe(number(), minValue(0), maxValue(100))),
-	encounterId: optional(string()),
-	gstPct: optional(pipe(number(), minValue(0), maxValue(100))),
-	lines: array(InvoiceLineSchema),
+	discountPct: z.optional(z.number().min(0).max(100)),
+	encounterId: z.optional(z.string()),
+	gstPct: z.optional(z.number().min(0).max(100)),
+	lines: z.array(InvoiceLineSchema),
 	patientId: Id,
-	payer: optional(string()),
+	payer: z.optional(z.string()),
 });
-
-const UpdateInvoiceSchema = object({
-	discountPct: optional(pipe(number(), minValue(0), maxValue(100))),
-	gstPct: optional(pipe(number(), minValue(0), maxValue(100))),
+const UpdateInvoiceSchema = z.object({
+	discountPct: z.optional(z.number().min(0).max(100)),
+	gstPct: z.optional(z.number().min(0).max(100)),
 	invoiceId: Id,
-	payer: optional(string()),
+	payer: z.optional(z.string()),
 });
-
-const InvoiceFiltersSchema = object({
-	...PaginationSchema.entries,
+const InvoiceFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 	// Canonical alias axis (HEALTHCARE-SPEC §3.2): accepts every legacy
 	// ledger literal plus canonical issued/balanced/cancelled/entered-in-error.
 	// Consumers normalize to the ledger via invoiceLedgerStatus() before
 	// comparing against the status column; reads project fhir_status via
 	// the forward INVOICE_STATUS_MAP.
-	status: optional(InvoiceStatusAliasSchema),
+	status: z.optional(InvoiceStatusAliasSchema),
 });
-
-const FinalizeInvoiceSchema = object({
+const FinalizeInvoiceSchema = z.object({
 	branchId: BranchIdSchema,
 	invoiceId: Id,
 });
-
-const ApplyDiscountSchema = object({
-	approver: optional(string()),
+const ApplyDiscountSchema = z.object({
+	approver: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	discountPct: pipe(number(), minValue(0), maxValue(100)),
+	discountPct: z.number().min(0).max(100),
 	invoiceId: Id,
 	requestedBy: Id,
 });
-
-const CollectPaymentSchema = object({
-	amount: pipe(number(), minValue(0)),
+const CollectPaymentSchema = z.object({
+	amount: z.number().min(0),
 	branchId: BranchIdSchema,
-	episodeId: optional(string()),
+	episodeId: z.optional(z.string()),
 	invoiceId: Id,
-	isAdvance: optional(boolean()),
-	lines: optional(
-		array(
-			object({
-				amount: pipe(number(), minValue(0)),
-				mode: picklist(["card", "cash", "cheque", "neft", "upi"]),
-				ref: optional(string()),
+	isAdvance: z.optional(z.boolean()),
+	lines: z.optional(
+		z.array(
+			z.object({
+				amount: z.number().min(0),
+				mode: z.enum(["card", "cash", "cheque", "neft", "upi"]),
+				ref: z.optional(z.string()),
 			}),
 		),
 	),
-	mode: picklist(["card", "cash", "cheque", "neft", "upi"]),
-	ref: optional(string()),
+	mode: z.enum(["card", "cash", "cheque", "neft", "upi"]),
+	ref: z.optional(z.string()),
 });
-
-const SettleTabSchema = object({
+const SettleTabSchema = z.object({
 	branchId: BranchIdSchema,
-	episodeId: optional(string()),
+	episodeId: z.optional(z.string()),
 	patientId: Id,
 });
-
-const CreatePackageBalanceSchema = object({
+const CreatePackageBalanceSchema = z.object({
 	branchId: BranchIdSchema,
 	packageId: Id,
 	patientId: Id,
-	price: pipe(number(), minValue(0)),
-	validityDays: optional(pipe(number(), minValue(1))),
+	price: z.number().min(0),
+	validityDays: z.optional(z.number().min(1)),
 });
-
-const UpdatePackageBalanceSchema = object({
+const UpdatePackageBalanceSchema = z.object({
 	packageSaleId: Id,
-	status: optional(picklist(["active", "exhausted", "expired"])),
+	status: z.optional(z.enum(["active", "exhausted", "expired"])),
 });
-
-const PackageBalanceFiltersSchema = object({
-	...PaginationSchema.entries,
+const PackageBalanceFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
-	status: optional(picklist(["active", "exhausted", "expired"])),
+	patientId: z.optional(z.string()),
+	status: z.optional(z.enum(["active", "exhausted", "expired"])),
 });
-
-const RedeemPackageSchema = object({
+const RedeemPackageSchema = z.object({
 	branchId: BranchIdSchema,
 	packageSaleId: Id,
-	qty: optional(pipe(number(), minValue(1)), 1),
+	qty: z.optional(z.number().min(1)).default(1),
 	serviceId: Id,
 });
-
-const RepriceInvoiceSchema = object({
+const RepriceInvoiceSchema = z.object({
 	branchId: BranchIdSchema,
 	invoiceId: Id,
 	pricelistId: Id,
 });
-
-const IssueCndnSchema = object({
-	amount: pipe(number(), minValue(0)),
+const IssueCndnSchema = z.object({
+	amount: z.number().min(0),
 	approver: Id,
 	branchId: BranchIdSchema,
 	invoiceId: Id,
-	kind: picklist(["CN", "DN"]),
-	reason: pipe(string(), minLength(1, "Reason is required")),
+	kind: z.enum(["CN", "DN"]),
+	reason: z.string().min(1, "Reason is required"),
 });
-
-const CndnFiltersSchema = object({
-	...PaginationSchema.entries,
+const CndnFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	invoiceId: optional(string()),
-	kind: optional(picklist(["CN", "DN"])),
+	invoiceId: z.optional(z.string()),
+	kind: z.optional(z.enum(["CN", "DN"])),
 });
-
-const SettleAdvanceSchema = object({
-	amount: pipe(number(), minValue(0)),
+const SettleAdvanceSchema = z.object({
+	amount: z.number().min(0),
 	branchId: BranchIdSchema,
-	direction: picklist(["adjust", "receive"]),
-	episodeId: optional(string()),
+	direction: z.enum(["adjust", "receive"]),
+	episodeId: z.optional(z.string()),
 	patientId: Id,
 });
-
-const AdvanceFiltersSchema = object({
-	...PaginationSchema.entries,
+const AdvanceFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const DuesAgingFiltersSchema = object({
-	asOf: optional(string()),
+const DuesAgingFiltersSchema = z.object({
+	asOf: z.optional(z.string()),
 	branchId: BranchIdSchema,
 });
-
-const CollectionReportSchema = object({
+const CollectionReportSchema = z.object({
 	branchId: BranchIdSchema,
-	desk: optional(string()),
-	from: optional(string()),
-	to: optional(string()),
+	desk: z.optional(z.string()),
+	from: z.optional(z.string()),
+	to: z.optional(z.string()),
 });
-
-const PackageLiabilitySchema = object({
+const PackageLiabilitySchema = z.object({
 	branchId: BranchIdSchema,
-	includeExpired: optional(boolean()),
+	includeExpired: z.optional(z.boolean()),
 });
-
-const GstExportFiltersSchema = object({
+const GstExportFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	month: optional(string()),
+	month: z.optional(z.string()),
 });
-
-const InvoiceIdSchema = object({
+const InvoiceIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-const ReceiptFiltersSchema = object({
-	...PaginationSchema.entries,
+const ReceiptFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	invoiceId: optional(string()),
+	invoiceId: z.optional(z.string()),
 });
-
-type InvoiceLine = InferOutput<typeof InvoiceLineSchema>;
-type CreateInvoiceInput = InferOutput<typeof CreateInvoiceSchema>;
-type UpdateInvoiceInput = InferOutput<typeof UpdateInvoiceSchema>;
-type InvoiceFilters = InferOutput<typeof InvoiceFiltersSchema>;
-type FinalizeInvoiceInput = InferOutput<typeof FinalizeInvoiceSchema>;
-type ApplyDiscountInput = InferOutput<typeof ApplyDiscountSchema>;
-type CollectPaymentInput = InferOutput<typeof CollectPaymentSchema>;
-type SettleTabInput = InferOutput<typeof SettleTabSchema>;
-type CreatePackageBalanceInput = InferOutput<typeof CreatePackageBalanceSchema>;
-type UpdatePackageBalanceInput = InferOutput<typeof UpdatePackageBalanceSchema>;
-type PackageBalanceFilters = InferOutput<typeof PackageBalanceFiltersSchema>;
-type RedeemPackageInput = InferOutput<typeof RedeemPackageSchema>;
-type RepriceInvoiceInput = InferOutput<typeof RepriceInvoiceSchema>;
-type IssueCndnInput = InferOutput<typeof IssueCndnSchema>;
-type CndnFilters = InferOutput<typeof CndnFiltersSchema>;
-type SettleAdvanceInput = InferOutput<typeof SettleAdvanceSchema>;
-type AdvanceFilters = InferOutput<typeof AdvanceFiltersSchema>;
-type DuesAgingFilters = InferOutput<typeof DuesAgingFiltersSchema>;
-type CollectionReportInput = InferOutput<typeof CollectionReportSchema>;
-type PackageLiabilityInput = InferOutput<typeof PackageLiabilitySchema>;
-type GstExportFilters = InferOutput<typeof GstExportFiltersSchema>;
-type InvoiceIdInput = InferOutput<typeof InvoiceIdSchema>;
-type ReceiptFilters = InferOutput<typeof ReceiptFiltersSchema>;
-
+type InvoiceLine = z.infer<typeof InvoiceLineSchema>;
+type CreateInvoiceInput = z.infer<typeof CreateInvoiceSchema>;
+type UpdateInvoiceInput = z.infer<typeof UpdateInvoiceSchema>;
+type InvoiceFilters = z.infer<typeof InvoiceFiltersSchema>;
+type FinalizeInvoiceInput = z.infer<typeof FinalizeInvoiceSchema>;
+type ApplyDiscountInput = z.infer<typeof ApplyDiscountSchema>;
+type CollectPaymentInput = z.infer<typeof CollectPaymentSchema>;
+type SettleTabInput = z.infer<typeof SettleTabSchema>;
+type CreatePackageBalanceInput = z.infer<typeof CreatePackageBalanceSchema>;
+type UpdatePackageBalanceInput = z.infer<typeof UpdatePackageBalanceSchema>;
+type PackageBalanceFilters = z.infer<typeof PackageBalanceFiltersSchema>;
+type RedeemPackageInput = z.infer<typeof RedeemPackageSchema>;
+type RepriceInvoiceInput = z.infer<typeof RepriceInvoiceSchema>;
+type IssueCndnInput = z.infer<typeof IssueCndnSchema>;
+type CndnFilters = z.infer<typeof CndnFiltersSchema>;
+type SettleAdvanceInput = z.infer<typeof SettleAdvanceSchema>;
+type AdvanceFilters = z.infer<typeof AdvanceFiltersSchema>;
+type DuesAgingFilters = z.infer<typeof DuesAgingFiltersSchema>;
+type CollectionReportInput = z.infer<typeof CollectionReportSchema>;
+type PackageLiabilityInput = z.infer<typeof PackageLiabilitySchema>;
+type GstExportFilters = z.infer<typeof GstExportFiltersSchema>;
+type InvoiceIdInput = z.infer<typeof InvoiceIdSchema>;
+type ReceiptFilters = z.infer<typeof ReceiptFiltersSchema>;
 export {
 	AdvanceFiltersSchema,
 	ApplyDiscountSchema,
@@ -237,7 +199,6 @@ export {
 	UpdateInvoiceSchema,
 	UpdatePackageBalanceSchema,
 };
-
 export type {
 	AdvanceFilters,
 	ApplyDiscountInput,

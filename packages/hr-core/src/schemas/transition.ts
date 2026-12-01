@@ -1,16 +1,4 @@
-import {
-	array,
-	minLength,
-	nullable,
-	object,
-	omit,
-	optional,
-	partial,
-	pick,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { CreateEmployeeSchema, CreateSkillMapSchema } from "#/schemas/employee";
 import {
@@ -19,117 +7,86 @@ import {
 	SeparationStatusSchema,
 	TransferStatusSchema,
 } from "#/schemas/enums";
-
 // Employee Promotion
-
-export const CreatePromotionSchema = object({
-	currentDepartment: optional(nullable(string())),
-	effectiveDate: pipe(string(), minLength(1, "Effective date is required")),
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	newDepartment: optional(nullable(string())),
-	reason: optional(nullable(string())),
-	salaryRevision: optional(nullable(string())),
+export const CreatePromotionSchema = z.object({
+	currentDepartment: z.optional(z.nullable(z.string())),
+	effectiveDate: z.string().min(1, "Effective date is required"),
+	employeeId: z.string().min(1, "Employee ID is required"),
+	newDepartment: z.optional(z.nullable(z.string())),
+	reason: z.optional(z.nullable(z.string())),
+	salaryRevision: z.optional(z.nullable(z.string())),
 });
-
-export type CreatePromotionInput = InferOutput<typeof CreatePromotionSchema>;
-
-export const UpdatePromotionSchema = partial(omit(CreatePromotionSchema, ["employeeId"]));
-
-export type UpdatePromotionInput = InferOutput<typeof UpdatePromotionSchema>;
-
-export const PromotionFiltersSchema = object({
-	...partial(pick(CreatePromotionSchema, ["employeeId"])).entries,
-	status: optional(PromotionStatusSchema),
+export type CreatePromotionInput = z.infer<typeof CreatePromotionSchema>;
+export const UpdatePromotionSchema = CreatePromotionSchema.omit({ employeeId: true }).partial();
+export type UpdatePromotionInput = z.infer<typeof UpdatePromotionSchema>;
+export const PromotionFiltersSchema = z.object({
+	...CreatePromotionSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(PromotionStatusSchema),
 });
-
-export type PromotionFilters = InferOutput<typeof PromotionFiltersSchema>;
-
+export type PromotionFilters = z.infer<typeof PromotionFiltersSchema>;
 // Employee Transfer
-
-export const CreateTransferSchema = object({
-	effectiveDate: pipe(string(), minLength(1, "Effective date is required")),
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	fromBranch: optional(nullable(string())),
-	fromCompany: optional(nullable(string())),
-	fromDepartment: optional(nullable(string())),
-	reason: optional(nullable(string())),
-	toBranch: optional(nullable(string())),
-	toCompany: optional(nullable(string())),
-	toDepartment: optional(nullable(string())),
+export const CreateTransferSchema = z.object({
+	effectiveDate: z.string().min(1, "Effective date is required"),
+	employeeId: z.string().min(1, "Employee ID is required"),
+	fromBranch: z.optional(z.nullable(z.string())),
+	fromCompany: z.optional(z.nullable(z.string())),
+	fromDepartment: z.optional(z.nullable(z.string())),
+	reason: z.optional(z.nullable(z.string())),
+	toBranch: z.optional(z.nullable(z.string())),
+	toCompany: z.optional(z.nullable(z.string())),
+	toDepartment: z.optional(z.nullable(z.string())),
 });
-
-export type CreateTransferInput = InferOutput<typeof CreateTransferSchema>;
-
-export const UpdateTransferSchema = partial(omit(CreateTransferSchema, ["employeeId"]));
-
-export type UpdateTransferInput = InferOutput<typeof UpdateTransferSchema>;
-
-export const TransferFiltersSchema = object({
-	...partial(pick(CreateTransferSchema, ["employeeId"])).entries,
-	status: optional(TransferStatusSchema),
+export type CreateTransferInput = z.infer<typeof CreateTransferSchema>;
+export const UpdateTransferSchema = CreateTransferSchema.omit({ employeeId: true }).partial();
+export type UpdateTransferInput = z.infer<typeof UpdateTransferSchema>;
+export const TransferFiltersSchema = z.object({
+	...CreateTransferSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(TransferStatusSchema),
 });
-
-export type TransferFilters = InferOutput<typeof TransferFiltersSchema>;
-
+export type TransferFilters = z.infer<typeof TransferFiltersSchema>;
 // Employee Separation
-
-export const CreateSeparationSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	exitDate: pipe(string(), minLength(1, "Exit date is required")),
-	metadata: optional(nullable(object({}))),
-	notes: optional(nullable(string())),
-	reason: optional(nullable(string())),
-	resignationDate: optional(string()),
+export const CreateSeparationSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	exitDate: z.string().min(1, "Exit date is required"),
+	metadata: z.optional(z.nullable(z.object({}))),
+	notes: z.optional(z.nullable(z.string())),
+	reason: z.optional(z.nullable(z.string())),
+	resignationDate: z.optional(z.string()),
 });
-
-export type CreateSeparationInput = InferOutput<typeof CreateSeparationSchema>;
-
-export const UpdateSeparationSchema = object({
-	...partial(omit(CreateSeparationSchema, ["employeeId"])).entries,
-	status: optional(SeparationStatusSchema),
+export type CreateSeparationInput = z.infer<typeof CreateSeparationSchema>;
+export const UpdateSeparationSchema = z.object({
+	...CreateSeparationSchema.omit({ employeeId: true }).partial().shape,
+	status: z.optional(SeparationStatusSchema),
 });
-
-export type UpdateSeparationInput = InferOutput<typeof UpdateSeparationSchema>;
-
-export const SeparationFiltersSchema = object({
-	...partial(pick(CreateSeparationSchema, ["employeeId"])).entries,
-	status: optional(SeparationStatusSchema),
+export type UpdateSeparationInput = z.infer<typeof UpdateSeparationSchema>;
+export const SeparationFiltersSchema = z.object({
+	...CreateSeparationSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(SeparationStatusSchema),
 });
-
-export type SeparationFilters = InferOutput<typeof SeparationFiltersSchema>;
-
+export type SeparationFilters = z.infer<typeof SeparationFiltersSchema>;
 // Employee Onboarding
-
-export const CreateOnboardingSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	metadata: optional(nullable(object({}))),
-	notes: optional(nullable(string())),
+export const CreateOnboardingSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	metadata: z.optional(z.nullable(z.object({}))),
+	notes: z.optional(z.nullable(z.string())),
 });
-
-export type CreateOnboardingInput = InferOutput<typeof CreateOnboardingSchema>;
-
-export const UpdateOnboardingSchema = object({
-	...partial(omit(CreateOnboardingSchema, ["employeeId"])).entries,
-	status: optional(OnboardingStatusSchema),
+export type CreateOnboardingInput = z.infer<typeof CreateOnboardingSchema>;
+export const UpdateOnboardingSchema = z.object({
+	...CreateOnboardingSchema.omit({ employeeId: true }).partial().shape,
+	status: z.optional(OnboardingStatusSchema),
 });
-
-export type UpdateOnboardingInput = InferOutput<typeof UpdateOnboardingSchema>;
-
-export const OnboardingFiltersSchema = object({
-	...partial(pick(CreateOnboardingSchema, ["employeeId"])).entries,
-	status: optional(OnboardingStatusSchema),
+export type UpdateOnboardingInput = z.infer<typeof UpdateOnboardingSchema>;
+export const OnboardingFiltersSchema = z.object({
+	...CreateOnboardingSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(OnboardingStatusSchema),
 });
-
-export type OnboardingFilters = InferOutput<typeof OnboardingFiltersSchema>;
-
+export type OnboardingFilters = z.infer<typeof OnboardingFiltersSchema>;
 // Employee Onboarding — single-submit onboarding: employee record + pre-entered
 // skills + onboarding transition. `employeeId` values are derived server-side
 // from the freshly created employee, so callers never pass them.
-
-export const OnboardEmployeeSchema = object({
+export const OnboardEmployeeSchema = z.object({
 	employee: CreateEmployeeSchema,
-	onboarding: optional(object({ notes: optional(nullable(string())) })),
-	skills: optional(array(omit(CreateSkillMapSchema, ["employeeId"]))),
+	onboarding: z.optional(z.object({ notes: z.optional(z.nullable(z.string())) })),
+	skills: z.optional(z.array(CreateSkillMapSchema.omit({ employeeId: true }))),
 });
-
-export type OnboardEmployeeInput = InferOutput<typeof OnboardEmployeeSchema>;
+export type OnboardEmployeeInput = z.infer<typeof OnboardEmployeeSchema>;

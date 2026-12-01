@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { dmsShare } from "#/db-schemas";
 import { SHARE_EVENTS } from "#/pubsub";
@@ -8,16 +8,13 @@ import { IdSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
 export const removeShare = Workflow.name("dms.share.remove")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async ({ id }, ctx) => {
 		const [share] = await ctx.db.select().from(dmsShare).where(eq(dmsShare.id, id)).limit(1);
-
 		if (!share) {
 			throw new Error(`Share "${id}" not found.`);
 		}
-
 		await ctx.db.delete(dmsShare).where(eq(dmsShare.id, id));
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SHARE_REVOKED,
@@ -31,7 +28,6 @@ export const removeShare = Workflow.name("dms.share.remove")
 					shareId: id,
 				},
 			});
-
 			await ctx.pubsub.publish(SHARE_EVENTS.REVOKED, {
 				entityId: share.entity_id,
 				entityType: share.entity_type,
@@ -40,6 +36,5 @@ export const removeShare = Workflow.name("dms.share.remove")
 				shareId: id,
 			});
 		});
-
 		return { revoked: true, shareId: id };
 	});

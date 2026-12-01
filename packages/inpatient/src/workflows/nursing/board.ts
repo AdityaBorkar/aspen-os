@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingTask } from "#/db-schemas/nursing";
 import { NursingBoardSchema } from "#/schemas/nursing";
 import { boardBranchOf, boardLimitOf, NURSING_OPEN_STATUS } from "#/workflows/shared/board-query";
 
-const NursingBoardInputSchema = object({ input: NursingBoardSchema });
-
+const NursingBoardInputSchema = z.object({ input: NursingBoardSchema });
 function toDto(row: {
 	due_at: Date | null;
 	id: string;
@@ -25,7 +24,6 @@ function toDto(row: {
 		title: row.title,
 	};
 }
-
 export const board = Workflow.name("inpatient.nursing.board")
 	.input(NursingBoardInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -34,7 +32,7 @@ export const board = Workflow.name("inpatient.nursing.board")
 		// (literals in shared/board-query.ts). Order fulfilment itself lives in
 		// tasks.task via the tasks.healthcare-bridge; this view never owns
 		// status/automation.
-		const parsed = parse(NursingBoardSchema, input);
+		const parsed = z.parse(NursingBoardSchema, input);
 		const rows = await ctx.step.run("load-board", async () =>
 			ctx.db
 				.select()

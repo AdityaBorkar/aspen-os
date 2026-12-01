@@ -1,8 +1,6 @@
 import { pushSchema } from "drizzle-kit/api-postgres";
-import { drizzle } from "drizzle-orm/postgres-js";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import type { Sql } from "postgres";
+import { createPool, drizzle } from "drizzle-orm/postgres";
+import type { Pool, PoolConfig, PostgresDatabase } from "drizzle-orm/postgres";
 
 import * as db_schemas from "#/server/db/schema";
 import type {
@@ -15,20 +13,22 @@ import { resolveTenantConnection } from "#/server/db/types";
 import type { SchemaMap, TenantResolver } from "#/server/types";
 import { context } from "#/server/utils";
 
-export type DrizzleDB = PostgresJsDatabase;
+export type DrizzleDB = PostgresDatabase;
 
 /** Bound on cached per-tenant pools; the least-recently-used entry is evicted. */
 const MAX_TENANT_POOLS = 50;
 
-function toPostgresOptions(connection: TenantDbConfig & { maxConnections?: number }) {
+function toPostgresOptions(connection: TenantDbConfig & { maxConnections?: number }): PoolConfig {
 	return {
 		database: connection.database,
 		host: connection.host,
 		max: connection.maxConnections ?? 20,
 		password: connection.password,
 		port: connection.port,
-		ssl: connection.ssl ? { rejectUnauthorized: false } : false,
-		username: connection.user,
+		// The built-in driver encrypts without CA verification on `true`,
+		// matching the previous `{ rejectUnauthorized: false }` behavior.
+		ssl: connection.ssl,
+		user: connection.user,
 	};
 }
 
@@ -40,12 +40,12 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 	readonly controlPlaneDbName: string | undefined;
 	readonly tenantDbDefaults: DatabaseConfig["tenantDbDefaults"];
 
-	protected controlPlanePool: Sql;
+	protected controlPlanePool: Pool;
 	protected controlPlaneDbInstance: DrizzleDB;
 	protected storedControlPlaneSchemas: SchemaMap = {};
 	protected storedTenantSchemas: SchemaMap = {};
 
-	private readonly tenantPools = new Map<string, { db: DrizzleDB; pool: Sql }>();
+	private readonly tenantPools = new Map<string, { db: DrizzleDB; pool: Pool }>();
 	private readonly dbWrapper: DrizzleDB;
 
 	constructor(config: DatabaseConfig) {
@@ -55,7 +55,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 		this.tenantDbPrefix = config.tenantDbPrefix;
 		this.tenantDbDefaults = config.tenantDbDefaults;
 
-		this.controlPlanePool = postgres(
+		this.controlPlanePool = createPool(
 			toPostgresOptions({
 				database: config.database,
 				host: config.host,
@@ -82,7 +82,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 		return this.controlPlaneDbInstance;
 	}
 
-	get pool(): Sql {
+	get pool(): Pool {
 		return this.controlPlanePool;
 	}
 
@@ -128,7 +128,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 			return cached.db;
 		}
 		const connection = resolveTenantConnection(this.config, database);
-		const pool = postgres(toPostgresOptions(connection));
+		const pool = createPool(toPostgresOptions(connection));
 		const db = drizzle({
 			client: pool,
 			jit: true,
@@ -189,7 +189,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 
 		await this.createTenantDatabase(dbConfig);
 
-		const pool = postgres(toPostgresOptions(dbConfig));
+		const pool = createPool(toPostgresOptions(dbConfig));
 		const tenantDb = drizzle({
 			client: pool,
 			jit: true,
@@ -214,7 +214,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 		dbConfig: TenantDbConfig,
 		fn: (db: DrizzleDB) => Promise<void>,
 	): Promise<void> {
-		const pool = postgres(toPostgresOptions(dbConfig));
+		const pool = createPool(toPostgresOptions(dbConfig));
 		try {
 			const db = drizzle({
 				client: pool,
@@ -232,10 +232,12 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 
 	protected async pushSchemasTo(db: DrizzleDB, schemas: SchemaMap): Promise<void> {
 		const adapter = {
-			execute: async (query: Parameters<DrizzleDB["execute"]>[0]) => ({
-				// SAFETY: postgres-js resolves execute() to a rows array; the cast only
-				rows: (await db.execute(query)) as unknown[],
-			}),
+			execute: async (query: Parameters<DrizzleDB["execute"]>[0]) => {
+				// SAFETY: the built-in driver resolves execute() to a QueryResult
+				// object; pushSchema only reads `.rows`, which this returns.
+				const { rows } = await db.execute(query);
+				return { rows: rows as unknown[] };
+			},
 		};
 
 		// SAFETY: pushSchema expects a Drizzle instance; the adapter only implements
@@ -251,7 +253,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 	}
 
 	private async createTenantDatabase(dbConfig: TenantDbConfig): Promise<void> {
-		const admin = postgres(
+		const admin = createPool(
 			toPostgresOptions({
 				database: this.controlPlaneDbName ?? "postgres",
 				host: this.config.host,
@@ -264,7 +266,7 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 
 		try {
 			const escapedName = `"${dbConfig.database.replaceAll('"', '""')}"`;
-			await admin.unsafe(`CREATE DATABASE ${escapedName}`);
+			await admin.execute(`CREATE DATABASE ${escapedName}`);
 		} catch (error) {
 			if (error instanceof Error && error.message.includes("already exists")) {
 				return;

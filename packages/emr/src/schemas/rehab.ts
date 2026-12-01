@@ -1,36 +1,18 @@
-import {
-	array,
-	integer,
-	maxLength,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema } from "#/schemas/utils";
 
-const requiredText = (label: string) => pipe(string(), minLength(1, `${label} is required`));
-
-const CreateRehabEpisodeSchema = object({
+const requiredText = (label: string) => z.string().min(1, `${label} is required`);
+const CreateRehabEpisodeSchema = z.object({
 	branchId: BranchIdSchema,
 	condition: requiredText("Condition"),
-	discipline: picklist(["occupational", "physio", "speech"]),
-	encounterId: optional(pipe(string(), minLength(1))),
+	discipline: z.enum(["occupational", "physio", "speech"]),
+	encounterId: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
-	status: picklist(["Active", "Discharged"]),
+	status: z.enum(["Active", "Discharged"]),
 });
-
-const UpdateRehabEpisodeSchema = partial(CreateRehabEpisodeSchema);
-
-const RehabAssessmentToolSchema = picklist([
+const UpdateRehabEpisodeSchema = CreateRehabEpisodeSchema.partial();
+const RehabAssessmentToolSchema = z.enum([
 	"MMT",
 	"ROM",
 	"Berg",
@@ -41,60 +23,55 @@ const RehabAssessmentToolSchema = picklist([
 	"GUSS",
 	"FOIS",
 ]);
-
-const CreateRehabAssessmentSchema = object({
+const CreateRehabAssessmentSchema = z.object({
 	branchId: BranchIdSchema,
-	details: optional(pipe(string(), maxLength(4000))),
+	details: z.optional(z.string().max(4000)),
 	episodeId: requiredText("Episode"),
-	items: optional(
-		array(
-			object({
+	items: z.optional(
+		z.array(
+			z.object({
 				label: requiredText("Item"),
-				score: pipe(number("Item score must be a number"), minValue(0)),
+				score: z.number("Item score must be a number").min(0),
 			}),
 		),
 	),
-	maxScore: optional(pipe(number(), minValue(0))),
-	mmtGrade: optional(pipe(string(), minLength(1))),
+	maxScore: z.optional(z.number().min(0)),
+	mmtGrade: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
-	romDegrees: optional(pipe(number(), minValue(0), maxValue(360))),
-	romType: optional(picklist(["active", "passive"])),
-	score: pipe(number("Score must be a number")),
-	status: picklist(["Draft", "Final"]),
+	romDegrees: z.optional(z.number().min(0).max(360)),
+	romType: z.optional(z.enum(["active", "passive"])),
+	score: z.number("Score must be a number"),
+	status: z.enum(["Draft", "Final"]),
 	tool: RehabAssessmentToolSchema,
 });
-
-const CreateRehabGoalPlanSchema = object({
+const CreateRehabGoalPlanSchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
-	goals: pipe(
-		array(
-			object({
+	goals: z
+		.array(
+			z.object({
 				goal: requiredText("Goal"),
-				linkedScale: optional(RehabAssessmentToolSchema),
-				measure: optional(pipe(string(), maxLength(500))),
-				status: picklist(["open", "met", "abandoned"]),
-				targetDate: optional(pipe(string(), minLength(1))),
-				term: optional(picklist(["LT", "ST"])),
+				linkedScale: z.optional(RehabAssessmentToolSchema),
+				measure: z.optional(z.string().max(500)),
+				status: z.enum(["open", "met", "abandoned"]),
+				targetDate: z.optional(z.string().min(1)),
+				term: z.optional(z.enum(["LT", "ST"])),
 			}),
-		),
-		minLength(1, "Set at least one goal"),
-	),
+		)
+		.min(1, "Set at least one goal"),
 	patientId: requiredText("Patient"),
 });
-
-const CreateRehabPackageSchema = object({
+const CreateRehabPackageSchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
 	frequency: requiredText("Frequency"),
-	modalities: optional(array(pipe(string(), minLength(1)))),
+	modalities: z.optional(z.array(z.string().min(1))),
 	patientId: requiredText("Patient"),
-	price: optional(pipe(number(), minValue(0))),
-	totalSessions: pipe(number(), minValue(1, "Package needs at least 1 session")),
-	validityDays: optional(pipe(number(), minValue(1))),
+	price: z.optional(z.number().min(0)),
+	totalSessions: z.number().min(1, "Package needs at least 1 session"),
+	validityDays: z.optional(z.number().min(1)),
 });
-
-const RehabSittingStatusSchema = picklist([
+const RehabSittingStatusSchema = z.enum([
 	"Booked",
 	"CheckedIn",
 	"InProgress",
@@ -102,113 +79,102 @@ const RehabSittingStatusSchema = picklist([
 	"Cancelled",
 	"NoShow",
 ]);
-
-const BookRehabSittingSchema = object({
+const BookRehabSittingSchema = z.object({
 	branchId: BranchIdSchema,
 	date: requiredText("Date"),
 	episodeId: requiredText("Episode"),
-	equipmentId: optional(pipe(string(), minLength(1))),
-	packageId: optional(pipe(string(), minLength(1))),
+	equipmentId: z.optional(z.string().min(1)),
+	packageId: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
-	slot: optional(pipe(string(), minLength(1))),
-	therapistId: optional(pipe(string(), minLength(1))),
+	slot: z.optional(z.string().min(1)),
+	therapistId: z.optional(z.string().min(1)),
 });
-
-const RehabConsumableSchema = object({
+const RehabConsumableSchema = z.object({
 	item: requiredText("Consumable"),
-	qty: pipe(number(), minValue(1)),
+	qty: z.number().min(1),
 });
-
-const RecordRehabSittingSchema = object({
-	consumables: optional(array(RehabConsumableSchema)),
-	dosage: optional(pipe(string(), maxLength(500))),
-	durationMins: optional(pipe(number(), minValue(1))),
-	equipmentId: optional(pipe(string(), minLength(1))),
-	exercises: optional(
-		array(
-			object({
+const RecordRehabSittingSchema = z.object({
+	consumables: z.optional(z.array(RehabConsumableSchema)),
+	dosage: z.optional(z.string().max(500)),
+	durationMins: z.optional(z.number().min(1)),
+	equipmentId: z.optional(z.string().min(1)),
+	exercises: z.optional(
+		z.array(
+			z.object({
 				name: requiredText("Exercise"),
-				reps: optional(pipe(number(), minValue(0))),
-				sets: optional(pipe(number(), minValue(0))),
+				reps: z.optional(z.number().min(0)),
+				sets: z.optional(z.number().min(0)),
 			}),
 		),
 	),
-	modality: optional(pipe(string(), minLength(1))),
-	notes: optional(pipe(string(), maxLength(2000))),
-	postVitals: object({
-		bpDys: pipe(number(), minValue(0)),
-		bpSys: pipe(number(), minValue(0)),
-		pulse: pipe(number(), minValue(0)),
+	modality: z.optional(z.string().min(1)),
+	notes: z.optional(z.string().max(2000)),
+	postVitals: z.object({
+		bpDys: z.number().min(0),
+		bpSys: z.number().min(0),
+		pulse: z.number().min(0),
 	}),
-	preVitals: object({
-		bpDys: pipe(number(), minValue(0)),
-		bpSys: pipe(number(), minValue(0)),
-		pulse: pipe(number(), minValue(0)),
+	preVitals: z.object({
+		bpDys: z.number().min(0),
+		bpSys: z.number().min(0),
+		pulse: z.number().min(0),
 	}),
 	sittingId: requiredText("Sitting"),
 	status: RehabSittingStatusSchema,
-	therapistId: optional(pipe(string(), minLength(1))),
+	therapistId: z.optional(z.string().min(1)),
 });
-
-const CreateExercisePrescriptionSchema = object({
+const CreateExercisePrescriptionSchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
-	exercises: pipe(
-		array(
-			object({
-				frequency: optional(pipe(string(), maxLength(200))),
-				holdSecs: optional(pipe(number(), minValue(0))),
-				mediaUrl: optional(pipe(string(), maxLength(2000))),
+	exercises: z
+		.array(
+			z.object({
+				frequency: z.optional(z.string().max(200)),
+				holdSecs: z.optional(z.number().min(0)),
+				mediaUrl: z.optional(z.string().max(2000)),
 				name: requiredText("Exercise"),
-				notes: optional(pipe(string(), maxLength(500))),
-				precautions: optional(pipe(string(), maxLength(1000))),
-				reps: optional(pipe(number(), minValue(0))),
-				sets: optional(pipe(number(), minValue(0))),
+				notes: z.optional(z.string().max(500)),
+				precautions: z.optional(z.string().max(1000)),
+				reps: z.optional(z.number().min(0)),
+				sets: z.optional(z.number().min(0)),
 			}),
-		),
-		minLength(1, "Prescribe at least one exercise"),
-	),
+		)
+		.min(1, "Prescribe at least one exercise"),
 	patientId: requiredText("Patient"),
 });
-
-const CreateOutcomeScoreSchema = object({
+const CreateOutcomeScoreSchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
 	patientId: requiredText("Patient"),
-	score: pipe(number("Score must be a number")),
+	score: z.number("Score must be a number"),
 	tool: RehabAssessmentToolSchema,
 });
-
-const CreateDischargeSummarySchema = object({
+const CreateDischargeSummarySchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
-	homePlan: optional(pipe(string(), maxLength(4000))),
-	outcome: picklist(["recovered", "improved", "same", "referred", "dropped"]),
+	homePlan: z.optional(z.string().max(4000)),
+	outcome: z.enum(["recovered", "improved", "same", "referred", "dropped"]),
 	patientId: requiredText("Patient"),
 	summary: requiredText("Summary"),
 });
-
-const ProgressChartSchema = object({
+const ProgressChartSchema = z.object({
 	branchId: BranchIdSchema,
 	episodeId: requiredText("Episode"),
-	tool: optional(RehabAssessmentToolSchema),
+	tool: z.optional(RehabAssessmentToolSchema),
 });
-
-const ShareExerciseSheetSchema = object({
+const ShareExerciseSheetSchema = z.object({
 	branchId: BranchIdSchema,
-	channel: picklist(["print", "whatsapp"]),
+	channel: z.enum(["print", "whatsapp"]),
 	sheetId: requiredText("Sheet"),
-	to: optional(pipe(string(), maxLength(50))),
+	to: z.optional(z.string().max(50)),
 });
-
-const RehabFiltersSchema = object({
+const RehabFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	episodeId: optional(pipe(string(), minLength(1))),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
+	episodeId: z.optional(z.string().min(1)),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
 });
-
 export {
 	BookRehabSittingSchema,
 	CreateDischargeSummarySchema,
@@ -227,7 +193,6 @@ export {
 	ShareExerciseSheetSchema,
 	UpdateRehabEpisodeSchema,
 };
-
 export type {
 	DischargeSummaryInput as CreateDischargeSummaryInput,
 	ExercisePrescriptionInput as CreateExercisePrescriptionInput,
@@ -243,17 +208,16 @@ export type {
 	ProgressChartInput as ProgressChartFilters,
 	UpdateRehabEpisodeInput,
 };
-
-type RehabEpisodeInput = InferOutput<typeof CreateRehabEpisodeSchema>;
-type UpdateRehabEpisodeInput = InferOutput<typeof UpdateRehabEpisodeSchema>;
-type RehabAssessmentInput = InferOutput<typeof CreateRehabAssessmentSchema>;
-type RehabGoalPlanInput = InferOutput<typeof CreateRehabGoalPlanSchema>;
-type RehabPackageInput = InferOutput<typeof CreateRehabPackageSchema>;
-type RehabSittingBookInput = InferOutput<typeof BookRehabSittingSchema>;
-type RehabSittingRecordInput = InferOutput<typeof RecordRehabSittingSchema>;
-type ExercisePrescriptionInput = InferOutput<typeof CreateExercisePrescriptionSchema>;
-type OutcomeScoreInput = InferOutput<typeof CreateOutcomeScoreSchema>;
-type DischargeSummaryInput = InferOutput<typeof CreateDischargeSummarySchema>;
-type RehabFiltersInput = InferOutput<typeof RehabFiltersSchema>;
-type ProgressChartInput = InferOutput<typeof ProgressChartSchema>;
-type ShareExerciseSheetInput = InferOutput<typeof ShareExerciseSheetSchema>;
+type RehabEpisodeInput = z.infer<typeof CreateRehabEpisodeSchema>;
+type UpdateRehabEpisodeInput = z.infer<typeof UpdateRehabEpisodeSchema>;
+type RehabAssessmentInput = z.infer<typeof CreateRehabAssessmentSchema>;
+type RehabGoalPlanInput = z.infer<typeof CreateRehabGoalPlanSchema>;
+type RehabPackageInput = z.infer<typeof CreateRehabPackageSchema>;
+type RehabSittingBookInput = z.infer<typeof BookRehabSittingSchema>;
+type RehabSittingRecordInput = z.infer<typeof RecordRehabSittingSchema>;
+type ExercisePrescriptionInput = z.infer<typeof CreateExercisePrescriptionSchema>;
+type OutcomeScoreInput = z.infer<typeof CreateOutcomeScoreSchema>;
+type DischargeSummaryInput = z.infer<typeof CreateDischargeSummarySchema>;
+type RehabFiltersInput = z.infer<typeof RehabFiltersSchema>;
+type ProgressChartInput = z.infer<typeof ProgressChartSchema>;
+type ShareExerciseSheetInput = z.infer<typeof ShareExerciseSheetSchema>;

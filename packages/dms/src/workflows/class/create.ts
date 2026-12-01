@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsClass } from "#/db-schemas";
 import { CLASS_EVENTS } from "#/pubsub";
 import { CreateClassSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const CreateInputSchema = object({ input: CreateClassSchema });
-
+const CreateInputSchema = z.object({ input: CreateClassSchema });
 export const createClass = Workflow.name("dms.class.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateClassSchema, input);
-
+		const parsed = z.parse(CreateClassSchema, input);
 		const [cls] = await ctx.db
 			.insert(dmsClass)
 			.values({
@@ -25,11 +23,9 @@ export const createClass = Workflow.name("dms.class.create")
 				retention_days: parsed.retentionDays ?? null,
 			})
 			.returning();
-
 		if (!cls) {
 			throw new Error("Failed to create class.");
 		}
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "create",
@@ -37,8 +33,6 @@ export const createClass = Workflow.name("dms.class.create")
 			entityType: AUDIT_ENTITY_TYPE.CLASS,
 			newState: { id: cls.id, is_active: cls.is_active, name: cls.name },
 		});
-
 		await ctx.pubsub.publish(CLASS_EVENTS.CREATED, { classId: cls.id });
-
 		return cls;
 	});

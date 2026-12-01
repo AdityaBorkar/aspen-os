@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, eq, or, sql } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDashboard } from "#/db-schemas";
 import { DashboardFiltersSchema } from "#/types";
 
-const ListInputSchema = object({ filters: DashboardFiltersSchema });
-
+const ListInputSchema = z.object({ filters: DashboardFiltersSchema });
 export const listDashboards = Workflow.name("workspace.dashboard.list")
 	.input(ListInputSchema)
 	.handler(async ({ filters }, ctx) => {
 		if (!ctx.actorId) {
 			throw new Error("Authentication required");
 		}
-		const validated = parse(DashboardFiltersSchema, filters);
-
+		const validated = z.parse(DashboardFiltersSchema, filters);
 		const conditions = [
 			or(eq(workspaceDashboard.access, "global"), eq(workspaceDashboard.owner_id, ctx.actorId)),
 		];
@@ -26,7 +24,6 @@ export const listDashboards = Workflow.name("workspace.dashboard.list")
 				sql`(${workspaceDashboard.name} ilike ${`%${validated.search}%`} OR ${workspaceDashboard.description} ilike ${`%${validated.search}%`})`,
 			);
 		}
-
 		return ctx.db
 			.select()
 			.from(workspaceDashboard)

@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingSupplierQuotation,
 	accountingSupplierQuotationItem,
 } from "#/db-schemas/purchase";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const getSupplierQuotation = Workflow.name("accounting.supplier-quotation.get")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {

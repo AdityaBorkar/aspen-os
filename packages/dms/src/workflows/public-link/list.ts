@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { dmsPublicLink } from "#/db-schemas";
 import { EntityTypeSchema } from "#/types";
 
-const ListSchema = object({
-	entityId: string(),
+const ListSchema = z.object({
+	entityId: z.string(),
 	entityType: EntityTypeSchema,
 });
-
 export const listPublicLinks = Workflow.name("dms.public-link.list")
 	.input(ListSchema)
 	.handler(async ({ entityId, entityType }, ctx) =>

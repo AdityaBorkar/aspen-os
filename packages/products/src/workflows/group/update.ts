@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, ne } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsItemGroup } from "#/db-schemas";
 import { ITEM_GROUP_EVENTS } from "#/pubsub";
@@ -11,19 +11,16 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchGroupStep } from "#/workflow-steps/fetch";
 import { eventChanges, runAuditNotifyStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdateGroupSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdateGroupSchema });
 export const updateGroup = Workflow.name("products.group.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchGroupStep, { id: input.id });
-
 		const nextParent =
 			input.patch.parentId === undefined ? current.parent_id : input.patch.parentId;
 		if (nextParent !== null && nextParent !== undefined) {
 			await validateParentGroup(ctx.db, nextParent, input.id);
 		}
-
 		const nextName = input.patch.name ?? current.name;
 		const siblingCondition =
 			nextParent === null || nextParent === undefined
@@ -43,7 +40,6 @@ export const updateGroup = Workflow.name("products.group.update")
 		if (sibling) {
 			throw new Error(`Group "${nextName}" already exists under the same parent.`);
 		}
-
 		const updates = stripUndefined({
 			default_cost_center: input.patch.defaultCostCenter,
 			default_expense_account: input.patch.defaultExpenseAccount,
@@ -62,17 +58,14 @@ export const updateGroup = Workflow.name("products.group.update")
 			tax_category: input.patch.taxCategory,
 			weightage: input.patch.weightage,
 		});
-
 		const [updated] = await ctx.db
 			.update(productsItemGroup)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(productsItemGroup.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Item group with id "${input.id}" not found.`);
 		}
-
 		await runAuditNotifyStep(
 			ctx,
 			{
@@ -88,6 +81,5 @@ export const updateGroup = Workflow.name("products.group.update")
 				itemGroup: { id: updated.id, name: updated.name },
 			},
 		);
-
 		return updated;
 	});

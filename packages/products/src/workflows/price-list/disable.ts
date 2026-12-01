@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsPriceList } from "#/db-schemas";
 import { PRICE_LIST_EVENTS } from "#/pubsub";
@@ -10,8 +10,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPriceListStep } from "#/workflow-steps/fetch";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const IdInputSchema = object({ id: IdSchema });
-
+const IdInputSchema = z.object({ id: IdSchema });
 export const disablePriceList = Workflow.name("products.price-list.disable")
 	.input(IdInputSchema)
 	.handler(async ({ id }, ctx) => {

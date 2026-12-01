@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacySale } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -9,24 +9,20 @@ import { PartialCloseSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPharmacySaleStep } from "#/workflow-steps/fetch-pharmacy";
 
-const PartialCloseInputSchema = object({ input: PartialCloseSchema });
-
+const PartialCloseInputSchema = z.object({ input: PartialCloseSchema });
 export interface SalePayment {
 	[key: string]: string | number;
 	amount: number;
 	mode: string;
 	paidAt: string;
 }
-
-const SalePaymentSchema = object({ amount: number(), mode: string(), paidAt: string() });
-
+const SalePaymentSchema = z.object({ amount: z.number(), mode: z.string(), paidAt: z.string() });
 function isSalePayment(value: JsonValue): value is SalePayment {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(SalePaymentSchema, value);
+	return z.safeParse(SalePaymentSchema, value).success;
 }
-
 function readPayments(payload: Record<string, JsonValue>): SalePayment[] {
 	const raw = payload.payments;
 	if (!Array.isArray(raw)) {
@@ -34,13 +30,11 @@ function readPayments(payload: Record<string, JsonValue>): SalePayment[] {
 	}
 	return raw.filter(isSalePayment);
 }
-
 export const partialClose = Workflow.name("pharmacy.partial-close")
 	.input(PartialCloseInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PartialCloseSchema, input);
+		const parsed = z.parse(PartialCloseSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const sale = await ctx.step.run(fetchPharmacySaleStep, { id: parsed.saleId });
 		if (sale.branch_id !== branchId) {
 			throw new Error("Sale belongs to a different branch; verify the sale and retry.");
@@ -51,7 +45,6 @@ export const partialClose = Workflow.name("pharmacy.partial-close")
 		if (parsed.amount <= 0) {
 			throw new Error("Payment amount must be positive.");
 		}
-
 		const updated = await ctx.step.run("record-payment", async () => {
 			const payments: SalePayment[] = [
 				...readPayments(sale.payload),
@@ -72,7 +65,6 @@ export const partialClose = Workflow.name("pharmacy.partial-close")
 			}
 			return { payments, row };
 		});
-
 		const paidTotal = updated.payments.reduce((sum, payment) => sum + payment.amount, 0);
 		const lastPayment = updated.payments[updated.payments.length - 1];
 		if (!lastPayment) {

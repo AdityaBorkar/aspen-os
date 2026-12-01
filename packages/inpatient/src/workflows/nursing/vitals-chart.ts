@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingVitals } from "#/db-schemas/nursing";
 import { healthcareObservation } from "#/db-schemas/observation";
@@ -12,8 +12,7 @@ import {
 } from "#/workflow-steps/canonical-dual-write";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const VitalsChartInputSchema = object({ input: RecordVitalsSchema });
-
+const VitalsChartInputSchema = z.object({ input: RecordVitalsSchema });
 function ews(temp?: number, pulse?: number, spo2?: number): number {
 	let score = 0;
 	if (temp !== undefined && (temp < 36 || temp > 38.3)) {
@@ -27,11 +26,10 @@ function ews(temp?: number, pulse?: number, spo2?: number): number {
 	}
 	return score;
 }
-
 export const vitalsChart = Workflow.name("inpatient.nursing.vitals-chart")
 	.input(VitalsChartInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordVitalsSchema, input);
+		const parsed = z.parse(RecordVitalsSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (parsed.encounterId) {
 			// Sign-freeze: bedside charting against a visit only lands on open

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventorySetting } from "#/db-schemas/setting";
 import { evaluateReorderBreaches, scanReorderBreaches } from "#/services/reorder-scanner";
@@ -11,7 +11,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertReturned } from "#/workflows/utils";
 
 export const getSetting = Workflow.name("inventory.setting.get")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) => {
 		const [effective, row] = await Promise.all([
 			getEffectiveSetting(ctx.db),
@@ -23,13 +23,11 @@ export const getSetting = Workflow.name("inventory.setting.get")
 		]);
 		return { effective, row };
 	});
-
 export const updateSetting = Workflow.name("inventory.setting.update")
-	.input(object({ input: UpdateSettingSchema }))
+	.input(z.object({ input: UpdateSettingSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdateSettingSchema, input);
+		const parsed = z.parse(UpdateSettingSchema, input);
 		const [existing] = await ctx.db.select().from(inventorySetting).limit(1);
-
 		const values: Partial<typeof inventorySetting.$inferInsert> = {};
 		if (parsed.allowEditStockUomQty !== undefined) {
 			values.allow_edit_stock_uom_qty = parsed.allowEditStockUomQty;
@@ -67,7 +65,6 @@ export const updateSetting = Workflow.name("inventory.setting.update")
 		if (parsed.uomRestrictToItemConversions !== undefined) {
 			values.uom_restrict_to_item_conversions = parsed.uomRestrictToItemConversions;
 		}
-
 		let row = existing;
 		if (!row) {
 			const [created] = await ctx.db
@@ -83,7 +80,6 @@ export const updateSetting = Workflow.name("inventory.setting.update")
 				.returning();
 			row = assertReturned(updated, "Failed to update inventory settings.");
 		}
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -91,14 +87,12 @@ export const updateSetting = Workflow.name("inventory.setting.update")
 			entityType: AUDIT_ENTITY_TYPE.SETTING,
 			newState: { id: row.id },
 		});
-
 		return row;
 	});
-
 export const runReorderScan = Workflow.name("inventory.reorder.scan")
-	.input(object({ input: ReorderScanSchema }))
+	.input(z.object({ input: ReorderScanSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ReorderScanSchema, input);
+		const parsed = z.parse(ReorderScanSchema, input);
 		if (parsed.dryRun) {
 			const breaches = await evaluateReorderBreaches(ctx.db);
 			return { breaches, dryRun: true, triggered: 0 };
@@ -108,7 +102,6 @@ export const runReorderScan = Workflow.name("inventory.reorder.scan")
 		);
 		return { breaches, dryRun: false, triggered: breaches.length };
 	});
-
 export const listReorderBreaches = Workflow.name("inventory.reorder.breaches")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) => evaluateReorderBreaches(ctx.db));

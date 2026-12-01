@@ -1,89 +1,66 @@
-import { array, minLength, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { PartyTypeSchema, PaymentTypeSchema } from "#/schemas/enums";
 
-export const PaymentAllocationInputSchema = object({
-	allocatedAmount: number(),
-	referenceId: pipe(string(), minLength(1, "referenceId is required")),
-	referenceType: pipe(string(), minLength(1, "referenceType is required")),
+export const PaymentAllocationInputSchema = z.object({
+	allocatedAmount: z.number(),
+	referenceId: z.string().min(1, "referenceId is required"),
+	referenceType: z.string().min(1, "referenceType is required"),
 });
-
-export type PaymentAllocationInput = InferOutput<typeof PaymentAllocationInputSchema>;
-
-export const CreatePaymentEntrySchema = object({
-	allocations: optional(array(PaymentAllocationInputSchema), []),
-	fileId: optional(nullable(string())),
-	modeOfPayment: optional(nullable(string())),
-	paidAmount: number(),
-	paidFrom: optional(nullable(string())),
-	paidTo: optional(nullable(string())),
-	partyId: optional(nullable(string())),
-	partyType: optional(nullable(PartyTypeSchema)),
+export type PaymentAllocationInput = z.infer<typeof PaymentAllocationInputSchema>;
+export const CreatePaymentEntrySchema = z.object({
+	allocations: z.optional(z.array(PaymentAllocationInputSchema)).default([]),
+	fileId: z.optional(z.nullable(z.string())),
+	modeOfPayment: z.optional(z.nullable(z.string())),
+	paidAmount: z.number(),
+	paidFrom: z.optional(z.nullable(z.string())),
+	paidTo: z.optional(z.nullable(z.string())),
+	partyId: z.optional(z.nullable(z.string())),
+	partyType: z.optional(z.nullable(PartyTypeSchema)),
 	paymentType: PaymentTypeSchema,
-	postingDate: pipe(string(), minLength(1, "postingDate is required")),
-	referenceDate: optional(nullable(string())),
-	referenceNo: optional(nullable(string())),
+	postingDate: z.string().min(1, "postingDate is required"),
+	referenceDate: z.optional(z.nullable(z.string())),
+	referenceNo: z.optional(z.nullable(z.string())),
 });
-
-export type CreatePaymentEntryInput = InferOutput<typeof CreatePaymentEntrySchema>;
-
-export const PaymentFiltersSchema = object({
-	partyId: optional(string()),
-	paymentType: optional(PaymentTypeSchema),
+export type CreatePaymentEntryInput = z.infer<typeof CreatePaymentEntrySchema>;
+export const PaymentFiltersSchema = z.object({
+	partyId: z.optional(z.string()),
+	paymentType: z.optional(PaymentTypeSchema),
 });
-
-export type PaymentFilters = InferOutput<typeof PaymentFiltersSchema>;
-
-export const ReconcileInputSchema = object({
-	allocations: pipe(
-		array(PaymentAllocationInputSchema),
-		minLength(1, "At least one allocation is required"),
-	),
-	paymentId: pipe(string(), minLength(1, "paymentId is required")),
+export type PaymentFilters = z.infer<typeof PaymentFiltersSchema>;
+export const ReconcileInputSchema = z.object({
+	allocations: z.array(PaymentAllocationInputSchema).min(1, "At least one allocation is required"),
+	paymentId: z.string().min(1, "paymentId is required"),
 });
-
-export type ReconcileInput = InferOutput<typeof ReconcileInputSchema>;
-
-export const BankStatementImportSchema = object({
-	amount: number(),
-	bankAccount: pipe(string(), minLength(1, "bankAccount is required")),
-	description: optional(nullable(string())),
-	referenceNo: optional(nullable(string())),
-	statementDate: pipe(string(), minLength(1, "statementDate is required")),
+export type ReconcileInput = z.infer<typeof ReconcileInputSchema>;
+export const BankStatementImportSchema = z.object({
+	amount: z.number(),
+	bankAccount: z.string().min(1, "bankAccount is required"),
+	description: z.optional(z.nullable(z.string())),
+	referenceNo: z.optional(z.nullable(z.string())),
+	statementDate: z.string().min(1, "statementDate is required"),
 });
-
-export type BankStatementImport = InferOutput<typeof BankStatementImportSchema>;
-
-export const ImportBankStatementSchema = object({
-	lines: pipe(array(BankStatementImportSchema), minLength(1, "At least one line is required")),
+export type BankStatementImport = z.infer<typeof BankStatementImportSchema>;
+export const ImportBankStatementSchema = z.object({
+	lines: z.array(BankStatementImportSchema).min(1, "At least one line is required"),
 });
-
-export type ImportBankStatementInput = InferOutput<typeof ImportBankStatementSchema>;
-
-export const MatchBankLineSchema = object({
-	paymentId: pipe(string(), minLength(1, "paymentId is required")),
-	statementLineId: pipe(string(), minLength(1, "statementLineId is required")),
+export type ImportBankStatementInput = z.infer<typeof ImportBankStatementSchema>;
+export const MatchBankLineSchema = z.object({
+	paymentId: z.string().min(1, "paymentId is required"),
+	statementLineId: z.string().min(1, "statementLineId is required"),
 });
-
-export type MatchBankLineInput = InferOutput<typeof MatchBankLineSchema>;
-
-export const OverdueQuerySchema = object({
-	asOf: optional(string()),
-	partyId: optional(string()),
+export type MatchBankLineInput = z.infer<typeof MatchBankLineSchema>;
+export const OverdueQuerySchema = z.object({
+	asOf: z.optional(z.string()),
+	partyId: z.optional(z.string()),
 });
-
-export type OverdueQuery = InferOutput<typeof OverdueQuerySchema>;
-
-export const AgingQuerySchema = object({
-	asOf: optional(string()),
+export type OverdueQuery = z.infer<typeof OverdueQuerySchema>;
+export const AgingQuerySchema = z.object({
+	asOf: z.optional(z.string()),
 });
-
-export type AgingQuery = InferOutput<typeof AgingQuerySchema>;
-
-export const UnallocatedQuerySchema = object({
-	partyId: optional(string()),
-	partyType: optional(PartyTypeSchema),
+export type AgingQuery = z.infer<typeof AgingQuerySchema>;
+export const UnallocatedQuerySchema = z.object({
+	partyId: z.optional(z.string()),
+	partyType: z.optional(PartyTypeSchema),
 });
-
-export type UnallocatedQuery = InferOutput<typeof UnallocatedQuerySchema>;
+export type UnallocatedQuery = z.infer<typeof UnallocatedQuerySchema>;

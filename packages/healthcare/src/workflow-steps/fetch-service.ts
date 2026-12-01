@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, string } from "valibot";
+import { z } from "zod";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import type { healthcareDiscountRule, healthcareServicePrice } from "#/db-schemas/services";
@@ -21,7 +21,6 @@ export const fetchServiceStep = WorkflowStep.name("healthcare-fetch-service")
 		}
 		return row;
 	});
-
 export const fetchPackageStep = WorkflowStep.name("healthcare-fetch-package")
 	.input(WithIdSchema)
 	.handler(async (input, ctx) => {
@@ -35,7 +34,6 @@ export const fetchPackageStep = WorkflowStep.name("healthcare-fetch-package")
 		}
 		return row;
 	});
-
 export interface ServiceDto {
 	basePrice: number | null;
 	billingUomCategory: string | null;
@@ -56,7 +54,6 @@ export interface ServiceDto {
 	teleExempt: boolean;
 	updatedAt: string;
 }
-
 export function toServiceDto(row: typeof healthcareService.$inferSelect): ServiceDto {
 	return {
 		basePrice: row.base_price === null ? null : Number(row.base_price),
@@ -79,7 +76,6 @@ export function toServiceDto(row: typeof healthcareService.$inferSelect): Servic
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface ServicePriceDto {
 	amount: number;
 	branchId: string;
@@ -92,7 +88,6 @@ export interface ServicePriceDto {
 	serviceId: string;
 	updatedAt: string;
 }
-
 export function toServicePriceDto(
 	row: typeof healthcareServicePrice.$inferSelect,
 ): ServicePriceDto {
@@ -109,7 +104,6 @@ export function toServicePriceDto(
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface DiscountRuleDto {
 	branchId: string;
 	code: string | null;
@@ -120,7 +114,6 @@ export interface DiscountRuleDto {
 	serviceId: string | null;
 	updatedAt: string;
 }
-
 export function toDiscountRuleDto(
 	row: typeof healthcareDiscountRule.$inferSelect,
 ): DiscountRuleDto {
@@ -135,45 +128,43 @@ export function toDiscountRuleDto(
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface PackageRedemption {
 	id: string;
 	patientId: string;
 	redeemedAt: string;
 	[key: string]: JsonValue;
 }
-
 export interface PackageCounters {
 	redemptions: PackageRedemption[];
 	redeemedCount: number;
 	totalRedemptions: number;
 }
-
-const PackageRedemptionSchema = object({
-	id: string(),
-	patientId: string(),
-	redeemedAt: string(),
+const PackageRedemptionSchema = z.object({
+	id: z.string(),
+	patientId: z.string(),
+	redeemedAt: z.string(),
 });
-
 export function readPackageCounters(payload: Record<string, JsonValue>): PackageCounters {
 	const total = payload.totalRedemptions;
 	const redeemed = payload.redeemedCount;
 	const raw = payload.redemptions;
 	const entries: JsonValue[] = Array.isArray(raw) ? raw : [];
 	const redemptions = entries
-		.filter((entry: JsonValue): entry is PackageRedemption => is(PackageRedemptionSchema, entry))
+		.filter(
+			(entry: JsonValue): entry is PackageRedemption =>
+				z.safeParse(PackageRedemptionSchema, entry).success,
+		)
 		.map((entry) => ({
 			id: entry.id ?? "",
 			patientId: entry.patientId ?? "",
 			redeemedAt: entry.redeemedAt ?? "",
 		}));
 	return {
-		redeemedCount: is(number(), redeemed) ? redeemed : redemptions.length,
+		redeemedCount: z.safeParse(z.number(), redeemed).data ?? redemptions.length,
 		redemptions,
-		totalRedemptions: is(number(), total) ? total : 1,
+		totalRedemptions: z.safeParse(z.number(), total).data ?? 1,
 	};
 }
-
 export interface PackageDefDto extends PackageCounters {
 	branchId: string;
 	createdAt: string;
@@ -184,7 +175,6 @@ export interface PackageDefDto extends PackageCounters {
 	status: string;
 	updatedAt: string;
 }
-
 export function toPackageDefDto(row: typeof healthcarePackageDef.$inferSelect): PackageDefDto {
 	return {
 		...readPackageCounters(row.payload),
@@ -198,7 +188,6 @@ export function toPackageDefDto(row: typeof healthcarePackageDef.$inferSelect): 
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export const fetchPricelistStep = WorkflowStep.name("healthcare-fetch-pricelist")
 	.input(WithIdSchema)
 	.handler(async (input, ctx) => {
@@ -212,7 +201,6 @@ export const fetchPricelistStep = WorkflowStep.name("healthcare-fetch-pricelist"
 		}
 		return row;
 	});
-
 export interface PricelistDto {
 	branchId: string;
 	code: string;
@@ -230,7 +218,6 @@ export interface PricelistDto {
 	updatedAt: string;
 	version: number;
 }
-
 export function toPricelistDto(row: typeof healthcarePricelist.$inferSelect): PricelistDto {
 	return {
 		branchId: row.branch_id,

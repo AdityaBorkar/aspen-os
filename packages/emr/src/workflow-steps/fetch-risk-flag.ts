@@ -1,14 +1,13 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRiskFlag } from "#/db-schemas/psych";
 
-const FetchLatestRiskInputSchema = object({
-	branchId: string(),
-	patientId: string(),
+const FetchLatestRiskInputSchema = z.object({
+	branchId: z.string(),
+	patientId: z.string(),
 });
-
 export const fetchLatestRiskStep = WorkflowStep.name("emr-fetch-latest-risk")
 	.input(FetchLatestRiskInputSchema)
 	.handler(async (input, ctx) => {

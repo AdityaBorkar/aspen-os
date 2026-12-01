@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsChannel } from "#/server/comms/db-schemas";
 import { CHANNEL_EVENTS } from "#/server/comms/pubsub";
@@ -18,14 +18,12 @@ import { fetchChannelStep } from "#/server/comms/workflow-steps/fetch-channel";
 import type { KvStoreUnit } from "#/server/kv-store";
 import { Workflow } from "#/server/workflows";
 
-const TestInputSchema = object({ input: TestChannelSchema });
-
+const TestInputSchema = z.object({ input: TestChannelSchema });
 export function testChannel(kvStore: KvStoreUnit) {
 	return Workflow.name("comms.channel.test")
 		.input(TestInputSchema)
 		.handler(async ({ input }, ctx) => {
 			const channel = await ctx.step.run(fetchChannelStep, { id: input.id });
-
 			if (channel.source === CHANNEL_SOURCE.HOST) {
 				throw new Error(
 					"Host channels are provisioned by the system and are already verified; run channels.test on a tenant (BYOC) channel.",
@@ -39,7 +37,6 @@ export function testChannel(kvStore: KvStoreUnit) {
 			if (!input.recipientAddress) {
 				throw new Error("recipientAddress is required to verify a channel.");
 			}
-
 			const credential = await resolveChannelCredential(channel, kvStore);
 			const kind = providerKindForChannel(channel.type, credential);
 			const adapter = createAdapter(channel.type);
@@ -49,7 +46,6 @@ export function testChannel(kvStore: KvStoreUnit) {
 				);
 			}
 			const testedAt = new Date();
-
 			try {
 				await adapter.test({
 					channel,
@@ -57,17 +53,14 @@ export function testChannel(kvStore: KvStoreUnit) {
 					kind,
 					recipientAddress: input.recipientAddress,
 				});
-
 				const [row] = await ctx.db
 					.update(commsChannel)
 					.set({ last_tested_at: testedAt, updated_at: testedAt, verified_at: testedAt })
 					.where(eq(commsChannel.id, input.id))
 					.returning();
-
 				if (!row) {
 					throw new Error(`Channel with id "${input.id}" not found.`);
 				}
-
 				await auditAndPublish(ctx, {
 					action: AUDIT_ACTION.TESTED,
 					crudAction: "update",
@@ -79,7 +72,6 @@ export function testChannel(kvStore: KvStoreUnit) {
 					},
 					newState: { ok: true },
 				});
-
 				return row;
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
@@ -91,13 +83,11 @@ export function testChannel(kvStore: KvStoreUnit) {
 						updated_at: testedAt,
 					})
 					.where(eq(commsChannel.id, input.id));
-
 				await ctx.pubsub.publish(CHANNEL_EVENTS.TESTED, {
 					at: testedAt.toISOString(),
 					channelId: input.id,
 					ok: false,
 				});
-
 				throw error;
 			}
 		});

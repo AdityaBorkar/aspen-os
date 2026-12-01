@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { SchemaError } from "@standard-schema/utils";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { workflowRuns, workflowSteps } from "#/server/db/schema";
 import type { ChildLogger } from "#/server/log";
@@ -20,7 +20,7 @@ import type {
 	WorkflowStepInstance,
 } from "./types";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 function durationMs(startedAt: Date, completedAt: Date): number {
 	return completedAt.getTime() - startedAt.getTime();
@@ -183,7 +183,7 @@ export class WorkflowEngine {
 
 	private resolveDb(): DrizzleDB {
 		const storeDb = context.getStore()?.db;
-		// SAFETY: RunOptions.db and the engine db share the same postgres-js drizzle instance type.
+		// SAFETY: RunOptions.db and the engine db share the same built-in Postgres drizzle instance type.
 		const fallbackDb = this.defaultOptions?.db;
 		const db = storeDb ?? fallbackDb;
 		if (!db) {
@@ -351,7 +351,7 @@ export class WorkflowEngine {
 				audit,
 				auth,
 				config: effectiveOptions.config ?? {},
-				// SAFETY: the resolved db is a valid postgres-js drizzle instance for the merged schemas.
+				// SAFETY: the resolved db is a valid built-in Postgres drizzle instance for the merged schemas.
 				db: store.db,
 				log,
 				pubsub,

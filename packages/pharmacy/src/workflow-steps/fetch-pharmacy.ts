@@ -1,6 +1,6 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareGrn,
@@ -19,8 +19,7 @@ import type {
 	HealthcareStockTransfer,
 } from "#/db-schemas/pharmacy";
 
-const ByIdSchema = object({ id: string() });
-
+const ByIdSchema = z.object({ id: z.string() });
 export const fetchPharmacyItemStep = WorkflowStep.name("pharmacy-fetch-pharmacy-item")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcarePharmacyItem> => {
@@ -34,7 +33,6 @@ export const fetchPharmacyItemStep = WorkflowStep.name("pharmacy-fetch-pharmacy-
 		}
 		return row;
 	});
-
 export const fetchPharmacyBatchStep = WorkflowStep.name("pharmacy-fetch-pharmacy-batch")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcarePharmacyBatch> => {
@@ -48,7 +46,6 @@ export const fetchPharmacyBatchStep = WorkflowStep.name("pharmacy-fetch-pharmacy
 		}
 		return row;
 	});
-
 export const fetchPharmacySaleStep = WorkflowStep.name("pharmacy-fetch-pharmacy-sale")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcarePharmacySale> => {
@@ -62,7 +59,6 @@ export const fetchPharmacySaleStep = WorkflowStep.name("pharmacy-fetch-pharmacy-
 		}
 		return row;
 	});
-
 export const fetchPurchaseOrderStep = WorkflowStep.name("pharmacy-fetch-purchase-order")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcarePurchaseOrder> => {
@@ -76,7 +72,6 @@ export const fetchPurchaseOrderStep = WorkflowStep.name("pharmacy-fetch-purchase
 		}
 		return row;
 	});
-
 export const fetchGrnStep = WorkflowStep.name("pharmacy-fetch-grn")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareGrn> => {
@@ -90,7 +85,6 @@ export const fetchGrnStep = WorkflowStep.name("pharmacy-fetch-grn")
 		}
 		return row;
 	});
-
 export const fetchStockTransferStep = WorkflowStep.name("pharmacy-fetch-stock-transfer")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareStockTransfer> => {

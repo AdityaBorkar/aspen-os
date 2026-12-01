@@ -58,12 +58,12 @@ async function resolveEmployees(db: Db, employeeIds: string[]): Promise<Resolved
 	// declarations reference the package-local `#/*` alias, which would resolve
 	// to this package's own sources. Query the tables directly so the
 	// dependency stays one-directional (module `$dependencies = ["hrCore"]`).
-	const employeeRows = await db.execute<{ id: string }>(
+	const { rows: employeeRows } = await db.execute<{ id: string }>(
 		sql`SELECT id FROM employee WHERE id IN (${inList(employeeIds)})`,
 	);
 	const foundIds = new Set(employeeRows.map((row) => row.id));
 
-	const hrUserRows = await db.execute<{
+	const { rows: hrUserRows } = await db.execute<{
 		employeeId: string;
 		hrUserId: string;
 		userId: string;
@@ -116,20 +116,20 @@ export async function resolveRecipients(
 	};
 
 	if (type === "all") {
-		const activeEmployees = await db.execute<{ id: string }>(
+		const { rows: activeEmployees } = await db.execute<{ id: string }>(
 			sql`SELECT id FROM employee WHERE status = 'active'`,
 		);
 		await pushEmployees(activeEmployees.map((row) => row.id));
 	} else if (type === "groups") {
 		if (ids.length > 0) {
-			const memberRows = await db.execute<{ employeeId: string }>(
+			const { rows: memberRows } = await db.execute<{ employeeId: string }>(
 				sql`SELECT employee_id AS "employeeId" FROM employee_group_member WHERE group_id IN (${inList(ids)})`,
 			);
 			const employeeIds = [...new Set(memberRows.map((row) => row.employeeId))];
 			await pushEmployees(employeeIds);
 		}
 	} else if (type === "hr_users") {
-		const activeHrUsers = await db.execute<{ hrUserId: string; userId: string }>(
+		const { rows: activeHrUsers } = await db.execute<{ hrUserId: string; userId: string }>(
 			sql`SELECT id AS "hrUserId", user_id AS "userId" FROM hr_user WHERE is_active = true`,
 		);
 		recipients.push(
@@ -165,7 +165,7 @@ export async function validateAudienceStrongRefs(
 	}
 
 	if (type === "groups") {
-		const rows = await db.execute<{ id: string }>(
+		const { rows } = await db.execute<{ id: string }>(
 			sql`SELECT id FROM employee_group WHERE id IN (${inList(ids)})`,
 		);
 		throwOnMissing(ids, new Set(rows.map((row) => row.id)), "Unknown employee group ids");

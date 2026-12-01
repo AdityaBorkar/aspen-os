@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -10,16 +10,21 @@ import { fetchPricelistStep, toPricelistDto } from "#/workflow-steps/fetch-servi
 import { todayDateString } from "#/workflows/pricelists/shared";
 
 export const getPricelist = Workflow.name("healthcare.pricelists.get")
-	.input(object({ input: PricelistIdSchema }))
+	.input(z.object({ input: PricelistIdSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PricelistIdSchema, input);
+		const parsed = z.parse(PricelistIdSchema, input);
 		const row = await ctx.step.run(fetchPricelistStep, { id: parsed.id });
 		return toPricelistDto(row);
 	});
-
 function rangesOverlap(
-	current: { from: string | null; to: string | null },
-	existing: { from: string | null; to: string | null },
+	current: {
+		from: string | null;
+		to: string | null;
+	},
+	existing: {
+		from: string | null;
+		to: string | null;
+	},
 ): boolean {
 	let start: string | null | undefined = undefined;
 	if (current.from && existing.from) {
@@ -38,11 +43,10 @@ function rangesOverlap(
 	}
 	return start <= end;
 }
-
 export const publishPricelist = Workflow.name("healthcare.pricelists.publish")
-	.input(object({ input: PublishPricelistSchema }))
+	.input(z.object({ input: PublishPricelistSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PublishPricelistSchema, input);
+		const parsed = z.parse(PublishPricelistSchema, input);
 		const existing = await ctx.step.run(fetchPricelistStep, { id: parsed.id });
 		if (existing.status === "published") {
 			throw new Error(`Pricelist "${existing.code}" is already published.`);
@@ -55,7 +59,6 @@ export const publishPricelist = Workflow.name("healthcare.pricelists.publish")
 		if (effectiveTo && effectiveTo < effectiveFrom) {
 			throw new Error("Effective-to cannot be before effective-from.");
 		}
-
 		const siblings = await ctx.step.run("load-siblings", async () =>
 			ctx.db
 				.select()
@@ -82,7 +85,6 @@ export const publishPricelist = Workflow.name("healthcare.pricelists.publish")
 				);
 			}
 		}
-
 		const [row] = await ctx.step.run("publish-pricelist", async () =>
 			ctx.db
 				.update(healthcarePricelist)
@@ -115,11 +117,10 @@ export const publishPricelist = Workflow.name("healthcare.pricelists.publish")
 		});
 		return toPricelistDto(row);
 	});
-
 export const retirePricelist = Workflow.name("healthcare.pricelists.retire")
-	.input(object({ input: PricelistIdSchema }))
+	.input(z.object({ input: PricelistIdSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PricelistIdSchema, input);
+		const parsed = z.parse(PricelistIdSchema, input);
 		const existing = await ctx.step.run(fetchPricelistStep, { id: parsed.id });
 		if (existing.status === "inactive") {
 			throw new Error(`Pricelist "${existing.code}" is already retired.`);

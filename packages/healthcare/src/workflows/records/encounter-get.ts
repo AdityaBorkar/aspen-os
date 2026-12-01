@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareSoapNote } from "#/db-schemas/allopathy";
 import {
@@ -19,12 +19,11 @@ import { RECORDS_EVENTS } from "#/pubsub";
 import { EncounterGetSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const EncounterGetInputSchema = object({ input: EncounterGetSchema });
-
+const EncounterGetInputSchema = z.object({ input: EncounterGetSchema });
 export const encounterGet = Workflow.name("healthcare.records.encounter-get")
 	.input(EncounterGetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(EncounterGetSchema, input);
+		const parsed = z.parse(EncounterGetSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [encounter, vitals, soap, diagnoses, prescriptions, orders, addenda, discharges, docs] =
 			await ctx.step.run("load-encounter", async () =>
@@ -125,7 +124,6 @@ export const encounterGet = Workflow.name("healthcare.records.encounter-get")
 		if (!found && addenda.length === 0 && discharges.length === 0 && docs.length === 0) {
 			throw new Error("Encounter not found; verify the encounter id and retry");
 		}
-
 		await ctx.step.run("audit-view", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.VIEWED,
@@ -141,7 +139,6 @@ export const encounterGet = Workflow.name("healthcare.records.encounter-get")
 				id: parsed.encounterId,
 			});
 		});
-
 		return {
 			addenda: addenda.map((row) => ({
 				authorId: row.author_id,

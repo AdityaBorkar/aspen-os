@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryAdditionalCost } from "#/db-schemas/additional-cost";
 import { inventoryStockEntry } from "#/db-schemas/stock-entry";
@@ -10,13 +10,12 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertReturned } from "#/workflows/utils";
 
 export const createStockEntry = Workflow.name("inventory.stock-entry.create")
-	.input(object({ input: CreateStockEntrySchema }))
+	.input(z.object({ input: CreateStockEntrySchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateStockEntrySchema, input);
+		const parsed = z.parse(CreateStockEntrySchema, input);
 		const headerSource = parsed.sourceWarehouseId ?? null;
 		const headerTarget = parsed.targetWarehouseId ?? null;
 		validateHeaderWarehouses(parsed.purpose, headerSource, headerTarget);
-
 		const entry = await ctx.db.transaction(async (tx) => {
 			const [header] = await tx
 				.insert(inventoryStockEntry)
@@ -37,7 +36,6 @@ export const createStockEntry = Workflow.name("inventory.stock-entry.create")
 				})
 				.returning();
 			const created = assertReturned(header, "Failed to create stock entry.");
-
 			await tx.insert(inventoryStockEntryItem).values(
 				parsed.items.map((item) => ({
 					allow_negative_stock: item.allowNegativeStock ?? null,
@@ -61,7 +59,6 @@ export const createStockEntry = Workflow.name("inventory.stock-entry.create")
 					valuation_method: item.valuationMethod ?? null,
 				})),
 			);
-
 			const costs = parsed.additionalCosts ?? [];
 			if (costs.length > 0) {
 				await tx.insert(inventoryAdditionalCost).values(
@@ -75,7 +72,6 @@ export const createStockEntry = Workflow.name("inventory.stock-entry.create")
 			}
 			return created;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -83,6 +79,5 @@ export const createStockEntry = Workflow.name("inventory.stock-entry.create")
 			entityType: AUDIT_ENTITY_TYPE.STOCK_ENTRY,
 			newState: { id: entry.id, purpose: entry.purpose, status: entry.status },
 		});
-
 		return entry;
 	});

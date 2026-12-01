@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { users } from "@aspen-os/platform/server/db-schemas";
 import { asc, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { serviceProviderUser } from "#/db-schemas";
 import { IdSchema, LimitSchema, OffsetSchema } from "#/types";
@@ -9,7 +9,7 @@ import { requireServiceProvider } from "#/utils/require-sp";
 
 export const listSpUsers = Workflow.name("sp.users")
 	.input(
-		object({
+		z.object({
 			limit: LimitSchema,
 			offset: OffsetSchema,
 			spId: IdSchema,
@@ -17,9 +17,7 @@ export const listSpUsers = Workflow.name("sp.users")
 	)
 	.handler(async (input, ctx) => {
 		const { spId } = input;
-
 		await requireServiceProvider(ctx, spId);
-
 		return ctx.step.run("query", async () =>
 			ctx.db
 				.select({

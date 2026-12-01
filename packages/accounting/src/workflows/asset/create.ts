@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingAsset,
@@ -19,8 +19,7 @@ import {
 import type { DepreciationFrequency, DepreciationMethod } from "#/utils/constants";
 import { roundMoney, todayDateOnly, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateAssetSchema });
-
+const InputSchema = z.object({ input: CreateAssetSchema });
 function toDepreciationMethod(value: string): DepreciationMethod {
 	if (value === DEPRECIATION_METHOD.STRAIGHT_LINE) {
 		return DEPRECIATION_METHOD.STRAIGHT_LINE;
@@ -33,7 +32,6 @@ function toDepreciationMethod(value: string): DepreciationMethod {
 	}
 	throw new Error(`Unsupported depreciation method "${value}".`);
 }
-
 function toDepreciationFrequency(value: string): DepreciationFrequency {
 	if (value === DEPRECIATION_FREQUENCY.MONTHLY) {
 		return DEPRECIATION_FREQUENCY.MONTHLY;
@@ -46,12 +44,10 @@ function toDepreciationFrequency(value: string): DepreciationFrequency {
 	}
 	throw new Error(`Unsupported depreciation frequency "${value}".`);
 }
-
 export const createAsset = Workflow.name("accounting.asset.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAssetSchema, input);
-
+		const parsed = z.parse(CreateAssetSchema, input);
 		const [category] = await ctx.db
 			.select()
 			.from(accountingAssetCategory)
@@ -60,7 +56,6 @@ export const createAsset = Workflow.name("accounting.asset.create")
 		if (!category) {
 			throw new Error(`Asset category "${parsed.categoryId}" not found.`);
 		}
-
 		const method = toDepreciationMethod(
 			parsed.financeBook?.depreciationMethod ?? category.depreciation_method,
 		);
@@ -74,14 +69,12 @@ export const createAsset = Workflow.name("accounting.asset.create")
 		if (residual < 0 || residual >= gross) {
 			throw new Error("Residual value must be non-negative and below gross value.");
 		}
-
 		const availableDate = parsed.availableForUseDate ?? parsed.purchaseDate ?? todayDateOnly();
 		const openingAccumulated = parsed.openingAccumulatedDepreciation ?? 0;
 		if (openingAccumulated < 0 || openingAccumulated >= gross - residual) {
 			throw new Error("Opening accumulated depreciation must be below depreciable value.");
 		}
 		const openingBook = gross - openingAccumulated;
-
 		const [asset] = await ctx.db
 			.insert(accountingAsset)
 			.values({
@@ -107,11 +100,9 @@ export const createAsset = Workflow.name("accounting.asset.create")
 				useful_life_years: life,
 			})
 			.returning();
-
 		if (!asset) {
 			throw new Error("Failed to create asset.");
 		}
-
 		const schedule = buildDepreciationSchedule({
 			availableForUseDate: availableDate,
 			depreciationMethod: method,
@@ -120,7 +111,6 @@ export const createAsset = Workflow.name("accounting.asset.create")
 			residualValue: residual,
 			usefulLifeYears: life,
 		});
-
 		if (schedule.length > 0) {
 			await ctx.db.insert(accountingDepreciationSchedule).values(
 				schedule.map((row) => ({
@@ -132,7 +122,6 @@ export const createAsset = Workflow.name("accounting.asset.create")
 				})),
 			);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -143,6 +132,5 @@ export const createAsset = Workflow.name("accounting.asset.create")
 			});
 			await ctx.pubsub.publish(ASSET_EVENTS.CREATED, { assetId: asset.id });
 		});
-
 		return asset;
 	});

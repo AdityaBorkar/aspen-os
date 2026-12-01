@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyBatch } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -7,22 +7,18 @@ import { BatchReceiveSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPharmacyItemStep } from "#/workflow-steps/fetch-pharmacy";
 
-const BatchReceiveInputSchema = object({ input: BatchReceiveSchema });
-
+const BatchReceiveInputSchema = z.object({ input: BatchReceiveSchema });
 function isExpired(expiry: string): boolean {
 	return new Date(expiry).getTime() < Date.now();
 }
-
 function daysToExpiry(expiry: string): number {
 	return Math.floor((new Date(expiry).getTime() - Date.now()) / 86_400_000);
 }
-
 export const batchReceive = Workflow.name("pharmacy.batch-receive")
 	.input(BatchReceiveInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BatchReceiveSchema, input);
+		const parsed = z.parse(BatchReceiveSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (isExpired(parsed.expiry)) {
 			throw new Error("Batch is expired; expired stock cannot be received — reject the lot.");
 		}
@@ -30,7 +26,6 @@ export const batchReceive = Workflow.name("pharmacy.batch-receive")
 		if (item.branch_id !== branchId) {
 			throw new Error("Item belongs to a different branch; verify the item and retry.");
 		}
-
 		const location = parsed.location ?? parsed.store ?? "main-store";
 		const days = daysToExpiry(parsed.expiry);
 		const created = await ctx.step.run("receive-batch", async () => {
@@ -53,7 +48,6 @@ export const batchReceive = Workflow.name("pharmacy.batch-receive")
 			}
 			return row;
 		});
-
 		const dto = {
 			batchId: created.id,
 			expiry: created.expiry,

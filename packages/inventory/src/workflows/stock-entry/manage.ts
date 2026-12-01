@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryAdditionalCost } from "#/db-schemas/additional-cost";
 import { inventoryStockEntry } from "#/db-schemas/stock-entry";
@@ -20,11 +20,10 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertReturned, paginationOf, whereFrom } from "#/workflows/utils";
 
 export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
-	.input(object({ id: IdSchema, patch: UpdateStockEntrySchema }))
+	.input(z.object({ id: IdSchema, patch: UpdateStockEntrySchema }))
 	.handler(async ({ id, patch }, ctx) => {
-		const parsed = parse(UpdateStockEntrySchema, patch);
+		const parsed = z.parse(UpdateStockEntrySchema, patch);
 		const current = await requireDraftEntry(ctx.db, id);
-
 		const sourceId =
 			parsed.sourceWarehouseId !== undefined
 				? parsed.sourceWarehouseId
@@ -45,7 +44,6 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 				"Row warehouses are captured at creation time: re-supply items when changing header warehouses.",
 			);
 		}
-
 		const values: Partial<typeof inventoryStockEntry.$inferInsert> = {};
 		if (parsed.addToTransit !== undefined) {
 			values.add_to_transit = parsed.addToTransit;
@@ -80,7 +78,6 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 		if (parsed.workOrderId !== undefined) {
 			values.work_order_id = parsed.workOrderId;
 		}
-
 		const updated = await ctx.db.transaction(async (tx) => {
 			const [row] = await tx
 				.update(inventoryStockEntry)
@@ -88,7 +85,6 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 				.where(eq(inventoryStockEntry.id, id))
 				.returning();
 			const next = assertReturned(row, "Failed to update stock entry.");
-
 			if (parsed.items !== undefined) {
 				await tx
 					.delete(inventoryStockEntryItem)
@@ -119,7 +115,6 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 					);
 				}
 			}
-
 			if (parsed.additionalCosts !== undefined) {
 				await tx
 					.delete(inventoryAdditionalCost)
@@ -137,7 +132,6 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 			}
 			return next;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -145,24 +139,20 @@ export const updateStockEntry = Workflow.name("inventory.stock-entry.update")
 			entityType: AUDIT_ENTITY_TYPE.STOCK_ENTRY,
 			newState: { id, status: "draft" },
 		});
-
 		return updated;
 	});
-
 export const cancelStockEntry = Workflow.name("inventory.stock-entry.cancel")
-	.input(object({ input: CancelStockEntrySchema }))
+	.input(z.object({ input: CancelStockEntrySchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CancelStockEntrySchema, input);
+		const parsed = z.parse(CancelStockEntrySchema, input);
 		const reversalIds = await ctx.step.run("reverse-posting", async () =>
 			ctx.db.transaction(async (tx) => reversePosting(tx, parsed.id)),
 		);
-
 		const [entry] = await ctx.db
 			.select()
 			.from(inventoryStockEntry)
 			.where(eq(inventoryStockEntry.id, parsed.id))
 			.limit(1);
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CANCELLED,
 			crudAction: "update",
@@ -170,7 +160,6 @@ export const cancelStockEntry = Workflow.name("inventory.stock-entry.cancel")
 			entityType: AUDIT_ENTITY_TYPE.STOCK_ENTRY,
 			newState: { id: parsed.id, status: "cancelled" },
 		});
-
 		if (entry) {
 			await ctx.pubsub.publish(STOCK_ENTRY_EVENTS.CANCELLED, {
 				postingDate: toDateOnly(entry.posting_date),
@@ -202,17 +191,14 @@ export const cancelStockEntry = Workflow.name("inventory.stock-entry.cancel")
 				),
 			);
 		}
-
 		return { entry, reversalIds };
 	});
-
 export const amendStockEntry = Workflow.name("inventory.stock-entry.amend")
-	.input(object({ input: CancelStockEntrySchema }))
+	.input(z.object({ input: CancelStockEntrySchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CancelStockEntrySchema, input);
+		const parsed = z.parse(CancelStockEntrySchema, input);
 		const draft = await ctx.db.transaction(async (tx) => {
 			await ctx.step.run("reverse-posting", async () => reversePosting(tx, parsed.id));
-
 			const [original] = await tx
 				.select()
 				.from(inventoryStockEntry)
@@ -227,7 +213,6 @@ export const amendStockEntry = Workflow.name("inventory.stock-entry.amend")
 				.select()
 				.from(inventoryAdditionalCost)
 				.where(eq(inventoryAdditionalCost.stock_entry_id, parsed.id));
-
 			const [next] = await tx
 				.insert(inventoryStockEntry)
 				.values({
@@ -284,7 +269,6 @@ export const amendStockEntry = Workflow.name("inventory.stock-entry.amend")
 			}
 			return created;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.AMENDED,
 			crudAction: "create",
@@ -292,14 +276,12 @@ export const amendStockEntry = Workflow.name("inventory.stock-entry.amend")
 			entityType: AUDIT_ENTITY_TYPE.STOCK_ENTRY,
 			newState: { amendFrom: parsed.id, id: draft.id },
 		});
-
 		return draft;
 	});
-
 export const listStockEntries = Workflow.name("inventory.stock-entry.list")
-	.input(object({ filters: StockEntryFiltersSchema }))
+	.input(z.object({ filters: StockEntryFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(StockEntryFiltersSchema, filters);
+		const parsed = z.parse(StockEntryFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (parsed.purpose) {
 			conditions.push(eq(inventoryStockEntry.purpose, parsed.purpose));

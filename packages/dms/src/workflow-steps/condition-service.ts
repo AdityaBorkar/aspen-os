@@ -18,7 +18,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { check, number, pipe, safeParse, string, transform, union } from "valibot";
+import { z } from "zod";
 
 import { dmsFile } from "#/db-schemas";
 import type { FileViewCondition, FileViewSort } from "#/types";
@@ -29,7 +29,6 @@ export interface ConditionContext {
 	classId?: string | null;
 	ownerId?: string | null;
 }
-
 const COLUMN_SQL = {
 	class: sql`${dmsFile.class_id}`,
 	classId: sql`${dmsFile.class_id}`,
@@ -45,7 +44,6 @@ const COLUMN_SQL = {
 	updatedAt: sql`${dmsFile.updated_at}`,
 	uploadedBy: sql`${dmsFile.uploaded_by}`,
 } satisfies Record<string, SQL>;
-
 function columnSql(field: string): SQL | null {
 	if (field in COLUMN_SQL) {
 		// SAFETY: the `in` guard proves `field` is a known column key at runtime,
@@ -54,34 +52,27 @@ function columnSql(field: string): SQL | null {
 	}
 	return null;
 }
-
-const NumericStringSchema = pipe(
-	string(),
-	check((val) => val.trim() !== ""),
-	transform((val) => Number(val)),
-	check((val) => Number.isFinite(val)),
-);
-
-const DateStringSchema = pipe(
-	string(),
-	check((val) => val.trim() !== ""),
-	transform((val) => new Date(val)),
-	check((val) => !Number.isNaN(val.getTime())),
-);
-
+const NumericStringSchema = z
+	.string()
+	.refine((val) => val.trim() !== "")
+	.transform((val) => Number(val))
+	.refine((val) => Number.isFinite(val));
+const DateStringSchema = z
+	.string()
+	.refine((val) => val.trim() !== "")
+	.transform((val) => new Date(val))
+	.refine((val) => !Number.isNaN(val.getTime()));
 function coerceNumber(value: JsonValue): number | null {
-	const parsed = safeParse(union([number(), NumericStringSchema]), value);
-	return parsed.success ? parsed.output : null;
+	const parsed = z.safeParse(z.union([z.number(), NumericStringSchema]), value);
+	return parsed.success ? parsed.data : null;
 }
-
 function parseDate(value: JsonValue): string | null {
 	if (value instanceof Date) {
 		return value.toISOString();
 	}
-	const parsed = safeParse(DateStringSchema, value);
-	return parsed.success ? parsed.output.toISOString() : null;
+	const parsed = z.safeParse(DateStringSchema, value);
+	return parsed.success ? parsed.data.toISOString() : null;
 }
-
 function labelExistsSql(label: string, negated: boolean, joinLabel: boolean): SQL {
 	// Label names resolve via the DMS-local `dms_label_cache` projection,
 	// synced from `masters.label_*` events by the label bridge. DMS never
@@ -115,17 +106,15 @@ function labelExistsSql(label: string, negated: boolean, joinLabel: boolean): SQ
         WHERE el.entity_id = ${dmsFile.id} AND el.entity_type = 'file'
       )`;
 }
-
 /**
  * Builds a drizzle SQL condition for a single view condition over file
  * columns, metadata keys, and label conditions.
  */
 export function buildCondition(cond: FileViewCondition): SQL | null {
 	const { field, operator, value } = cond;
-
 	if (field === "label" || field === "labels") {
-		const parsedLabel = safeParse(string(), value);
-		const label = parsedLabel.success ? parsedLabel.output : "";
+		const parsedLabel = z.safeParse(z.string(), value);
+		const label = parsedLabel.success ? parsedLabel.data : "";
 		if (!label) {
 			return null;
 		}
@@ -143,7 +132,6 @@ export function buildCondition(cond: FileViewCondition): SQL | null {
 		}
 		return null;
 	}
-
 	if (field === "metadata" || field.startsWith("metadata.")) {
 		const key = field === "metadata" ? "" : field.slice("metadata.".length);
 		if (!key) {
@@ -152,30 +140,24 @@ export function buildCondition(cond: FileViewCondition): SQL | null {
 		const path = sql`${dmsFile.metadata}->>${key}`;
 		return buildGenericCondition({ col: path, operator, type: "string", value });
 	}
-
 	if (field.startsWith("classField:")) {
 		throw new Error(
 			`Unsupported condition field "${field}": class field conditions are not filterable.`,
 		);
 	}
-
 	const col = columnSql(field);
 	if (!col) {
 		return null;
 	}
-
 	let type: "date" | "number" | "string" = "string";
 	if (field === "createdAt" || field === "updatedAt" || field === "expiryDate") {
 		type = "date";
 	} else if (field === "size" || field === "version") {
 		type = "number";
 	}
-
 	return buildGenericCondition({ col, operator, type, value });
 }
-
 const NUMBER_OPS = { gt, gte, lt, lte } as const;
-
 function buildGenericCondition(input: {
 	col: SQL;
 	operator: string;
@@ -256,7 +238,6 @@ function buildGenericCondition(input: {
 		}
 	}
 }
-
 /**
  * Builds the combined SQL where clause for an array of view conditions.
  * Unsupported conditions are silently skipped, except class field
@@ -269,7 +250,6 @@ export function buildConditionsWhere(
 	if ((!conditions || conditions.length === 0) && !ctx?.classId && !ctx?.ownerId) {
 		return undefined;
 	}
-
 	const parts: SQL[] = [];
 	for (const cond of conditions ?? []) {
 		const built = buildCondition(cond);
@@ -277,17 +257,14 @@ export function buildConditionsWhere(
 			parts.push(built);
 		}
 	}
-
 	if (ctx?.classId) {
 		parts.push(eq(dmsFile.class_id, ctx.classId));
 	}
 	if (ctx?.ownerId) {
 		parts.push(eq(dmsFile.owner_id, ctx.ownerId));
 	}
-
 	return parts.length > 0 ? and(...parts) : undefined;
 }
-
 /**
  * Resolves a sort list into drizzle order-by expressions. Unsupported fields
  * are skipped; `resolve` maps a field name to a column.

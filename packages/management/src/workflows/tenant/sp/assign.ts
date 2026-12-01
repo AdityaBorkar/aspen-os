@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { TENANT_EVENTS } from "#/pubsub";
@@ -11,29 +11,25 @@ import { fetchTenantStep } from "#/workflow-steps/fetch-tenant";
 
 export const assignServiceProvider = Workflow.name("tenant.assign-sp")
 	.input(
-		object({
+		z.object({
 			serviceProviderId: IdSchema,
 			tenantId: IdSchema,
 		}),
 	)
 	.handler(async (input, ctx) => {
 		const { tenantId, serviceProviderId } = input;
-
 		await ctx.step.run(fetchTenantStep, { id: tenantId });
 		await requireServiceProvider(ctx, serviceProviderId);
-
 		await ctx.step.run("assign", async () => {
 			const [updated] = await ctx.db
 				.update(managedOrganization)
 				.set({ service_provider_id: serviceProviderId, updated_at: new Date() })
 				.where(eq(managedOrganization.id, tenantId))
 				.returning();
-
 			if (!updated) {
 				throw new Error(`Tenant with id "${tenantId}" not found.`);
 			}
 		});
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SP_ASSIGNED,
@@ -42,12 +38,10 @@ export const assignServiceProvider = Workflow.name("tenant.assign-sp")
 				entityType: AUDIT_ENTITY_TYPE.TENANT,
 				newState: { serviceProviderId },
 			});
-
 			await ctx.pubsub.publish(TENANT_EVENTS.SP_ASSIGNED, {
 				serviceProviderId,
 				tenantId,
 			});
 		});
-
 		return ctx.step.run(fetchTenantStep, { id: tenantId });
 	});

@@ -1,20 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterContact } from "#/db-schemas";
 import { CONTACT_EVENTS } from "#/pubsub";
 import { CreateContactSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const CreateInputSchema = object({ input: CreateContactSchema });
-
+const CreateInputSchema = z.object({ input: CreateContactSchema });
 export const createContact = Workflow.name("masters.contact.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateContactSchema, input);
-
+		const parsed = z.parse(CreateContactSchema, input);
 		const name = parsed.name ?? `${parsed.firstName} ${parsed.lastName}`;
-
 		const [contact] = await ctx.db
 			.insert(masterContact)
 			.values({
@@ -33,11 +30,9 @@ export const createContact = Workflow.name("masters.contact.create")
 				type: parsed.type,
 			})
 			.returning();
-
 		if (!contact) {
 			throw new Error("Failed to create contact.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -52,7 +47,6 @@ export const createContact = Workflow.name("masters.contact.create")
 					type: contact.type,
 				},
 			});
-
 			await ctx.pubsub.publish(CONTACT_EVENTS.CREATED, {
 				contact: {
 					id: contact.id,
@@ -62,6 +56,5 @@ export const createContact = Workflow.name("masters.contact.create")
 				entityType: contact.entity_type,
 			});
 		});
-
 		return contact;
 	});

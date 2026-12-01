@@ -1,20 +1,18 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabResult } from "#/db-schemas/diagnostics";
 import { DiagnosticsIdSchema } from "#/schemas/diagnostics";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const DiagnosticsIdInputSchema = object({ input: DiagnosticsIdSchema });
-
+const DiagnosticsIdInputSchema = z.object({ input: DiagnosticsIdSchema });
 export const getOrder = Workflow.name("diagnostics.get-order")
 	.input(DiagnosticsIdInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DiagnosticsIdSchema, input);
+		const parsed = z.parse(DiagnosticsIdSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.id });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
@@ -30,7 +28,6 @@ export const getOrder = Workflow.name("diagnostics.get-order")
 					),
 				),
 		);
-
 		const payload: Record<string, JsonValue> = order.payload;
 		const rawDetail = payload.statusDetail;
 		return {
@@ -54,7 +51,7 @@ export const getOrder = Workflow.name("diagnostics.get-order")
 				version: row.version,
 			})),
 			status: order.status,
-			statusDetail: is(string(), rawDetail) ? rawDetail : "ordered",
+			statusDetail: z.safeParse(z.string(), rawDetail).data ?? "ordered",
 			updatedAt: order.updated_at.toISOString(),
 		};
 	});

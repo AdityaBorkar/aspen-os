@@ -1,20 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMasterVersion } from "#/db-schemas/admin";
 import { MasterVersionFiltersSchema } from "#/schemas/admin";
 import { toMasterVersionDto } from "#/workflow-steps/fetch-admin";
 
-const ListMasterVersionsInputSchema = object({
+const ListMasterVersionsInputSchema = z.object({
 	input: MasterVersionFiltersSchema,
 });
-
 export const listMasterVersions = Workflow.name("healthcare.admin.list-master-versions")
 	.input(ListMasterVersionsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MasterVersionFiltersSchema, input);
+		const parsed = z.parse(MasterVersionFiltersSchema, input);
 		const rows = await ctx.step.run("list-master-versions", async () => {
 			const conditions: SQL[] = [];
 			if (parsed.branchId) {

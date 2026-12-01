@@ -1,11 +1,11 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { masterUnitOfMeasure, masterUomAlias, masterUomVersion } from "#/db-schemas";
 import type { MasterUnitOfMeasure } from "#/db-schemas/unit-of-measure";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export interface AssertUomSymbolUniqueInput {
 	code?: string;

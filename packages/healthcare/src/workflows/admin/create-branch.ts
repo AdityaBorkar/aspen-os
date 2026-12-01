@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareBranch } from "#/db-schemas/branch";
 import { BRANCH_EVENTS } from "#/pubsub";
@@ -14,12 +14,11 @@ import {
 	resolveBranchSubdomain,
 } from "#/workflows/shared/branch-lifecycle";
 
-const CreateBranchInputSchema = object({ input: CreateBranchSchema });
-
+const CreateBranchInputSchema = z.object({ input: CreateBranchSchema });
 export const createBranch = Workflow.name("healthcare.admin.create-branch")
 	.input(CreateBranchInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateBranchSchema, input);
+		const parsed = z.parse(CreateBranchSchema, input);
 		const subdomain = resolveBranchSubdomain(parsed.name, parsed.subdomain);
 		// D6: non-main branches must carry a masters org_branch pointer.
 		const orgBranchCode = assertOrgBranchCode(subdomain, parsed.orgBranchCode);

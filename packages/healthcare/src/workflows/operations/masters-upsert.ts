@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMasterEntry } from "#/db-schemas/operations";
 import { healthcareMasterIntent } from "#/integrations/masters";
@@ -8,12 +8,11 @@ import { OPERATIONS_EVENTS } from "#/pubsub";
 import { UpsertMasterSchema } from "#/schemas/operations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const MastersUpsertInputSchema = object({ input: UpsertMasterSchema });
-
+const MastersUpsertInputSchema = z.object({ input: UpsertMasterSchema });
 export const mastersUpsert = Workflow.name("healthcare.operations.masters-upsert")
 	.input(MastersUpsertInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpsertMasterSchema, input);
+		const parsed = z.parse(UpsertMasterSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [prior] = await ctx.step.run("load-prior", async () =>
 			ctx.db

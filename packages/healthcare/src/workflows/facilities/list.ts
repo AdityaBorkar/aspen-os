@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FacilityFiltersSchema } from "#/schemas/facilities";
 import { toFacilityDto } from "#/workflow-steps/fetch-facility";
 
-const ListFacilitiesInputSchema = object({ input: FacilityFiltersSchema });
-
+const ListFacilitiesInputSchema = z.object({ input: FacilityFiltersSchema });
 export const listFacilities = Workflow.name("healthcare.facilities.list")
 	.input(ListFacilitiesInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FacilityFiltersSchema, input);
+		const parsed = z.parse(FacilityFiltersSchema, input);
 		const limit = parsed.limit ?? 100;
 		const offset = parsed.offset ?? 0;
 		const rows = await ctx.step.run("query-facilities", async () => {

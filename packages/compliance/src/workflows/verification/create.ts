@@ -1,16 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { complianceVerificationRule } from "#/db-schemas";
 import { CreateVerificationRuleSchema } from "#/schemas";
 
-const CreateInputSchema = object({ input: CreateVerificationRuleSchema });
-
+const CreateInputSchema = z.object({ input: CreateVerificationRuleSchema });
 const createVerificationRule = Workflow.name("verification.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(complianceVerificationRule)
 			.values({
@@ -23,11 +21,9 @@ const createVerificationRule = Workflow.name("verification.create")
 				source_module: parsed.sourceModule ?? null,
 			})
 			.returning();
-
 		if (!result) {
 			throw new Error("Database operation returned no result");
 		}
-
 		await ctx.audit.write({
 			action: "created",
 			actorId: ctx.actorId,
@@ -36,8 +32,6 @@ const createVerificationRule = Workflow.name("verification.create")
 			entityType: "verification_rule",
 			newState: result,
 		});
-
 		return result;
 	});
-
 export { createVerificationRule };

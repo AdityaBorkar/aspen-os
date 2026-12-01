@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { commsMessage } from "#/server/comms/db-schemas";
 import { MESSAGE_EVENTS } from "#/server/comms/pubsub";
@@ -65,7 +65,7 @@ export async function handleProviderReceipt(
 }
 
 async function markDelivered(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	message: typeof commsMessage.$inferSelect,
 ): Promise<void> {
 	const at = new Date();
@@ -76,7 +76,7 @@ async function markDelivered(
 }
 
 async function markFailed(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	message: typeof commsMessage.$inferSelect,
 	error: string,
 ): Promise<void> {

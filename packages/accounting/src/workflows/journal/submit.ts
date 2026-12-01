@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, inArray } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingAccount,
@@ -14,8 +14,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { GL_TOLERANCE, parseMoney, roundMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const submitJournalEntry = Workflow.name("accounting.journal.submit")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -30,25 +29,20 @@ export const submitJournalEntry = Workflow.name("accounting.journal.submit")
 		if (existing.status !== "draft") {
 			throw new Error("Only draft journal entries can be submitted.");
 		}
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: existing.posting_date });
-
 		const lines = await ctx.db
 			.select()
 			.from(accountingJournalLine)
 			.where(eq(accountingJournalLine.journal_id, id));
-
 		if (lines.length < 2) {
 			throw new Error("Journal entry requires at least two lines.");
 		}
-
 		const accountIds = [...new Set(lines.map((line) => line.account_id))];
 		const accounts = await ctx.db
 			.select()
 			.from(accountingAccount)
 			.where(inArray(accountingAccount.id, accountIds));
 		const accountsById = new Map(accounts.map((account) => [account.id, account]));
-
 		let totalDebit = 0;
 		let totalCredit = 0;
 		for (const line of lines) {
@@ -65,11 +59,9 @@ export const submitJournalEntry = Workflow.name("accounting.journal.submit")
 			totalDebit = roundMoney(totalDebit + parseMoney(line.debit));
 			totalCredit = roundMoney(totalCredit + parseMoney(line.credit));
 		}
-
 		if (Math.abs(totalDebit - totalCredit) > GL_TOLERANCE) {
 			throw new Error("Journal entry is unbalanced.");
 		}
-
 		await ctx.db.transaction(async (tx) => {
 			await tx
 				.update(accountingJournalEntry)
@@ -90,14 +82,12 @@ export const submitJournalEntry = Workflow.name("accounting.journal.submit")
 				voucherType: "Journal Entry",
 			});
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingJournalEntry)
 			.where(eq(accountingJournalEntry.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Journal entry "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.POSTED,
@@ -108,6 +98,5 @@ export const submitJournalEntry = Workflow.name("accounting.journal.submit")
 			});
 			await ctx.pubsub.publish(JOURNAL_EVENTS.POSTED, { journalId: id });
 		});
-
 		return row;
 	});

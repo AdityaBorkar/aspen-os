@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesOrder, accountingSalesOrderItem } from "#/db-schemas/sales";
 import { SALES_ORDER_EVENTS } from "#/pubsub";
@@ -9,13 +9,11 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ id: string(), items: UpdateSalesOrderItemsSchema });
-
+const InputSchema = z.object({ id: z.string(), items: UpdateSalesOrderItemsSchema });
 export const updateSalesOrderItems = Workflow.name("accounting.sales-order.update-items")
 	.input(InputSchema)
 	.handler(async ({ id, items }, ctx) => {
-		const parsed = parse(UpdateSalesOrderItemsSchema, items);
-
+		const parsed = z.parse(UpdateSalesOrderItemsSchema, items);
 		const [existing] = await ctx.db
 			.select()
 			.from(accountingSalesOrder)
@@ -31,12 +29,10 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 		) {
 			throw new Error("Completed, closed, or cancelled orders cannot be edited.");
 		}
-
 		const currentItems = await ctx.db
 			.select()
 			.from(accountingSalesOrderItem)
 			.where(eq(accountingSalesOrderItem.sales_order_id, id));
-
 		for (const current of currentItems) {
 			const delivered = Number(current.delivered_qty ?? 0);
 			const billed = Number(current.billed_qty ?? 0);
@@ -44,7 +40,6 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 				throw new Error("Order lines with delivered or billed quantity cannot be updated.");
 			}
 		}
-
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -56,7 +51,6 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 			})),
 			taxTemplateId: existing.tax_template_id,
 		});
-
 		await ctx.db
 			.delete(accountingSalesOrderItem)
 			.where(eq(accountingSalesOrderItem.sales_order_id, id));
@@ -79,7 +73,6 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.db
 			.update(accountingSalesOrder)
 			.set({
@@ -89,7 +82,6 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 				updated_at: new Date(),
 			})
 			.where(eq(accountingSalesOrder.id, id));
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -100,7 +92,6 @@ export const updateSalesOrderItems = Workflow.name("accounting.sales-order.updat
 			});
 			await ctx.pubsub.publish(SALES_ORDER_EVENTS.UPDATED, { salesOrderId: id });
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingSalesOrder)

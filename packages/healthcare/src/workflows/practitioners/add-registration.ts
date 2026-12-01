@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePractitionerRegistration } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -8,14 +8,13 @@ import { CreateRegistrationSchema } from "#/schemas/practitioners";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toRegistrationDto } from "#/workflow-steps/fetch-practitioner";
 
-const AddRegistrationInputSchema = object({ input: CreateRegistrationSchema });
-
+const AddRegistrationInputSchema = z.object({ input: CreateRegistrationSchema });
 export const addPractitionerRegistration = Workflow.name(
 	"healthcare.practitioners.add-registration",
 )
 	.input(AddRegistrationInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRegistrationSchema, input);
+		const parsed = z.parse(CreateRegistrationSchema, input);
 		const practitioner = await ctx.step.run(fetchPractitionerStep, {
 			id: parsed.practitionerId,
 		});

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareControlledPrescription } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -7,22 +7,19 @@ import { CreateControlledPrescriptionSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const PrescribeControlledInputSchema = object({
+const PrescribeControlledInputSchema = z.object({
 	input: CreateControlledPrescriptionSchema,
 });
-
 export const prescribeControlled = Workflow.name("emr.psych.prescribe-controlled")
 	.input(PrescribeControlledInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateControlledPrescriptionSchema, input);
+		const parsed = z.parse(CreateControlledPrescriptionSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		// Max-days cap: controlled supply beyond the cap needs a psychiatrist
 		// override with a reason.
 		const cap = parsed.maxDays ?? 30;
@@ -31,7 +28,6 @@ export const prescribeControlled = Workflow.name("emr.psych.prescribe-controlled
 				`Controlled supply is capped at ${cap} days; add a psychiatrist override with a reason for a longer course`,
 			);
 		}
-
 		// Early-refill guard: refilling before the previous supply ran out
 		// needs an override plus a reason.
 		if (parsed.lastRefillAt) {
@@ -45,7 +41,6 @@ export const prescribeControlled = Workflow.name("emr.psych.prescribe-controlled
 				}
 			}
 		}
-
 		const [row] = await ctx.step.run("insert-controlled-prescription", async () =>
 			ctx.db
 				.insert(healthcareControlledPrescription)
@@ -66,7 +61,6 @@ export const prescribeControlled = Workflow.name("emr.psych.prescribe-controlled
 		if (!row) {
 			throw new Error("Failed to record the controlled prescription.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: parsed.override ? AUDIT_ACTION.OVERRIDE : AUDIT_ACTION.CREATED,
@@ -94,7 +88,6 @@ export const prescribeControlled = Workflow.name("emr.psych.prescribe-controlled
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

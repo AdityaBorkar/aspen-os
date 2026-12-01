@@ -1,12 +1,10 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
-export const StatementFiltersSchema = object({
-	accountId: optional(nullable(string())),
-	fiscalYear: optional(nullable(string())),
-	fromDate: optional(nullable(string())),
-	partyId: optional(nullable(string())),
-	toDate: optional(nullable(string())),
+export const StatementFiltersSchema = z.object({
+	accountId: z.optional(z.nullable(z.string())),
+	fiscalYear: z.optional(z.nullable(z.string())),
+	fromDate: z.optional(z.nullable(z.string())),
+	partyId: z.optional(z.nullable(z.string())),
+	toDate: z.optional(z.nullable(z.string())),
 });
-
-export type StatementFilters = InferOutput<typeof StatementFiltersSchema>;
+export type StatementFilters = z.infer<typeof StatementFiltersSchema>;

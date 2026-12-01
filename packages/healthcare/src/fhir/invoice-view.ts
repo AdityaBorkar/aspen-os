@@ -1,5 +1,4 @@
-import { is, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcareInvoice } from "#/db-schemas/billing";
 import type { HealthcareInvoiceLine } from "#/db-schemas/invoice-line";
@@ -11,7 +10,6 @@ export interface FhirInvoiceBundle {
 	chargeItems: FhirChargeItemView[];
 	invoice: FhirInvoiceView;
 }
-
 export type FhirChargeItemStatus =
 	| "aborted"
 	| "billable"
@@ -20,12 +18,10 @@ export type FhirChargeItemStatus =
 	| "not-billable"
 	| "planned"
 	| "unknown";
-
 export interface FhirMoney {
 	currency: string;
 	value: number;
 }
-
 export interface FhirInvoiceView {
 	amountPaid: FhirMoney;
 	balance: FhirMoney;
@@ -39,7 +35,6 @@ export interface FhirInvoiceView {
 	subject: string;
 	totalGross: FhirMoney;
 }
-
 export interface FhirChargeItemView {
 	context: string;
 	encounter: string | null;
@@ -54,22 +49,17 @@ export interface FhirChargeItemView {
 	subject: string;
 	totalPrice: FhirMoney;
 }
-
 const INVOICE_STATUS_VIEW = {
 	draft: INVOICE_STATUS_MAP.DRAFT,
 	final: INVOICE_STATUS_MAP.FINAL,
 	paid: INVOICE_STATUS_MAP.PAID,
 	partial: INVOICE_STATUS_MAP.PARTIAL,
 } as const;
-
 const DEFAULT_CURRENCY = "INR";
-
-const InvoiceFhirOverlaySchema = object({
-	currency: optional(string()),
+const InvoiceFhirOverlaySchema = z.object({
+	currency: z.optional(z.string()),
 });
-
-type InvoiceFhirOverlay = InferOutput<typeof InvoiceFhirOverlaySchema>;
-
+type InvoiceFhirOverlay = z.infer<typeof InvoiceFhirOverlaySchema>;
 function readOverlay(payload: HealthcareInvoice["payload"]): InvoiceFhirOverlay | null {
 	if (payload === null || payload === undefined) {
 		return null;
@@ -78,9 +68,8 @@ function readOverlay(payload: HealthcareInvoice["payload"]): InvoiceFhirOverlay 
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return null;
 	}
-	return is(InvoiceFhirOverlaySchema, raw) ? raw : null;
+	return z.safeParse(InvoiceFhirOverlaySchema, raw).data ?? null;
 }
-
 function mapChargeItemStatus(raw: string): FhirChargeItemStatus {
 	const normalized = raw.trim().toLowerCase();
 	if (normalized === "active" || normalized === "billable") {
@@ -103,7 +92,6 @@ function mapChargeItemStatus(raw: string): FhirChargeItemStatus {
 	}
 	return "unknown";
 }
-
 function isKnownChargeItemStatus(raw: string): boolean {
 	const normalized = raw.trim().toLowerCase();
 	if (normalized === "active" || normalized === "billable" || normalized === "billed") {
@@ -121,7 +109,6 @@ function isKnownChargeItemStatus(raw: string): boolean {
 	}
 	return false;
 }
-
 export function toFhirChargeItemSet(
 	header: HealthcareInvoice,
 	lines: HealthcareInvoiceLine[],
@@ -154,7 +141,6 @@ export function toFhirChargeItemSet(
 		};
 	});
 }
-
 export function toFhirInvoiceView(
 	header: HealthcareInvoice,
 	lines: HealthcareInvoiceLine[],
@@ -165,7 +151,6 @@ export function toFhirInvoiceView(
 	const paid = Number(header.paid);
 	const totalGross = Number.isFinite(total) ? total : 0;
 	const amountPaid = Number.isFinite(paid) ? paid : 0;
-
 	const extension: FhirExtensionInput[] = [];
 	if (header.payer !== null) {
 		extension.push({ url: "urn:aspen-os:payer", valueString: header.payer });
@@ -173,7 +158,6 @@ export function toFhirInvoiceView(
 	if (header.pricelist_id !== null) {
 		extension.push({ url: "urn:aspen-os:pricelist", valueString: header.pricelist_id });
 	}
-
 	return {
 		chargeItems: toFhirChargeItemSet(header, lines),
 		invoice: {

@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabJob } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
@@ -8,22 +8,19 @@ import { CreateLabJobSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const RaiseLabJobInputSchema = object({ input: CreateLabJobSchema });
-
+const RaiseLabJobInputSchema = z.object({ input: CreateLabJobSchema });
 export const raiseLabJob = Workflow.name("emr.dental.raise-lab-job")
 	.input(RaiseLabJobInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateLabJobSchema, input);
+		const parsed = z.parse(CreateLabJobSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		const nowIso = new Date().toISOString();
 		const labJobPayload: Record<string, JsonValue> = {};
 		if (parsed.dueDate) {
@@ -59,7 +56,6 @@ export const raiseLabJob = Workflow.name("emr.dental.raise-lab-job")
 		if (!row) {
 			throw new Error("Failed to raise the lab job.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -81,22 +77,21 @@ export const raiseLabJob = Workflow.name("emr.dental.raise-lab-job")
 				id: row.id,
 			});
 		});
-
 		const spec: Record<string, JsonValue> = row.payload;
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),
-			dueDate: is(string(), spec.dueDate) ? spec.dueDate : null,
+			dueDate: z.safeParse(z.string(), spec.dueDate).data ?? null,
 			encounterId: row.encounter_id,
 			history: row.history,
 			id: row.id,
 			kind: row.kind,
 			labName: row.lab_name,
-			metal: is(string(), spec.metal) ? spec.metal : null,
+			metal: z.safeParse(z.string(), spec.metal).data ?? null,
 			patientId: row.patient_id,
 			planId: row.plan_id,
-			qcNote: is(string(), spec.qcNote) ? spec.qcNote : null,
-			shade: is(string(), spec.shade) ? spec.shade : null,
+			qcNote: z.safeParse(z.string(), spec.qcNote).data ?? null,
+			shade: z.safeParse(z.string(), spec.shade).data ?? null,
 			status: row.status,
 			tooth: row.tooth,
 		};

@@ -1,4 +1,4 @@
-import { minLength, pipe, string } from "valibot";
+import { z } from "zod";
 
 export {
 	EmailSchema,
@@ -8,5 +8,4 @@ export {
 	ScopeTypeSchema,
 	WithIdSchema,
 } from "@aspen-os/platform/server";
-
-export const TimezoneSchema = pipe(string(), minLength(1, "timezone is required"));
+export const TimezoneSchema = z.string().min(1, "timezone is required");

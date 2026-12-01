@@ -1,39 +1,31 @@
-import { boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { NotificationChannelTypeSchema } from "#/server/comms/schemas/enums";
 import { IdSchema } from "#/server/comms/schemas/utils";
 
-export const SetPreferenceSchema = object({
+export const SetPreferenceSchema = z.object({
 	channelType: NotificationChannelTypeSchema,
-	enabled: boolean(),
-	priority: optional(pipe(number(), integer())),
-	type: optional(nullable(string())),
+	enabled: z.boolean(),
+	priority: z.optional(z.number().int()),
+	type: z.optional(z.nullable(z.string())),
 	userId: IdSchema,
 });
-
-export type SetPreferenceInput = InferOutput<typeof SetPreferenceSchema>;
-
-export const PreferenceFiltersSchema = object({
-	channelType: optional(NotificationChannelTypeSchema),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	type: optional(string()),
-	userId: optional(IdSchema),
+export type SetPreferenceInput = z.infer<typeof SetPreferenceSchema>;
+export const PreferenceFiltersSchema = z.object({
+	channelType: z.optional(NotificationChannelTypeSchema),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	type: z.optional(z.string()),
+	userId: z.optional(IdSchema),
 });
-
-export type PreferenceFilters = InferOutput<typeof PreferenceFiltersSchema>;
-
-export const ListPreferencesSchema = object({
-	filters: optional(PreferenceFiltersSchema),
+export type PreferenceFilters = z.infer<typeof PreferenceFiltersSchema>;
+export const ListPreferencesSchema = z.object({
+	filters: z.optional(PreferenceFiltersSchema),
 });
-
-export type ListPreferencesInput = InferOutput<typeof ListPreferencesSchema>;
-
-export const GetPreferenceSchema = object({
+export type ListPreferencesInput = z.infer<typeof ListPreferencesSchema>;
+export const GetPreferenceSchema = z.object({
 	channelType: NotificationChannelTypeSchema,
-	type: optional(nullable(string())),
+	type: z.optional(z.nullable(z.string())),
 	userId: IdSchema,
 });
-
-export type GetPreferenceInput = InferOutput<typeof GetPreferenceSchema>;
+export type GetPreferenceInput = z.infer<typeof GetPreferenceSchema>;

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AppointmentIdSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchAppointmentStep, toAppointmentDto } from "#/workflow-steps/fetch-appointment";
 
-const CheckinInputSchema = object({ input: AppointmentIdSchema });
-
+const CheckinInputSchema = z.object({ input: AppointmentIdSchema });
 export const checkinAppointment = Workflow.name("healthcare.appointments.checkin")
 	.input(CheckinInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AppointmentIdSchema, input);
+		const parsed = z.parse(AppointmentIdSchema, input);
 		const current = await ctx.step.run(fetchAppointmentStep, { id: parsed.id });
 		if (current.status !== "booked") {
 			throw new Error(

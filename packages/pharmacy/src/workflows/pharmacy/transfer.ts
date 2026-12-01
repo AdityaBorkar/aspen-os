@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareStockTransfer } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -7,19 +7,16 @@ import { TransferSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const TransferInputSchema = object({ input: TransferSchema });
-
+const TransferInputSchema = z.object({ input: TransferSchema });
 export const transfer = Workflow.name("pharmacy.transfer")
 	.input(TransferInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TransferSchema, input);
+		const parsed = z.parse(TransferSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const from = parsed.from ?? "store";
-
 		if (from === parsed.to) {
 			throw new Error("Source and destination locations must differ.");
 		}
-
 		const transferNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "transfer" } });
 		const created = await ctx.step.run("create-transfer", async () => {
 			const [row] = await ctx.db
@@ -42,7 +39,6 @@ export const transfer = Workflow.name("pharmacy.transfer")
 			}
 			return row;
 		});
-
 		const dto = {
 			batchId: created.batch_id,
 			from: created.from_location,

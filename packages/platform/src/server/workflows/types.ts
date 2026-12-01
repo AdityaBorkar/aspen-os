@@ -1,5 +1,5 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
@@ -8,7 +8,7 @@ import type { PubSubUnit } from "#/server/pubsub";
 import type { JsonValue, SchemaMap } from "#/server/types";
 import type { ContextOverrides } from "#/server/utils";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 /** A Standard Schema v1 compatible schema. */
 export type StandardSchema<Input = unknown, Output = Input> = StandardSchemaV1<Input, Output>;

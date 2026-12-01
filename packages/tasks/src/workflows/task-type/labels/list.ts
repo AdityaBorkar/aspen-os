@@ -1,12 +1,12 @@
 import { masterLabel } from "@aspen-os/foundation";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/types";
 
 export const listLabels = Workflow.name("task-type.list-labels")
-	.input(object({ projectId: optional(IdSchema) }))
+	.input(z.object({ projectId: z.optional(IdSchema) }))
 	.handler(async ({ projectId }, ctx) =>
 		ctx.step.run("query", async () => {
 			if (projectId) {

@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { masterEntityLabel } from "#/db-schemas";
 import { IdSchema } from "#/types";
 
 export const listEntitiesByLabel = Workflow.name("masters.label.list-by-label")
-	.input(object({ labelId: IdSchema }))
+	.input(z.object({ labelId: IdSchema }))
 	.handler(async ({ labelId }, ctx) =>
 		ctx.step.run("query", async () => {
 			const rows = await ctx.db
@@ -17,7 +17,6 @@ export const listEntitiesByLabel = Workflow.name("masters.label.list-by-label")
 				.from(masterEntityLabel)
 				.where(eq(masterEntityLabel.label_id, labelId))
 				.limit(50);
-
 			return rows;
 		}),
 	);

@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { shiftAssignment } from "#/db-schemas";
 import { ShiftAssignmentFiltersSchema } from "#/types";
 
-const InputSchema = object({
-	filters: optional(ShiftAssignmentFiltersSchema, {}),
+const InputSchema = z.object({
+	filters: z.optional(ShiftAssignmentFiltersSchema).default({}),
 });
-
 export const listShiftAssignments = Workflow.name("hr.shift.assignment.list")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { filters } = input;
-
 		const parsed = filters;
 		const conditions = [];
-
 		if (parsed.employeeId) {
 			conditions.push(eq(shiftAssignment.employee_id, parsed.employeeId));
 		}
@@ -32,8 +29,6 @@ export const listShiftAssignments = Workflow.name("hr.shift.assignment.list")
 		if (parsed.endDate) {
 			conditions.push(sql`${shiftAssignment.end_date} <= ${parsed.endDate}`);
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db.select().from(shiftAssignment).where(whereClause);
 	});

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsAttributeValue } from "#/db-schemas";
 import { UpdateAttributeValueSchema } from "#/schemas";
@@ -8,8 +8,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { stripUndefined } from "#/utils/strip-undefined";
 import { runAuditStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdateAttributeValueSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdateAttributeValueSchema });
 export const updateAttributeValue = Workflow.name("products.attribute.value.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {

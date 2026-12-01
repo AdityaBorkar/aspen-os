@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toFacilityDto } from "#/workflow-steps/fetch-facility";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const CreateFacilityInputSchema = object({ input: CreateFacilitySchema });
-
+const CreateFacilityInputSchema = z.object({ input: CreateFacilitySchema });
 export const createFacility = Workflow.name("healthcare.facilities.create")
 	.input(CreateFacilityInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateFacilitySchema, input);
+		const parsed = z.parse(CreateFacilitySchema, input);
 		const { branchId } = parsed;
 		let code = parsed.code ?? null;
 		if (code) {

@@ -1,54 +1,34 @@
-import {
-	array,
-	integer,
-	maxLength,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ConditionVerificationStatusSchema } from "#/schemas/enums";
 import { BranchIdSchema } from "#/schemas/utils";
 
-const requiredText = (label: string) => pipe(string(), minLength(1, `${label} is required`));
-
-const DiagnosisEntrySchema = object({
+const requiredText = (label: string) => z.string().min(1, `${label} is required`);
+const DiagnosisEntrySchema = z.object({
 	code: requiredText("Diagnosis code"),
-	label: optional(pipe(string(), maxLength(500))),
-	system: picklist(["ICD11", "TM2", "NAMASTE"]),
+	label: z.optional(z.string().max(500)),
+	system: z.enum(["ICD11", "TM2", "NAMASTE"]),
 });
-
-const CreateSoapNoteSchema = object({
+const CreateSoapNoteSchema = z.object({
 	assessment: requiredText("Assessment"),
 	branchId: BranchIdSchema,
-	diagnoses: pipe(
-		array(DiagnosisEntrySchema),
-		minLength(1, "At least one diagnosis is required before prescribing"),
-	),
+	diagnoses: z
+		.array(DiagnosisEntrySchema)
+		.min(1, "At least one diagnosis is required before prescribing"),
 	encounterId: requiredText("Encounter"),
 	objective: requiredText("Objective"),
 	patientId: requiredText("Patient"),
 	plan: requiredText("Plan"),
 	subjective: requiredText("Subjective"),
 });
-
-const UpdateSoapNoteSchema = partial(CreateSoapNoteSchema);
-
-const CreateExamFindingSchema = object({
+const UpdateSoapNoteSchema = CreateSoapNoteSchema.partial();
+const CreateExamFindingSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
 	finding: requiredText("Finding"),
 	patientId: requiredText("Patient"),
-	severity: optional(picklist(["mild", "moderate", "severe"])),
-	system: picklist([
+	severity: z.optional(z.enum(["mild", "moderate", "severe"])),
+	system: z.enum([
 		"general",
 		"cvs",
 		"rs",
@@ -61,15 +41,13 @@ const CreateExamFindingSchema = object({
 		"other",
 	]),
 });
-
-const UpdateExamFindingSchema = partial(CreateExamFindingSchema);
-
-const CreateChronicLogSchema = object({
-	antifungals: optional(pipe(string(), maxLength(1000))),
-	bpDys: optional(pipe(number(), minValue(0), maxValue(300))),
-	bpSys: optional(pipe(number(), minValue(0), maxValue(400))),
+const UpdateExamFindingSchema = CreateExamFindingSchema.partial();
+const CreateChronicLogSchema = z.object({
+	antifungals: z.optional(z.string().max(1000)),
+	bpDys: z.optional(z.number().min(0).max(300)),
+	bpSys: z.optional(z.number().min(0).max(400)),
 	branchId: BranchIdSchema,
-	condition: picklist([
+	condition: z.enum([
 		"diabetes",
 		"hypertension",
 		"tb",
@@ -81,115 +59,100 @@ const CreateChronicLogSchema = object({
 		"thyroid",
 		"other",
 	]),
-	encounterId: optional(pipe(string(), minLength(1))),
-	fundalHeightCm: optional(pipe(number(), minValue(0), maxValue(60))),
-	hba1c: optional(pipe(number(), minValue(0), maxValue(30))),
+	encounterId: z.optional(z.string().min(1)),
+	fundalHeightCm: z.optional(z.number().min(0).max(60)),
+	hba1c: z.optional(z.number().min(0).max(30)),
 	parameter: requiredText("Parameter"),
 	patientId: requiredText("Patient"),
 	unit: requiredText("Unit"),
-	value: number("Value must be a number"),
+	value: z.number("Value must be a number"),
 });
-
-const UpdateChronicLogSchema = partial(CreateChronicLogSchema);
-
-const CreateImmunizationSchema = object({
+const UpdateChronicLogSchema = CreateChronicLogSchema.partial();
+const CreateImmunizationSchema = z.object({
 	branchId: BranchIdSchema,
-	doseNo: pipe(number(), minValue(1, "Dose number must be at least 1")),
-	dueDate: optional(pipe(string(), minLength(1))),
-	givenAt: optional(pipe(string(), minLength(1))),
+	doseNo: z.number().min(1, "Dose number must be at least 1"),
+	dueDate: z.optional(z.string().min(1)),
+	givenAt: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
-	status: picklist(["Due", "Given", "Overdue"]),
+	status: z.enum(["Due", "Given", "Overdue"]),
 	vaccine: requiredText("Vaccine"),
 });
-
-const UpdateImmunizationSchema = partial(CreateImmunizationSchema);
-
-const CreateRegisterEntrySchema = object({
+const UpdateImmunizationSchema = CreateImmunizationSchema.partial();
+const CreateRegisterEntrySchema = z.object({
 	branchId: BranchIdSchema,
-	diagnoses: optional(array(DiagnosisEntrySchema)),
-	encounterId: optional(pipe(string(), minLength(1))),
-	notes: optional(pipe(string(), maxLength(2000))),
+	diagnoses: z.optional(z.array(DiagnosisEntrySchema)),
+	encounterId: z.optional(z.string().min(1)),
+	notes: z.optional(z.string().max(2000)),
 	patientId: requiredText("Patient"),
-	registerType: picklist(["opd", "casualty", "tele", "followup"]),
-	status: picklist(["Draft", "Final"]),
+	registerType: z.enum(["opd", "casualty", "tele", "followup"]),
+	status: z.enum(["Draft", "Final"]),
 });
-
-const UpdateRegisterEntrySchema = partial(CreateRegisterEntrySchema);
-
-const CreateTriageEntrySchema = object({
+const UpdateRegisterEntrySchema = CreateRegisterEntrySchema.partial();
+const CreateTriageEntrySchema = z.object({
 	// Canonical diastolic alias (HEALTHCARE-SPEC §6): the bp_dys column typo
 	// is never renamed in place; new callers may pass bpDia instead.
 	// Normalization prefers bpDys, then bpDia.
-	bpDia: optional(pipe(number(), minValue(0), maxValue(300))),
-	bpDys: optional(pipe(number(), minValue(0), maxValue(300))),
-	bpSys: optional(pipe(number(), minValue(0), maxValue(400))),
+	bpDia: z.optional(z.number().min(0).max(300)),
+	bpDys: z.optional(z.number().min(0).max(300)),
+	bpSys: z.optional(z.number().min(0).max(400)),
 	branchId: BranchIdSchema,
-	encounterId: optional(pipe(string(), minLength(1))),
-	painScore: optional(pipe(number(), minValue(0), maxValue(10))),
+	encounterId: z.optional(z.string().min(1)),
+	painScore: z.optional(z.number().min(0).max(10)),
 	patientId: requiredText("Patient"),
-	priority: picklist(["routine", "urgent", "emergency"]),
-	pulse: optional(pipe(number(), minValue(0), maxValue(300))),
-	rr: optional(pipe(number(), minValue(0), maxValue(120))),
-	spo2: optional(pipe(number(), minValue(0), maxValue(100))),
-	tempC: optional(pipe(number(), minValue(25), maxValue(46))),
+	priority: z.enum(["routine", "urgent", "emergency"]),
+	pulse: z.optional(z.number().min(0).max(300)),
+	rr: z.optional(z.number().min(0).max(120)),
+	spo2: z.optional(z.number().min(0).max(100)),
+	tempC: z.optional(z.number().min(25).max(46)),
 });
-
-const UpdateTriageEntrySchema = partial(CreateTriageEntrySchema);
-
-const SoapNoteFiltersSchema = object({
+const UpdateTriageEntrySchema = CreateTriageEntrySchema.partial();
+const SoapNoteFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(pipe(string(), minLength(1))),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
+	encounterId: z.optional(z.string().min(1)),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
 });
-
-const AllopathyFiltersSchema = object({
+const AllopathyFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
 });
-
-const ProblemStatusSchema = picklist(["active", "resolved"]);
-
-const CreateProblemSchema = object({
+const ProblemStatusSchema = z.enum(["active", "resolved"]);
+const CreateProblemSchema = z.object({
 	branchId: BranchIdSchema,
 	code: requiredText("ICD-11 code"),
-	encounterId: optional(pipe(string(), minLength(1))),
-	label: optional(pipe(string(), maxLength(500))),
+	encounterId: z.optional(z.string().min(1)),
+	label: z.optional(z.string().max(500)),
 	patientId: requiredText("Patient"),
 	status: ProblemStatusSchema,
-	system: picklist(["ICD11", "TM2", "NAMASTE"]),
+	system: z.enum(["ICD11", "TM2", "NAMASTE"]),
 	// Canonical alias (HEALTHCARE-SPEC §§3.2, 5): seeds
 	// healthcare_condition.verification_status on dual-write; defaults to
 	// unconfirmed when absent.
-	verificationStatus: optional(ConditionVerificationStatusSchema),
+	verificationStatus: z.optional(ConditionVerificationStatusSchema),
 });
-
-const UpdateProblemSchema = object({
-	encounterId: optional(pipe(string(), minLength(1))),
+const UpdateProblemSchema = z.object({
+	encounterId: z.optional(z.string().min(1)),
 	problemId: requiredText("Problem"),
 	status: ProblemStatusSchema,
 });
-
-const ProblemListFiltersSchema = object({
+const ProblemListFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 	patientId: requiredText("Patient"),
-	status: optional(ProblemStatusSchema),
+	status: z.optional(ProblemStatusSchema),
 });
-
-const CheckInteractionSchema = object({
-	acknowledged: optional(array(pipe(string(), minLength(1))), []),
-	allergies: optional(array(pipe(string(), minLength(1))), []),
+const CheckInteractionSchema = z.object({
+	acknowledged: z.optional(z.array(z.string().min(1))).default([]),
+	allergies: z.optional(z.array(z.string().min(1))).default([]),
 	branchId: BranchIdSchema,
-	drugs: pipe(array(requiredText("Drug")), minLength(1, "Add at least one drug")),
-	encounterId: optional(pipe(string(), minLength(1))),
+	drugs: z.array(requiredText("Drug")).min(1, "Add at least one drug"),
+	encounterId: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
 });
-
 export {
 	AllopathyFiltersSchema,
 	CheckInteractionSchema,
@@ -211,7 +174,6 @@ export {
 	UpdateSoapNoteSchema,
 	UpdateTriageEntrySchema,
 };
-
 export type {
 	AllopathyFiltersInput as AllopathyFilters,
 	CheckInteractionInput,
@@ -231,21 +193,20 @@ export type {
 	UpdateSoapNoteInput,
 	UpdateTriageEntryInput,
 };
-
-type SoapNoteInput = InferOutput<typeof CreateSoapNoteSchema>;
-type UpdateSoapNoteInput = InferOutput<typeof UpdateSoapNoteSchema>;
-type ExamFindingInput = InferOutput<typeof CreateExamFindingSchema>;
-type UpdateExamFindingInput = InferOutput<typeof UpdateExamFindingSchema>;
-type ChronicLogInput = InferOutput<typeof CreateChronicLogSchema>;
-type UpdateChronicLogInput = InferOutput<typeof UpdateChronicLogSchema>;
-type ImmunizationInput = InferOutput<typeof CreateImmunizationSchema>;
-type UpdateImmunizationInput = InferOutput<typeof UpdateImmunizationSchema>;
-type RegisterEntryInput = InferOutput<typeof CreateRegisterEntrySchema>;
-type UpdateRegisterEntryInput = InferOutput<typeof UpdateRegisterEntrySchema>;
-type TriageEntryInput = InferOutput<typeof CreateTriageEntrySchema>;
-type UpdateTriageEntryInput = InferOutput<typeof UpdateTriageEntrySchema>;
-type SoapNoteFiltersInput = InferOutput<typeof SoapNoteFiltersSchema>;
-type AllopathyFiltersInput = InferOutput<typeof AllopathyFiltersSchema>;
-type CheckInteractionInput = InferOutput<typeof CheckInteractionSchema>;
-type ProblemInput = InferOutput<typeof CreateProblemSchema>;
-type ProblemListFiltersInput = InferOutput<typeof ProblemListFiltersSchema>;
+type SoapNoteInput = z.infer<typeof CreateSoapNoteSchema>;
+type UpdateSoapNoteInput = z.infer<typeof UpdateSoapNoteSchema>;
+type ExamFindingInput = z.infer<typeof CreateExamFindingSchema>;
+type UpdateExamFindingInput = z.infer<typeof UpdateExamFindingSchema>;
+type ChronicLogInput = z.infer<typeof CreateChronicLogSchema>;
+type UpdateChronicLogInput = z.infer<typeof UpdateChronicLogSchema>;
+type ImmunizationInput = z.infer<typeof CreateImmunizationSchema>;
+type UpdateImmunizationInput = z.infer<typeof UpdateImmunizationSchema>;
+type RegisterEntryInput = z.infer<typeof CreateRegisterEntrySchema>;
+type UpdateRegisterEntryInput = z.infer<typeof UpdateRegisterEntrySchema>;
+type TriageEntryInput = z.infer<typeof CreateTriageEntrySchema>;
+type UpdateTriageEntryInput = z.infer<typeof UpdateTriageEntrySchema>;
+type SoapNoteFiltersInput = z.infer<typeof SoapNoteFiltersSchema>;
+type AllopathyFiltersInput = z.infer<typeof AllopathyFiltersSchema>;
+type CheckInteractionInput = z.infer<typeof CheckInteractionSchema>;
+type ProblemInput = z.infer<typeof CreateProblemSchema>;
+type ProblemListFiltersInput = z.infer<typeof ProblemListFiltersSchema>;

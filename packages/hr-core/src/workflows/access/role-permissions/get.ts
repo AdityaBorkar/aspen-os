@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { hrPermission, hrRolePermission } from "#/db-schemas";
 
-const InputSchema = object({
-	roleId: pipe(string(), minLength(1, "roleId is required")),
+const InputSchema = z.object({
+	roleId: z.string().min(1, "roleId is required"),
 });
-
 export const getRolePermissions = Workflow.name("hr.access.get-role-permissions")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { roleId } = input;
-
 		return ctx.db
 			.select({
 				action: hrPermission.action,

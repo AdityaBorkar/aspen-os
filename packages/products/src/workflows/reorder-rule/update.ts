@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsReorderRule } from "#/db-schemas";
 import { REORDER_RULE_EVENTS } from "#/pubsub";
@@ -10,8 +10,7 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchReorderRuleStep } from "#/workflow-steps/fetch";
 import { eventChanges, runAuditNotifyStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdateReorderRuleSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdateReorderRuleSchema });
 export const updateReorderRule = Workflow.name("products.reorder-rule.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {

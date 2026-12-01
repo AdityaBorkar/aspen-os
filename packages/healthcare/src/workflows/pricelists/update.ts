@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePricelist } from "#/db-schemas/billing";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { UpdatePricelistSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPricelistStep, toPricelistDto } from "#/workflow-steps/fetch-service";
 
-const UpdatePricelistInputSchema = object({ input: UpdatePricelistSchema });
-
+const UpdatePricelistInputSchema = z.object({ input: UpdatePricelistSchema });
 export const updatePricelist = Workflow.name("healthcare.pricelists.update")
 	.input(UpdatePricelistInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdatePricelistSchema, input);
+		const parsed = z.parse(UpdatePricelistSchema, input);
 		const existing = await ctx.step.run(fetchPricelistStep, { id: parsed.id });
 		if (existing.status !== "draft") {
 			throw new Error(

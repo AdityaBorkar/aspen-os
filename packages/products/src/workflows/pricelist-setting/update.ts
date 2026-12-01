@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsPricelistSetting } from "#/db-schemas";
 import { UpdatePricelistSettingsSchema } from "#/schemas";
@@ -10,8 +10,7 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchPriceListStep } from "#/workflow-steps/fetch";
 import { runAuditStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ patch: UpdatePricelistSettingsSchema });
-
+const UpdateInputSchema = z.object({ patch: UpdatePricelistSettingsSchema });
 export const updatePricelistSettings = Workflow.name("products.pricelist-setting.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ patch }, ctx) => {

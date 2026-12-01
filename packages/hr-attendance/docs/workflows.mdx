@@ -6,7 +6,7 @@ icon: IconListCheck
 
 The hr-attendance module exposes workflow groups via `p.hrAttendance`: `attendance`, `overtime`, and `shift`.
 
-Create inputs are Valibot-validated `{ input: Create*Input }`, update is `{ id, patch: Update*Input }` where `undefined` leaves a column untouched. Every command audit-logs and, where listed, publishes a domain event.
+Create inputs are Zod-validated `{ input: Create*Input }`, update is `{ id, patch: Update*Input }` where `undefined` leaves a column untouched. Every command audit-logs and, where listed, publishes a domain event.
 
 ## Features
 

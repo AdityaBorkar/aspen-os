@@ -1,4 +1,4 @@
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { DOMAIN_REGEX } from "#/schemas/utils";
 import {
@@ -16,14 +16,16 @@ const WIDGET_CONFIG_SCHEMAS = {
 	[WIDGET_TYPE.LIST]: ListConfigSchema,
 	[WIDGET_TYPE.METRIC]: MetricConfigSchema,
 } as const;
-
 export function parseWidgetConfig(type: WidgetType, config: WidgetConfig): WidgetConfig {
-	return parse(WIDGET_CONFIG_SCHEMAS[type], config);
+	return z.parse(WIDGET_CONFIG_SCHEMAS[type], config);
 }
-
 export function assertWidgetDatasource(
 	type: WidgetType,
-	input: { domain?: string | null; filter?: unknown; viewId?: string | null },
+	input: {
+		domain?: string | null;
+		filter?: unknown;
+		viewId?: string | null;
+	},
 ): void {
 	if (type === WIDGET_TYPE.EMBED) {
 		if (input.domain || input.filter || input.viewId) {
@@ -31,14 +33,12 @@ export function assertWidgetDatasource(
 		}
 		return;
 	}
-
 	if (!input.domain) {
 		throw new Error(`Widget type "${type}" requires a datasource domain`);
 	}
 	if (!DOMAIN_REGEX.test(input.domain)) {
 		throw new Error("Domain must follow the <module>:<entity> convention (e.g. workspace:draft)");
 	}
-
 	const hasFilter = input.filter != null;
 	const hasView = Boolean(input.viewId);
 	const datasourceMessage = "A widget datasource requires exactly one of filter or viewId";

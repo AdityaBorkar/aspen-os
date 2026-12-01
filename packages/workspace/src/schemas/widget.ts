@@ -1,18 +1,4 @@
-import {
-	array,
-	check,
-	integer,
-	maxLength,
-	nullable,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-	union,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	EmbedKindSchema,
@@ -22,141 +8,111 @@ import {
 } from "#/schemas/enums";
 import { JsonValueSchema } from "#/schemas/json";
 import { NameSchema } from "#/schemas/utils";
-
 // Local filter-condition shape for widget datasources. Filter views themselves
 // live in `p.workspace.filterViews`; widgets keep only an inline
 // filter or a soft `viewId` reference to a filter view.
-const WidgetFilterConditionSchema = object({
-	field: pipe(
-		string(),
-		maxLength(255),
-		check((val) => val.length > 0, "Condition field is required"),
-	),
-	operator: pipe(
-		string(),
-		maxLength(64),
-		check((val) => val.length > 0, "Condition operator is required"),
-	),
-	value: optional(JsonValueSchema),
+const WidgetFilterConditionSchema = z.object({
+	field: z
+		.string()
+		.max(255)
+		.refine((val) => val.length > 0, "Condition field is required"),
+	operator: z
+		.string()
+		.max(64)
+		.refine((val) => val.length > 0, "Condition operator is required"),
+	value: z.optional(JsonValueSchema),
 });
-
-export type WidgetFilterCondition = InferOutput<typeof WidgetFilterConditionSchema>;
-
-export const WidgetRangeSchema = object({
-	from: optional(nullable(string())),
+export type WidgetFilterCondition = z.infer<typeof WidgetFilterConditionSchema>;
+export const WidgetRangeSchema = z.object({
+	from: z.optional(z.nullable(z.string())),
 	preset: RangePresetSchema,
-	to: optional(nullable(string())),
+	to: z.optional(z.nullable(z.string())),
 });
-
-export type WidgetRange = InferOutput<typeof WidgetRangeSchema>;
-
-export const MetricConfigSchema = object({
+export type WidgetRange = z.infer<typeof WidgetRangeSchema>;
+export const MetricConfigSchema = z.object({
 	aggregation: WidgetAggregationSchema,
-	field: optional(string()),
-	range: optional(WidgetRangeSchema),
+	field: z.optional(z.string()),
+	range: z.optional(WidgetRangeSchema),
 });
-
-export type MetricConfig = InferOutput<typeof MetricConfigSchema>;
-
-export const BreakdownConfigSchema = object({
-	field: string(),
-	limit: optional(pipe(number(), integer())),
-	order: optional(picklist(["asc", "desc"])),
-	range: optional(WidgetRangeSchema),
+export type MetricConfig = z.infer<typeof MetricConfigSchema>;
+export const BreakdownConfigSchema = z.object({
+	field: z.string(),
+	limit: z.optional(z.number().int()),
+	order: z.optional(z.enum(["asc", "desc"])),
+	range: z.optional(WidgetRangeSchema),
 });
-
-export type BreakdownConfig = InferOutput<typeof BreakdownConfigSchema>;
-
-export const ListConfigSchema = object({
-	columns: optional(array(string())),
-	limit: optional(pipe(number(), integer())),
-	range: optional(WidgetRangeSchema),
+export type BreakdownConfig = z.infer<typeof BreakdownConfigSchema>;
+export const ListConfigSchema = z.object({
+	columns: z.optional(z.array(z.string())),
+	limit: z.optional(z.number().int()),
+	range: z.optional(WidgetRangeSchema),
 });
-
-export type ListConfig = InferOutput<typeof ListConfigSchema>;
-
-export const EmbedConfigSchema = object({
-	content: string(),
-	height: optional(number()),
+export type ListConfig = z.infer<typeof ListConfigSchema>;
+export const EmbedConfigSchema = z.object({
+	content: z.string(),
+	height: z.optional(z.number()),
 	kind: EmbedKindSchema,
 });
-
-export type EmbedConfig = InferOutput<typeof EmbedConfigSchema>;
-
-export const WidgetConfigSchema = union([
+export type EmbedConfig = z.infer<typeof EmbedConfigSchema>;
+export const WidgetConfigSchema = z.union([
 	MetricConfigSchema,
 	BreakdownConfigSchema,
 	ListConfigSchema,
 	EmbedConfigSchema,
 ]);
-
-export type WidgetConfig = InferOutput<typeof WidgetConfigSchema>;
-
+export type WidgetConfig = z.infer<typeof WidgetConfigSchema>;
 // oxlint-disable eslint/id-length
-export const WidgetPlacementSchema = object({
-	h: number(),
-	w: number(),
-	widgetId: string(),
-	x: number(),
-	y: number(),
+export const WidgetPlacementSchema = z.object({
+	h: z.number(),
+	w: z.number(),
+	widgetId: z.string(),
+	x: z.number(),
+	y: z.number(),
 });
 // oxlint-enable eslint/id-length
-
-export type WidgetPlacement = InferOutput<typeof WidgetPlacementSchema>;
-
-export const AddWidgetSchema = object({
+export type WidgetPlacement = z.infer<typeof WidgetPlacementSchema>;
+export const AddWidgetSchema = z.object({
 	config: WidgetConfigSchema,
-	dashboardId: string(),
-	domain: optional(nullable(string())),
-	filter: optional(nullable(array(WidgetFilterConditionSchema))),
+	dashboardId: z.string(),
+	domain: z.optional(z.nullable(z.string())),
+	filter: z.optional(z.nullable(z.array(WidgetFilterConditionSchema))),
 	title: NameSchema,
 	type: WidgetTypeSchema,
-	viewId: optional(nullable(string())),
+	viewId: z.optional(z.nullable(z.string())),
 });
-
-export type AddWidgetInput = InferOutput<typeof AddWidgetSchema>;
-
-export const UpdateWidgetSchema = object({
-	config: optional(WidgetConfigSchema),
-	domain: optional(nullable(string())),
-	filter: optional(nullable(array(WidgetFilterConditionSchema))),
-	title: optional(NameSchema),
-	type: optional(WidgetTypeSchema),
-	viewId: optional(nullable(string())),
+export type AddWidgetInput = z.infer<typeof AddWidgetSchema>;
+export const UpdateWidgetSchema = z.object({
+	config: z.optional(WidgetConfigSchema),
+	domain: z.optional(z.nullable(z.string())),
+	filter: z.optional(z.nullable(z.array(WidgetFilterConditionSchema))),
+	title: z.optional(NameSchema),
+	type: z.optional(WidgetTypeSchema),
+	viewId: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateWidgetInput = InferOutput<typeof UpdateWidgetSchema>;
-
-export const MoveWidgetSchema = object({
-	id: string(),
+export type UpdateWidgetInput = z.infer<typeof UpdateWidgetSchema>;
+export const MoveWidgetSchema = z.object({
+	id: z.string(),
 	placement: WidgetPlacementSchema,
 });
-
-export type MoveWidgetInput = InferOutput<typeof MoveWidgetSchema>;
-
-export const RefreshWidgetSchema = object({
-	error: optional(nullable(string())),
-	id: string(),
+export type MoveWidgetInput = z.infer<typeof MoveWidgetSchema>;
+export const RefreshWidgetSchema = z.object({
+	error: z.optional(z.nullable(z.string())),
+	id: z.string(),
 });
-
-export type RefreshWidgetInput = InferOutput<typeof RefreshWidgetSchema>;
-
-export const WidgetFiltersSchema = object({
-	dashboardId: string(),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type RefreshWidgetInput = z.infer<typeof RefreshWidgetSchema>;
+export const WidgetFiltersSchema = z.object({
+	dashboardId: z.string(),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type WidgetFilters = InferOutput<typeof WidgetFiltersSchema>;
-
-export const WidgetSnapshotSchema = object({
+export type WidgetFilters = z.infer<typeof WidgetFiltersSchema>;
+export const WidgetSnapshotSchema = z.object({
 	config: WidgetConfigSchema,
-	domain: optional(nullable(string())),
-	filter: optional(nullable(array(WidgetFilterConditionSchema))),
-	id: optional(string()),
+	domain: z.optional(z.nullable(z.string())),
+	filter: z.optional(z.nullable(z.array(WidgetFilterConditionSchema))),
+	id: z.optional(z.string()),
 	title: NameSchema,
 	type: WidgetTypeSchema,
-	viewId: optional(nullable(string())),
+	viewId: z.optional(z.nullable(z.string())),
 });
-
-export type WidgetSnapshot = InferOutput<typeof WidgetSnapshotSchema>;
+export type WidgetSnapshot = z.infer<typeof WidgetSnapshotSchema>;

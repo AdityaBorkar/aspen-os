@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentEntry, accountingPaymentReference } from "#/db-schemas/payment";
 import { accountingPurchaseInvoice } from "#/db-schemas/purchase";
@@ -12,8 +12,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const cancelPaymentEntry = Workflow.name("accounting.payment.cancel")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -28,14 +27,11 @@ export const cancelPaymentEntry = Workflow.name("accounting.payment.cancel")
 		if (entry.status === "cancelled") {
 			return entry;
 		}
-
 		const references = await ctx.db
 			.select()
 			.from(accountingPaymentReference)
 			.where(eq(accountingPaymentReference.payment_id, id));
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: entry.posting_date });
-
 		await ctx.db.transaction(async (tx) => {
 			for (const reference of references) {
 				const amount = parseMoney(reference.allocated_amount);
@@ -88,7 +84,6 @@ export const cancelPaymentEntry = Workflow.name("accounting.payment.cancel")
 					.delete(accountingPaymentReference)
 					.where(eq(accountingPaymentReference.id, reference.id));
 			}
-
 			await reverseGlEntries({
 				db: tx,
 				fiscalYear: year.name,
@@ -96,20 +91,17 @@ export const cancelPaymentEntry = Workflow.name("accounting.payment.cancel")
 				voucherId: id,
 				voucherType: "Payment Entry",
 			});
-
 			await tx
 				.update(accountingPaymentEntry)
 				.set({ status: "cancelled", updated_at: new Date() })
 				.where(eq(accountingPaymentEntry.id, id));
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)
 			.where(eq(accountingPaymentEntry.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Payment entry "${id}"`);
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CANCELLED,
@@ -119,6 +111,5 @@ export const cancelPaymentEntry = Workflow.name("accounting.payment.cancel")
 				newState: { status: "cancelled" },
 			});
 		});
-
 		return row;
 	});

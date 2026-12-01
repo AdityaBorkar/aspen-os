@@ -1,5 +1,4 @@
-import { nullable, object, optional, record, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	ConnectionStatusSchema,
@@ -8,54 +7,43 @@ import {
 } from "#/schemas/enums";
 import { IdSchema, MetadataSchema, NameSchema } from "#/schemas/utils";
 
-export const ConnectionCredentialSchema = record(string(), string());
-
-export type ConnectionCredential = InferOutput<typeof ConnectionCredentialSchema>;
-
-export const CreateConnectionSchema = object({
-	baseUrl: optional(nullable(string())),
+export const ConnectionCredentialSchema = z.record(z.string(), z.string());
+export type ConnectionCredential = z.infer<typeof ConnectionCredentialSchema>;
+export const CreateConnectionSchema = z.object({
+	baseUrl: z.optional(z.nullable(z.string())),
 	credential: ConnectionCredentialSchema,
-	description: optional(nullable(string())),
+	description: z.optional(z.nullable(z.string())),
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
-	metadata: optional(nullable(MetadataSchema)),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	name: NameSchema,
-	status: optional(ConnectionStatusSchema, "active"),
+	status: z.optional(ConnectionStatusSchema).default("active"),
 	type: IntegrationTypeSchema,
 });
-
-export type CreateConnectionInput = InferOutput<typeof CreateConnectionSchema>;
-
-export const UpdateConnectionSchema = object({
-	baseUrl: optional(nullable(string())),
-	description: optional(nullable(string())),
-	metadata: optional(nullable(MetadataSchema)),
-	name: optional(NameSchema),
-	status: optional(ConnectionStatusSchema),
-	type: optional(IntegrationTypeSchema),
+export type CreateConnectionInput = z.infer<typeof CreateConnectionSchema>;
+export const UpdateConnectionSchema = z.object({
+	baseUrl: z.optional(z.nullable(z.string())),
+	description: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	name: z.optional(NameSchema),
+	status: z.optional(ConnectionStatusSchema),
+	type: z.optional(IntegrationTypeSchema),
 });
-
-export type UpdateConnectionInput = InferOutput<typeof UpdateConnectionSchema>;
-
-export const ConnectionFiltersSchema = object({
-	search: optional(string()),
-	status: optional(ConnectionStatusSchema),
-	type: optional(IntegrationTypeSchema),
+export type UpdateConnectionInput = z.infer<typeof UpdateConnectionSchema>;
+export const ConnectionFiltersSchema = z.object({
+	search: z.optional(z.string()),
+	status: z.optional(ConnectionStatusSchema),
+	type: z.optional(IntegrationTypeSchema),
 });
-
-export type ConnectionFilters = InferOutput<typeof ConnectionFiltersSchema>;
-
-export const ListConnectionsSchema = object({
+export type ConnectionFilters = z.infer<typeof ConnectionFiltersSchema>;
+export const ListConnectionsSchema = z.object({
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
-	filters: optional(ConnectionFiltersSchema),
+	filters: z.optional(ConnectionFiltersSchema),
 });
-
-export type ListConnectionsInput = InferOutput<typeof ListConnectionsSchema>;
-
-export const RotateConnectionCredentialSchema = object({
+export type ListConnectionsInput = z.infer<typeof ListConnectionsSchema>;
+export const RotateConnectionCredentialSchema = z.object({
 	credential: ConnectionCredentialSchema,
 	id: IdSchema,
 });
-
-export type RotateConnectionCredentialInput = InferOutput<typeof RotateConnectionCredentialSchema>;
+export type RotateConnectionCredentialInput = z.infer<typeof RotateConnectionCredentialSchema>;

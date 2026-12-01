@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { OccupyFacilitySchema } from "#/schemas/facilities";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchFacilityStep, toFacilityDto } from "#/workflow-steps/fetch-facility";
 
-const OccupyInputSchema = object({ input: OccupyFacilitySchema });
-
+const OccupyInputSchema = z.object({ input: OccupyFacilitySchema });
 export const occupyFacility = Workflow.name("healthcare.facilities.occupy")
 	.input(OccupyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(OccupyFacilitySchema, input);
+		const parsed = z.parse(OccupyFacilitySchema, input);
 		const existing = await ctx.step.run(fetchFacilityStep, {
 			id: parsed.facilityId,
 		});

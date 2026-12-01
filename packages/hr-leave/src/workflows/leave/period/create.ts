@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leavePeriod } from "#/db-schemas";
 import { CreateLeavePeriodSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeavePeriodSchema,
 });
-
 export const createLeavePeriod = Workflow.name("hr.leave.period.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(leavePeriod)
 			.values({
@@ -22,6 +20,5 @@ export const createLeavePeriod = Workflow.name("hr.leave.period.create")
 				start_date: parsed.startDate,
 			})
 			.returning();
-
 		return result;
 	});

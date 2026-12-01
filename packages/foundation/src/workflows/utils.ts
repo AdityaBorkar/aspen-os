@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { MasterEntityType, PaymentMethodDirection } from "#/constants";
 import type { masterEntity, masterUnitOfMeasure } from "#/db-schemas";
@@ -8,7 +8,7 @@ import { assertPaymentMethodTypeFields } from "#/utils/payment-method-rules";
 
 export { assertPaymentMethodTypeFields };
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 const OVERLAPPING_DIRECTIONS = {
 	both: ["both", "inbound", "outbound"],

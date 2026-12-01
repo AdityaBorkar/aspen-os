@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryAdditionalCost } from "#/db-schemas/additional-cost";
 import { inventoryStockEntry } from "#/db-schemas/stock-entry";
@@ -14,7 +14,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchStockEntryStep } from "#/workflow-steps/fetch-inventory";
 
 export const getStockEntry = Workflow.name("inventory.stock-entry.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const entry = await ctx.step.run(fetchStockEntryStep, { id: input.id });
 		const [items, costs] = await Promise.all([
@@ -29,15 +29,13 @@ export const getStockEntry = Workflow.name("inventory.stock-entry.get")
 		]);
 		return { costs, entry, items };
 	});
-
 export const submitStockEntry = Workflow.name("inventory.stock-entry.submit")
-	.input(object({ input: SubmitStockEntrySchema }))
+	.input(z.object({ input: SubmitStockEntrySchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SubmitStockEntrySchema, input);
+		const parsed = z.parse(SubmitStockEntrySchema, input);
 		const result = await ctx.step.run("submit-entry", async () =>
 			submitEntry(ctx.db, parsed.id, parsed.actorRole ?? null),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SUBMITTED,
@@ -87,7 +85,6 @@ export const submitStockEntry = Workflow.name("inventory.stock-entry.submit")
 				),
 			);
 		});
-
 		const [entry] = await ctx.db
 			.select()
 			.from(inventoryStockEntry)

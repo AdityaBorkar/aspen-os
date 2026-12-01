@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAdvance } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
 import { SettleAdvanceSchema } from "#/schemas/billing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SettleAdvanceInputSchema = object({ input: SettleAdvanceSchema });
-
+const SettleAdvanceInputSchema = z.object({ input: SettleAdvanceSchema });
 export const settleAdvance = Workflow.name("healthcare.billing.settle-advance")
 	.input(SettleAdvanceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SettleAdvanceSchema, input);
+		const parsed = z.parse(SettleAdvanceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const balance = parsed.direction === "receive" ? parsed.amount : -parsed.amount;
 		const [row] = await ctx.step.run("insert-advance", async () =>

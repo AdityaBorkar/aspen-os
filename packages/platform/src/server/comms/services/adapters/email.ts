@@ -1,5 +1,5 @@
 import { SendEmailCommand, SESClient } from "@aws-sdk/client-ses";
-import { object, optional, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import type { ProviderCredential } from "#/server/comms/schemas/channel";
 import { requireCredential, stripHtml } from "#/server/comms/services/adapters/shared";
@@ -16,17 +16,15 @@ import {
 } from "#/server/comms/utils/constants";
 import type { ProviderKind } from "#/server/comms/utils/constants";
 
-const ResendResponseSchema = object({ id: string() });
-const PostmarkResponseSchema = object({ MessageID: string() });
-const SesResponseSchema = object({ MessageId: optional(string()) });
-
+const ResendResponseSchema = z.object({ id: z.string() });
+const PostmarkResponseSchema = z.object({ MessageID: z.string() });
+const SesResponseSchema = z.object({ MessageId: z.optional(z.string()) });
 const EMAIL_KINDS: ReadonlySet<ProviderKind> = new Set([
 	PROVIDER_KIND.POSTMARK,
 	PROVIDER_KIND.RESEND,
 	PROVIDER_KIND.SES,
 	PROVIDER_KIND.SMTP,
 ]);
-
 function assertEmailKind(kind: ProviderKind): void {
 	if (!EMAIL_KINDS.has(kind)) {
 		throw new Error(`Email delivery does not support provider kind "${kind}".`);
@@ -35,7 +33,6 @@ function assertEmailKind(kind: ProviderKind): void {
 		throw new Error("SMTP email delivery is not configured; use SES, Resend, or Postmark.");
 	}
 }
-
 export function createEmailAdapter(): DeliveryAdapter {
 	return {
 		send: sendEmail,
@@ -56,13 +53,9 @@ export function createEmailAdapter(): DeliveryAdapter {
 		},
 	};
 }
-
-async function sendEmail({
-	channel,
-	credential,
-	kind,
-	message,
-}: SendInput): Promise<{ providerMessageId: string }> {
+async function sendEmail({ channel, credential, kind, message }: SendInput): Promise<{
+	providerMessageId: string;
+}> {
 	assertEmailKind(kind);
 	const from = channel.sender_address;
 	switch (kind) {
@@ -80,12 +73,13 @@ async function sendEmail({
 		}
 	}
 }
-
 async function sendViaSes(
 	credential: ProviderCredential,
 	from: string,
 	message: DeliveryMessage,
-): Promise<{ providerMessageId: string }> {
+): Promise<{
+	providerMessageId: string;
+}> {
 	const scope = "SES email channel";
 	const region = requireCredential(credential, "region", scope);
 	const accessKeyId = requireCredential(credential, "accessKeyId", scope);
@@ -108,18 +102,19 @@ async function sendViaSes(
 			Source: from,
 		}),
 	);
-	const parsed = safeParse(SesResponseSchema, result);
-	if (!parsed.success || !parsed.output.MessageId) {
+	const parsed = z.safeParse(SesResponseSchema, result);
+	if (!parsed.success || !parsed.data.MessageId) {
 		throw new Error("SES send succeeded but returned no MessageId; refusing to invent one.");
 	}
-	return { providerMessageId: parsed.output.MessageId };
+	return { providerMessageId: parsed.data.MessageId };
 }
-
 async function sendViaResend(
 	credential: ProviderCredential,
 	from: string,
 	message: DeliveryMessage,
-): Promise<{ providerMessageId: string }> {
+): Promise<{
+	providerMessageId: string;
+}> {
 	const apiKey = requireCredential(credential, "apiKey", "Resend email channel");
 	const text = stripHtml(message.body);
 	const response = await fetch("https://api.resend.com/emails", {
@@ -141,18 +136,19 @@ async function sendViaResend(
 	}
 	// SAFETY: Resend returns JSON; the schema below validates the id field.
 	const data: unknown = await response.json();
-	const parsed = safeParse(ResendResponseSchema, data);
+	const parsed = z.safeParse(ResendResponseSchema, data);
 	if (!parsed.success) {
 		throw new Error("Resend send succeeded but returned no id; refusing to invent one.");
 	}
-	return { providerMessageId: parsed.output.id };
+	return { providerMessageId: parsed.data.id };
 }
-
 async function sendViaPostmark(
 	credential: ProviderCredential,
 	from: string,
 	message: DeliveryMessage,
-): Promise<{ providerMessageId: string }> {
+): Promise<{
+	providerMessageId: string;
+}> {
 	const serverToken = requireCredential(credential, "serverToken", "Postmark email channel");
 	const text = stripHtml(message.body);
 	const response = await fetch("https://api.postmarkapp.com/email", {
@@ -174,9 +170,9 @@ async function sendViaPostmark(
 	}
 	// SAFETY: Postmark returns JSON; the schema below validates the MessageID field.
 	const data: unknown = await response.json();
-	const parsed = safeParse(PostmarkResponseSchema, data);
+	const parsed = z.safeParse(PostmarkResponseSchema, data);
 	if (!parsed.success) {
 		throw new Error("Postmark send succeeded but returned no MessageID; refusing to invent one.");
 	}
-	return { providerMessageId: parsed.output.MessageID };
+	return { providerMessageId: parsed.data.MessageID };
 }

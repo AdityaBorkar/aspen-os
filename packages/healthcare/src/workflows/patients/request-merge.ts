@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMergeRequest } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -8,18 +8,15 @@ import { RequestMergeSchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPatientStep } from "#/workflow-steps/fetch-patient";
 
-const RequestMergeInputSchema = object({ input: RequestMergeSchema });
-
+const RequestMergeInputSchema = z.object({ input: RequestMergeSchema });
 export const requestMerge = Workflow.name("healthcare.patients.request-merge")
 	.input(RequestMergeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RequestMergeSchema, input);
+		const parsed = z.parse(RequestMergeSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (parsed.primaryId === parsed.duplicateId) {
 			throw new Error("Primary and duplicate must differ; pick two distinct records.");
 		}
-
 		const [primary, duplicate] = await Promise.all([
 			ctx.step.run(fetchPatientStep, { id: parsed.primaryId }),
 			ctx.step.run(fetchPatientStep, { id: parsed.duplicateId }),
@@ -29,7 +26,6 @@ export const requestMerge = Workflow.name("healthcare.patients.request-merge")
 				`Patient "${duplicate.id}" is already merged into "${duplicate.merged_into}"; pick an active record.`,
 			);
 		}
-
 		const existing = await ctx.step.run("check-pending", async () =>
 			ctx.db
 				.select({ id: healthcareMergeRequest.id })
@@ -46,7 +42,6 @@ export const requestMerge = Workflow.name("healthcare.patients.request-merge")
 		if (existing[0]) {
 			throw new Error("A pending merge request already covers this pair; approve it instead.");
 		}
-
 		const [row] = await ctx.step.run("insert-merge-request", async () =>
 			ctx.db
 				.insert(healthcareMergeRequest)
@@ -62,7 +57,6 @@ export const requestMerge = Workflow.name("healthcare.patients.request-merge")
 		if (!row) {
 			throw new Error("Failed to file merge request.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -79,7 +73,6 @@ export const requestMerge = Workflow.name("healthcare.patients.request-merge")
 				id: primary.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

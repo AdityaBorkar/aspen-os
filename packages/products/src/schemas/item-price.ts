@@ -1,154 +1,113 @@
-import {
-	array,
-	check,
-	date,
-	integer,
-	minValue,
-	nullable,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ItemPriceStatusSchema } from "#/schemas/enums";
 import { clearable, IdSchema, ListPaginationSchema } from "#/schemas/utils";
 import { ITEM_PRICE_STATUS } from "#/utils/constants";
 
-export const CreateItemPriceSchema = object({
-	batchNo: optional(nullable(string())),
-	customerId: optional(nullable(IdSchema)),
+export const CreateItemPriceSchema = z.object({
+	batchNo: z.optional(z.nullable(z.string())),
+	customerId: z.optional(z.nullable(IdSchema)),
 	itemId: IdSchema,
-	leadTimeDays: optional(nullable(pipe(number(), integer()))),
-	minQty: optional(nullable(number())),
-	note: optional(nullable(string())),
-	packingUnit: optional(nullable(number())),
+	leadTimeDays: z.optional(z.nullable(z.number().int())),
+	minQty: z.optional(z.nullable(z.number())),
+	note: z.optional(z.nullable(z.string())),
+	packingUnit: z.optional(z.nullable(z.number())),
 	priceListId: IdSchema,
-	rate: number(),
+	rate: z.number(),
 	// Create allows only active|draft by design; cancel/expire go via dedicated workflows.
-	status: optional(
-		picklist([ITEM_PRICE_STATUS.ACTIVE, ITEM_PRICE_STATUS.DRAFT]),
-		ITEM_PRICE_STATUS.ACTIVE,
-	),
-	supplierId: optional(nullable(IdSchema)),
+	status: z
+		.optional(z.enum([ITEM_PRICE_STATUS.ACTIVE, ITEM_PRICE_STATUS.DRAFT]))
+		.default(ITEM_PRICE_STATUS.ACTIVE),
+	supplierId: z.optional(z.nullable(IdSchema)),
 	// Null/absent falls back to item.default_uom in pricing-validation.ts.
-	uom: optional(nullable(string())),
+	uom: z.optional(z.nullable(z.string())),
 	// Null/absent defaults to today in pricing-validation.ts.
-	validFrom: optional(nullable(date())),
-	validUpto: optional(nullable(date())),
+	validFrom: z.optional(z.nullable(z.date())),
+	validUpto: z.optional(z.nullable(z.date())),
 });
-
-export type CreateItemPriceInput = InferOutput<typeof CreateItemPriceSchema>;
-
+export type CreateItemPriceInput = z.infer<typeof CreateItemPriceSchema>;
 // Status is intentionally omitted: cancel/expire go via dedicated workflows.
-export const UpdateItemPriceSchema = object({
-	leadTimeDays: clearable(pipe(number(), integer())),
-	minQty: clearable(number()),
-	note: clearable(string()),
-	packingUnit: clearable(number()),
-	rate: optional(number()),
-	uom: optional(string()),
-	validFrom: optional(date()),
-	validUpto: clearable(date()),
+export const UpdateItemPriceSchema = z.object({
+	leadTimeDays: clearable(z.number().int()),
+	minQty: clearable(z.number()),
+	note: clearable(z.string()),
+	packingUnit: clearable(z.number()),
+	rate: z.optional(z.number()),
+	uom: z.optional(z.string()),
+	validFrom: z.optional(z.date()),
+	validUpto: clearable(z.date()),
 });
-
-export type UpdateItemPriceInput = InferOutput<typeof UpdateItemPriceSchema>;
-
-export const ItemPriceFiltersSchema = object({
-	batchNo: optional(string()),
-	customerId: optional(IdSchema),
-	itemId: optional(IdSchema),
-	priceListId: optional(IdSchema),
-	status: optional(ItemPriceStatusSchema),
-	supplierId: optional(IdSchema),
-	uom: optional(string()),
+export type UpdateItemPriceInput = z.infer<typeof UpdateItemPriceSchema>;
+export const ItemPriceFiltersSchema = z.object({
+	batchNo: z.optional(z.string()),
+	customerId: z.optional(IdSchema),
+	itemId: z.optional(IdSchema),
+	priceListId: z.optional(IdSchema),
+	status: z.optional(ItemPriceStatusSchema),
+	supplierId: z.optional(IdSchema),
+	uom: z.optional(z.string()),
 });
-
-export type ItemPriceFilters = InferOutput<typeof ItemPriceFiltersSchema>;
-
-export const ListItemPricesSchema = object({
-	filters: optional(ItemPriceFiltersSchema),
-	...ListPaginationSchema.entries,
+export type ItemPriceFilters = z.infer<typeof ItemPriceFiltersSchema>;
+export const ListItemPricesSchema = z.object({
+	filters: z.optional(ItemPriceFiltersSchema),
+	...ListPaginationSchema.shape,
 });
-
-export type ListItemPricesInput = InferOutput<typeof ListItemPricesSchema>;
-
-export const RateSideSchema = picklist(["selling", "buying"]);
-
-export type RateSide = InferOutput<typeof RateSideSchema>;
-
-export const RecordUseSchema = object({
-	rate: pipe(number(), minValue(0)),
-	uom: optional(nullable(string())),
+export type ListItemPricesInput = z.infer<typeof ListItemPricesSchema>;
+export const RateSideSchema = z.enum(["selling", "buying"]);
+export type RateSide = z.infer<typeof RateSideSchema>;
+export const RecordUseSchema = z.object({
+	rate: z.number().min(0),
+	uom: z.optional(z.nullable(z.string())),
 });
-
-export type RecordUseInput = InferOutput<typeof RecordUseSchema>;
-
-export const GetRateSchema = object({
-	batchNo: optional(nullable(string())),
-	customerId: optional(nullable(IdSchema)),
+export type RecordUseInput = z.infer<typeof RecordUseSchema>;
+export const GetRateSchema = z.object({
+	batchNo: z.optional(z.nullable(z.string())),
+	customerId: z.optional(z.nullable(IdSchema)),
 	itemId: IdSchema,
-	priceListId: optional(nullable(IdSchema)),
-	priceListName: optional(nullable(string())),
-	qty: pipe(
-		number(),
-		check((qty) => qty > 0, "qty must be greater than 0"),
-	),
-	recordUse: optional(RecordUseSchema),
-	side: optional(RateSideSchema),
-	supplierId: optional(nullable(IdSchema)),
-	txnDate: optional(nullable(date())),
-	uom: optional(nullable(string())),
+	priceListId: z.optional(z.nullable(IdSchema)),
+	priceListName: z.optional(z.nullable(z.string())),
+	qty: z.number().refine((qty) => qty > 0, "qty must be greater than 0"),
+	recordUse: z.optional(RecordUseSchema),
+	side: z.optional(RateSideSchema),
+	supplierId: z.optional(z.nullable(IdSchema)),
+	txnDate: z.optional(z.nullable(z.date())),
+	uom: z.optional(z.nullable(z.string())),
 });
-
-export type GetRateInput = InferOutput<typeof GetRateSchema>;
-
-export const GetRatesForListSchema = object({
+export type GetRateInput = z.infer<typeof GetRateSchema>;
+export const GetRatesForListSchema = z.object({
 	priceListId: IdSchema,
-	txnDate: optional(nullable(date())),
-	...ListPaginationSchema.entries,
+	txnDate: z.optional(z.nullable(z.date())),
+	...ListPaginationSchema.shape,
 });
-
-export type GetRatesForListInput = InferOutput<typeof GetRatesForListSchema>;
-
-export const GetActiveForItemSchema = object({
+export type GetRatesForListInput = z.infer<typeof GetRatesForListSchema>;
+export const GetActiveForItemSchema = z.object({
 	itemId: IdSchema,
-	side: optional(RateSideSchema),
-	txnDate: optional(nullable(date())),
+	side: z.optional(RateSideSchema),
+	txnDate: z.optional(z.nullable(z.date())),
 });
-
-export type GetActiveForItemInput = InferOutput<typeof GetActiveForItemSchema>;
-
-export const GetExpiringPricesSchema = object({
-	asOf: optional(nullable(date())),
-	daysAhead: pipe(number(), integer(), minValue(0)),
-	...ListPaginationSchema.entries,
+export type GetActiveForItemInput = z.infer<typeof GetActiveForItemSchema>;
+export const GetExpiringPricesSchema = z.object({
+	asOf: z.optional(z.nullable(z.date())),
+	daysAhead: z.number().int().min(0),
+	...ListPaginationSchema.shape,
 });
-
-export type GetExpiringPricesInput = InferOutput<typeof GetExpiringPricesSchema>;
-
-export const AssignItemPriceToPartiesSchema = object({
-	customerIds: optional(array(IdSchema)),
+export type GetExpiringPricesInput = z.infer<typeof GetExpiringPricesSchema>;
+export const AssignItemPriceToPartiesSchema = z.object({
+	customerIds: z.optional(z.array(IdSchema)),
 	itemId: IdSchema,
-	leadTimeDays: optional(nullable(pipe(number(), integer()))),
-	minQty: optional(nullable(number())),
-	note: optional(nullable(string())),
-	packingUnit: optional(nullable(number())),
+	leadTimeDays: z.optional(z.nullable(z.number().int())),
+	minQty: z.optional(z.nullable(z.number())),
+	note: z.optional(z.nullable(z.string())),
+	packingUnit: z.optional(z.nullable(z.number())),
 	priceListId: IdSchema,
-	rate: number(),
-	supplierIds: optional(array(IdSchema)),
-	uom: optional(nullable(string())),
-	validFrom: optional(nullable(date())),
-	validUpto: optional(nullable(date())),
+	rate: z.number(),
+	supplierIds: z.optional(z.array(IdSchema)),
+	uom: z.optional(z.nullable(z.string())),
+	validFrom: z.optional(z.nullable(z.date())),
+	validUpto: z.optional(z.nullable(z.date())),
 });
-
-export type AssignItemPriceToPartiesInput = InferOutput<typeof AssignItemPriceToPartiesSchema>;
-
-export const HasPriceReferencesSchema = object({
+export type AssignItemPriceToPartiesInput = z.infer<typeof AssignItemPriceToPartiesSchema>;
+export const HasPriceReferencesSchema = z.object({
 	itemId: IdSchema,
 });
-
-export type HasPriceReferencesInput = InferOutput<typeof HasPriceReferencesSchema>;
+export type HasPriceReferencesInput = z.infer<typeof HasPriceReferencesSchema>;

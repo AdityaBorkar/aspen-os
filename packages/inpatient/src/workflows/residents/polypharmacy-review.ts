@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePolypharmacyReview } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreatePolypharmacyReviewSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const PolypharmacyReviewInputSchema = object({ input: CreatePolypharmacyReviewSchema });
-
+const PolypharmacyReviewInputSchema = z.object({ input: CreatePolypharmacyReviewSchema });
 export const polypharmacyReview = Workflow.name("inpatient.residents.polypharmacy-review")
 	.input(PolypharmacyReviewInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePolypharmacyReviewSchema, input);
+		const parsed = z.parse(CreatePolypharmacyReviewSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		if (parsed.meds.length === 0) {

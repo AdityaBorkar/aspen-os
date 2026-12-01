@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { overtimeSlip } from "#/db-schemas";
 import { toDays } from "#/workflows/day-amounts";
@@ -11,26 +11,22 @@ import {
 	requireStatus,
 } from "#/workflows/utils";
 
-const InputSchema = object({
-	approvedBy: pipe(string(), minLength(1, "approvedBy is required")),
-	id: pipe(string(), minLength(1, "id is required")),
+const InputSchema = z.object({
+	approvedBy: z.string().min(1, "approvedBy is required"),
+	id: z.string().min(1, "id is required"),
 });
-
 export const approveOvertimeSlip = Workflow.name("hr.overtime.slip.approve")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, approvedBy } = input;
-
 		const slip = await fetchOvertimeSlip(ctx.db, id);
 		requireStatus(slip, "pending", `Overtime slip "${id}"`);
 		const overtimeTypeRecord = await fetchOvertimeType(ctx.db, slip.overtime_type);
-
 		// Calculate amount
 		let amount = 0;
 		const standardHours = toDays(slip.standard_hours, "standardHours");
 		const holidayHours = toDays(slip.holiday_hours, "holidayHours");
 		const weekendHours = toDays(slip.weekend_hours, "weekendHours");
-
 		if (overtimeTypeRecord.amount_calculation === "fixed" && overtimeTypeRecord.fixed_hourly_rate) {
 			const hourlyRate = toDays(overtimeTypeRecord.fixed_hourly_rate, "fixedHourlyRate");
 			const standardMultiplier = toDays(
@@ -39,13 +35,11 @@ export const approveOvertimeSlip = Workflow.name("hr.overtime.slip.approve")
 			);
 			const holidayMultiplier = toDays(overtimeTypeRecord.holiday_multiplier, "holidayMultiplier");
 			const weekendMultiplier = toDays(overtimeTypeRecord.weekend_multiplier, "weekendMultiplier");
-
 			amount =
 				standardHours * hourlyRate * standardMultiplier +
 				holidayHours * hourlyRate * holidayMultiplier +
 				weekendHours * hourlyRate * weekendMultiplier;
 		}
-
 		const [updated] = await ctx.db
 			.update(overtimeSlip)
 			.set({
@@ -57,6 +51,5 @@ export const approveOvertimeSlip = Workflow.name("hr.overtime.slip.approve")
 			})
 			.where(eq(overtimeSlip.id, id))
 			.returning();
-
 		return assertUpdated(updated, `Overtime slip "${id}"`);
 	});

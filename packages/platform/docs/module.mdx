@@ -142,9 +142,9 @@ packages/my-module/
       constants.ts        # Module-specific enums (as const objects)
       strip-undefined.ts  # stripUndefined helper
     schemas/
-      index.ts            # Re-exports all valibot schemas + types
-      enums.ts            # Valibot enum schemas mirroring constants
-      entity.ts           # Per-entity valibot schemas (create/update/filter)
+      index.ts            # Re-exports all zod schemas + types
+      enums.ts            # Zod enum schemas mirroring constants
+      entity.ts           # Per-entity zod schemas (create/update/filter)
     workflows/
       <entity>.<action>.ts  # One file per workflow (Workflow.name() builder)
       steps/                # Reusable WorkflowSteps
@@ -155,17 +155,17 @@ packages/my-module/
 
 ## Validation
 
-Use **Valibot** for input validation;
+Use **Zod** for input validation;
 
 ```ts
-import { type InferOutput, object, pipe, string, minLength } from "valibot";
+import { type z.infer, object, pipe, string, minLength } from "zod";
 
-export const CreateBranchSchema = object({
-	name: pipe(string(), minLength(1, "Name is required")),
-	code: pipe(string(), minLength(1, "Code is required")),
+export const CreateBranchSchema = z.object({
+	name: z.pipe(z.string(), z.minLength(1, "Name is required")),
+	code: z.pipe(z.string(), z.minLength(1, "Code is required")),
 });
 
-export type CreateBranchInput = InferOutput<typeof CreateBranchSchema>;
+export type CreateBranchInput = z.infer<typeof CreateBranchSchema>;
 ```
 
 ## Events

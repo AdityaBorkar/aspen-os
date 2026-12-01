@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareBranch } from "#/db-schemas/branch";
 import { BRANCH_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchBranchStep, toBranchDto } from "#/workflow-steps/fetch-admin";
 import { assertOrgBranchCode, branchEventScope } from "#/workflows/shared/branch-lifecycle";
 
-const UpdateBranchInputSchema = object({ input: UpdateBranchSchema });
-
+const UpdateBranchInputSchema = z.object({ input: UpdateBranchSchema });
 export const updateBranch = Workflow.name("healthcare.admin.update-branch")
 	.input(UpdateBranchInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdateBranchSchema, input);
+		const parsed = z.parse(UpdateBranchSchema, input);
 		const current = await ctx.step.run(fetchBranchStep, { id: parsed.id });
 		// D6: a non-main branch must keep its masters org_branch pointer. The
 		// merged value is validated so the pointer cannot be cleared or broken.

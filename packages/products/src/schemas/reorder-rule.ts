@@ -1,90 +1,68 @@
-import { boolean, nullable, number, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { MaterialRequestTypeSchema } from "#/schemas/enums";
 import { IdSchema, ListPaginationSchema } from "#/schemas/utils";
 
-export const CreateReorderRuleSchema = object({
+export const CreateReorderRuleSchema = z.object({
 	checkInGroupId: IdSchema,
 	itemId: IdSchema,
-	materialRequestType: optional(MaterialRequestTypeSchema, "purchase"),
-	reorderLevel: number(),
-	reorderQty: number(),
+	materialRequestType: z.optional(MaterialRequestTypeSchema).default("purchase"),
+	reorderLevel: z.number(),
+	reorderQty: z.number(),
 	requestForWarehouseId: IdSchema,
 });
-
-export type CreateReorderRuleInput = InferOutput<typeof CreateReorderRuleSchema>;
-
-export const UpdateReorderRuleSchema = object({
-	checkInGroupId: optional(IdSchema),
-	isDisabled: optional(boolean()),
-	materialRequestType: optional(MaterialRequestTypeSchema),
-	reorderLevel: optional(number()),
-	reorderQty: optional(number()),
-	requestForWarehouseId: optional(IdSchema),
+export type CreateReorderRuleInput = z.infer<typeof CreateReorderRuleSchema>;
+export const UpdateReorderRuleSchema = z.object({
+	checkInGroupId: z.optional(IdSchema),
+	isDisabled: z.optional(z.boolean()),
+	materialRequestType: z.optional(MaterialRequestTypeSchema),
+	reorderLevel: z.optional(z.number()),
+	reorderQty: z.optional(z.number()),
+	requestForWarehouseId: z.optional(IdSchema),
 });
-
-export type UpdateReorderRuleInput = InferOutput<typeof UpdateReorderRuleSchema>;
-
-export const ReorderRuleFiltersSchema = object({
-	checkInGroupId: optional(IdSchema),
-	isDisabled: optional(boolean()),
-	itemId: optional(IdSchema),
-	materialRequestType: optional(MaterialRequestTypeSchema),
+export type UpdateReorderRuleInput = z.infer<typeof UpdateReorderRuleSchema>;
+export const ReorderRuleFiltersSchema = z.object({
+	checkInGroupId: z.optional(IdSchema),
+	isDisabled: z.optional(z.boolean()),
+	itemId: z.optional(IdSchema),
+	materialRequestType: z.optional(MaterialRequestTypeSchema),
 });
-
-export type ReorderRuleFilters = InferOutput<typeof ReorderRuleFiltersSchema>;
-
-export const ListReorderRulesSchema = object({
-	filters: optional(ReorderRuleFiltersSchema),
-	...ListPaginationSchema.entries,
+export type ReorderRuleFilters = z.infer<typeof ReorderRuleFiltersSchema>;
+export const ListReorderRulesSchema = z.object({
+	filters: z.optional(ReorderRuleFiltersSchema),
+	...ListPaginationSchema.shape,
 });
-
-export type ListReorderRulesInput = InferOutput<typeof ListReorderRulesSchema>;
-
-export const GetByCodeSchema = object({
-	itemCode: string(),
+export type ListReorderRulesInput = z.infer<typeof ListReorderRulesSchema>;
+export const GetByCodeSchema = z.object({
+	itemCode: z.string(),
 });
-
-export type GetByCodeInput = InferOutput<typeof GetByCodeSchema>;
-
-export const GetByBarcodeSchema = object({
-	barcode: string(),
+export type GetByCodeInput = z.infer<typeof GetByCodeSchema>;
+export const GetByBarcodeSchema = z.object({
+	barcode: z.string(),
 });
-
-export type GetByBarcodeInput = InferOutput<typeof GetByBarcodeSchema>;
-
-export const ListByGroupSchema = object({
-	includeDescendants: optional(boolean(), true),
+export type GetByBarcodeInput = z.infer<typeof GetByBarcodeSchema>;
+export const ListByGroupSchema = z.object({
+	includeDescendants: z.optional(z.boolean()).default(true),
 	itemGroupId: IdSchema,
-	...ListPaginationSchema.entries,
+	...ListPaginationSchema.shape,
 });
-
-export type ListByGroupInput = InferOutput<typeof ListByGroupSchema>;
-
-export const ResolveDefaultsSchema = object({
+export type ListByGroupInput = z.infer<typeof ListByGroupSchema>;
+export const ResolveDefaultsSchema = z.object({
 	itemId: IdSchema,
 });
-
-export type ResolveDefaultsInput = InferOutput<typeof ResolveDefaultsSchema>;
-
-export const AddAlternativeByCodeSchema = object({
-	alternativeItemCode: string(),
-	isTwoWay: optional(boolean(), false),
-	itemCode: string(),
+export type ResolveDefaultsInput = z.infer<typeof ResolveDefaultsSchema>;
+export const AddAlternativeByCodeSchema = z.object({
+	alternativeItemCode: z.string(),
+	isTwoWay: z.optional(z.boolean()).default(false),
+	itemCode: z.string(),
 });
-
-export type AddAlternativeByCodeInput = InferOutput<typeof AddAlternativeByCodeSchema>;
-
-export const LookupFiltersSchema = object({
-	search: optional(string()),
+export type AddAlternativeByCodeInput = z.infer<typeof AddAlternativeByCodeSchema>;
+export const LookupFiltersSchema = z.object({
+	search: z.optional(z.string()),
 });
-
-export type LookupFilters = InferOutput<typeof LookupFiltersSchema>;
-
-export const ItemTaxFiltersSchema = object({
-	itemId: optional(IdSchema),
-	taxCategory: optional(nullable(string())),
+export type LookupFilters = z.infer<typeof LookupFiltersSchema>;
+export const ItemTaxFiltersSchema = z.object({
+	itemId: z.optional(IdSchema),
+	taxCategory: z.optional(z.nullable(z.string())),
 });
-
-export type ItemTaxFilters = InferOutput<typeof ItemTaxFiltersSchema>;
+export type ItemTaxFilters = z.infer<typeof ItemTaxFiltersSchema>;

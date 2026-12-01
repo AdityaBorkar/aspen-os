@@ -1,6 +1,6 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, object, optional, string } from "valibot";
+import { z } from "zod";
 
 import type {
 	healthcareClinicOrder,
@@ -16,13 +16,12 @@ import {
 	normalizeEncounterFhirStatus,
 } from "#/workflow-steps/canonical-dual-write";
 
-const PrescriptionFhirSchema = object({
-	intent: optional(string()),
-	status: optional(string()),
+const PrescriptionFhirSchema = z.object({
+	intent: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
 export const fetchEncounterStep = WorkflowStep.name("inpatient-fetch-encounter")
-	.input(object({ id: string() }))
+	.input(z.object({ id: z.string() }))
 	.handler(async (input, ctx) => {
 		const [row] = await ctx.db
 			.select()
@@ -34,9 +33,7 @@ export const fetchEncounterStep = WorkflowStep.name("inpatient-fetch-encounter")
 		}
 		return row;
 	});
-
-const OpenEncounterInputSchema = object({ id: string(), patientId: string() });
-
+const OpenEncounterInputSchema = z.object({ id: z.string(), patientId: z.string() });
 /**
  * Specialty writes require a parent encounter that is Open and belongs to the
  * same patient. Signed (canonical finished) encounters are immutable; only
@@ -65,7 +62,6 @@ export const fetchOpenEncounterStep = WorkflowStep.name("inpatient-fetch-open-en
 		}
 		return row;
 	});
-
 export interface EncounterDto {
 	appointmentId: string | null;
 	branchId: string;
@@ -78,7 +74,6 @@ export interface EncounterDto {
 	updatedAt: string;
 	visitType: string;
 }
-
 export function toEncounterDto(row: typeof healthcareEncounter.$inferSelect): EncounterDto {
 	return {
 		appointmentId: row.appointment_id,
@@ -93,7 +88,6 @@ export function toEncounterDto(row: typeof healthcareEncounter.$inferSelect): En
 		visitType: row.visit_type,
 	};
 }
-
 export interface DiagnosisDto {
 	branchId: string;
 	clinicalStatus: string;
@@ -107,7 +101,6 @@ export interface DiagnosisDto {
 	primary: boolean;
 	verificationStatus: string;
 }
-
 export function toDiagnosisDto(
 	row: typeof healthcareEncounterDiagnosis.$inferSelect,
 ): DiagnosisDto {
@@ -125,7 +118,6 @@ export function toDiagnosisDto(
 		verificationStatus: diagnosisVerificationFromKind(row.kind, undefined),
 	};
 }
-
 export interface PrescriptionDto {
 	branchId: string;
 	createdAt: string;
@@ -136,13 +128,12 @@ export interface PrescriptionDto {
 	patientId: string;
 	status: string;
 }
-
 export function toPrescriptionDto(
 	row: typeof healthcarePrescription.$inferSelect,
 ): PrescriptionDto {
 	const { items } = row.payload;
 	const { fhir } = row.payload;
-	const header = is(PrescriptionFhirSchema, fhir) ? fhir : null;
+	const header = z.safeParse(PrescriptionFhirSchema, fhir).data ?? null;
 	return {
 		branchId: row.branch_id,
 		createdAt: row.created_at.toISOString(),
@@ -154,7 +145,6 @@ export function toPrescriptionDto(
 		status: header?.status ?? "active",
 	};
 }
-
 export interface VitalsDto {
 	bp: string | null;
 	branchId: string;
@@ -167,7 +157,6 @@ export interface VitalsDto {
 	tempC: string | null;
 	weightKg: string | null;
 }
-
 export function toVitalsDto(row: typeof healthcareVitals.$inferSelect): VitalsDto {
 	return {
 		bp: row.bp,
@@ -182,7 +171,6 @@ export function toVitalsDto(row: typeof healthcareVitals.$inferSelect): VitalsDt
 		weightKg: row.weight_kg,
 	};
 }
-
 export interface ClinicOrderDto {
 	branchId: string;
 	createdAt: string;
@@ -195,7 +183,6 @@ export interface ClinicOrderDto {
 	receivingUnit: string | null;
 	status: string;
 }
-
 export function toClinicOrderDto(row: typeof healthcareClinicOrder.$inferSelect): ClinicOrderDto {
 	return {
 		branchId: row.branch_id,
@@ -206,11 +193,10 @@ export function toClinicOrderDto(row: typeof healthcareClinicOrder.$inferSelect)
 		kind: row.kind,
 		note: row.note,
 		patientId: row.patient_id,
-		receivingUnit: is(string(), row.payload.receivingUnit) ? row.payload.receivingUnit : null,
+		receivingUnit: z.safeParse(z.string(), row.payload.receivingUnit).data ?? null,
 		status: row.status,
 	};
 }
-
 export interface FollowUpDto {
 	at: string;
 	branchId: string;
@@ -220,7 +206,6 @@ export interface FollowUpDto {
 	note: string | null;
 	patientId: string;
 }
-
 export function toFollowUpDto(row: typeof healthcareFollowUp.$inferSelect): FollowUpDto {
 	return {
 		at: row.at,
@@ -232,7 +217,6 @@ export function toFollowUpDto(row: typeof healthcareFollowUp.$inferSelect): Foll
 		patientId: row.patient_id,
 	};
 }
-
 export interface EncounterAddendumDto {
 	branchId: string;
 	createdAt: string;
@@ -241,7 +225,6 @@ export interface EncounterAddendumDto {
 	id: string;
 	note: string;
 }
-
 export function toEncounterAddendumDto(
 	row: typeof healthcareEncounterAddendum.$inferSelect,
 ): EncounterAddendumDto {

@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { comment } from "#/db-schemas/comment";
 import { TASK_EVENTS } from "#/pubsub";
 import { CreateCommentSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateCommentSchema,
 });
-
 export const createComment = Workflow.name("comment.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -21,11 +20,9 @@ export const createComment = Workflow.name("comment.create")
 				user_id: input.userId,
 			})
 			.returning();
-
 		if (!result) {
 			throw new Error("Failed to create comment.");
 		}
-
 		await ctx.step.run("notify", async () => {
 			await ctx.pubsub.publish(TASK_EVENTS.COMMENTED, {
 				comment: {
@@ -35,6 +32,5 @@ export const createComment = Workflow.name("comment.create")
 				taskId: result.task_id,
 			});
 		});
-
 		return result;
 	});

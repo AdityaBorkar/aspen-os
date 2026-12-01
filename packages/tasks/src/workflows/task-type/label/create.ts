@@ -1,19 +1,17 @@
 import { masterLabel } from "@aspen-os/foundation";
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { CreateLabelSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateLabelSchema,
 });
-
 export const createLabel = Workflow.name("task-type.create-label")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const scopeType = input.projectId ? "project" : null;
 		const scopeId = input.projectId ?? null;
-
 		const [result] = await ctx.db
 			.insert(masterLabel)
 			.values({
@@ -23,6 +21,5 @@ export const createLabel = Workflow.name("task-type.create-label")
 				scope_type: scopeType,
 			})
 			.returning();
-
 		return result;
 	});

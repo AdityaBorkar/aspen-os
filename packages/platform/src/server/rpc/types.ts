@@ -1,10 +1,10 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { PubSubUnit } from "#/server/pubsub";
 import type { RpcRouter } from "#/server/rpc/router";
 
 export interface RpcContext {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 	tenantId?: string;
 }

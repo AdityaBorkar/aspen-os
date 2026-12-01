@@ -2,7 +2,7 @@ import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { and, asc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { OrganizationFiltersSchema } from "#/types";
@@ -11,15 +11,14 @@ import { tenantProjection } from "#/workflow-steps/tenant-projection";
 
 export const listOrganizations = Workflow.name("organization.list")
 	.input(
-		object({
-			filters: optional(OrganizationFiltersSchema),
+		z.object({
+			filters: z.optional(OrganizationFiltersSchema),
 		}),
 	)
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
 			const parsed = input.filters ?? {};
 			const conditions: SQL[] = [];
-
 			if (parsed.search) {
 				const term = `%${escapeLikeTerm(parsed.search)}%`;
 				const searchCondition = or(
@@ -30,9 +29,7 @@ export const listOrganizations = Workflow.name("organization.list")
 					conditions.push(searchCondition);
 				}
 			}
-
 			const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 			return ctx.db
 				.select(tenantProjection)
 				.from(managedOrganization)

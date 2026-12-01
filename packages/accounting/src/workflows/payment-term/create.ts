@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentTermTemplate } from "#/db-schemas/tax";
 import { CreatePaymentTermTemplateSchema } from "#/schemas/tax";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const InputSchema = object({ input: CreatePaymentTermTemplateSchema });
-
+const InputSchema = z.object({ input: CreatePaymentTermTemplateSchema });
 export const createPaymentTermTemplate = Workflow.name("accounting.payment-term.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePaymentTermTemplateSchema, input);
+		const parsed = z.parse(CreatePaymentTermTemplateSchema, input);
 		let total = 0;
 		for (const line of parsed.schedule) {
 			total += line.percent;
@@ -18,16 +17,13 @@ export const createPaymentTermTemplate = Workflow.name("accounting.payment-term.
 		if (Math.abs(total - 100) > 0.01) {
 			throw new Error("Payment term schedule percentages must total 100.");
 		}
-
 		const [row] = await ctx.db
 			.insert(accountingPaymentTermTemplate)
 			.values({ name: parsed.name, schedule: parsed.schedule })
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create payment term template.");
 		}
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -37,6 +33,5 @@ export const createPaymentTermTemplate = Workflow.name("accounting.payment-term.
 				newState: { name: row.name },
 			});
 		});
-
 		return row;
 	});

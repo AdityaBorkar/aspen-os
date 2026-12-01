@@ -1,23 +1,19 @@
-import type { InferOutput } from "valibot";
-import { array, minLength, object, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
-export const FhirCodingSchema = object({
-	code: pipe(string(), minLength(1, "Coding code is required")),
-	display: optional(string()),
-	system: optional(string()),
+export const FhirCodingSchema = z.object({
+	code: z.string().min(1, "Coding code is required"),
+	display: z.optional(z.string()),
+	system: z.optional(z.string()),
 });
-
-export const FhirCodeableConceptSchema = object({
-	coding: optional(array(FhirCodingSchema)),
-	text: optional(string()),
+export const FhirCodeableConceptSchema = z.object({
+	coding: z.optional(z.array(FhirCodingSchema)),
+	text: z.optional(z.string()),
 });
-
-export const FhirExtensionSchema = object({
-	url: pipe(string(), minLength(1, "Extension URL is required")),
-	valueCodeableConcept: optional(FhirCodeableConceptSchema),
-	valueString: optional(string()),
+export const FhirExtensionSchema = z.object({
+	url: z.string().min(1, "Extension URL is required"),
+	valueCodeableConcept: z.optional(FhirCodeableConceptSchema),
+	valueString: z.optional(z.string()),
 });
-
-export type FhirCodingInput = InferOutput<typeof FhirCodingSchema>;
-export type FhirCodeableConceptInput = InferOutput<typeof FhirCodeableConceptSchema>;
-export type FhirExtensionInput = InferOutput<typeof FhirExtensionSchema>;
+export type FhirCodingInput = z.infer<typeof FhirCodingSchema>;
+export type FhirCodeableConceptInput = z.infer<typeof FhirCodeableConceptSchema>;
+export type FhirExtensionInput = z.infer<typeof FhirExtensionSchema>;

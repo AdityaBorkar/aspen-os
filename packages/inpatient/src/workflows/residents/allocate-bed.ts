@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareBedAssignment } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AllocateBedSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const AllocateBedInputSchema = object({ input: AllocateBedSchema });
-
+const AllocateBedInputSchema = z.object({ input: AllocateBedSchema });
 export const allocateBed = Workflow.name("inpatient.residents.allocate-bed")
 	.input(AllocateBedInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AllocateBedSchema, input);
+		const parsed = z.parse(AllocateBedSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		if (resident.status !== "admitted") {

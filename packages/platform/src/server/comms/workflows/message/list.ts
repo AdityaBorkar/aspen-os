@@ -1,18 +1,16 @@
 import { and, desc, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsMessage } from "#/server/comms/db-schemas";
 import { ListMessagesSchema } from "#/server/comms/schemas/message";
 import { listPagination } from "#/server/comms/workflow-steps/lists";
 import { Workflow } from "#/server/workflows";
 
-const ListInputSchema = object({ input: ListMessagesSchema });
-
+const ListInputSchema = z.object({ input: ListMessagesSchema });
 export const listMessages = Workflow.name("comms.message.list")
 	.input(ListInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const { filters } = input;
-
 		const where = [];
 		if (filters?.status) {
 			where.push(eq(commsMessage.status, filters.status));
@@ -26,7 +24,6 @@ export const listMessages = Workflow.name("comms.message.list")
 		if (filters?.notificationId) {
 			where.push(eq(commsMessage.notification_id, filters.notificationId));
 		}
-
 		const { limit, offset } = listPagination(filters ?? undefined);
 		// `and()` with no conditions returns undefined, and `.where(undefined)`
 		// is a no-op — one chain covers the filtered and unfiltered cases.

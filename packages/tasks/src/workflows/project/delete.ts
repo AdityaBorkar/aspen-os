@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { project } from "#/db-schemas/project";
 import { projectMember } from "#/db-schemas/project-member";
@@ -8,7 +8,7 @@ import { task } from "#/db-schemas/task";
 import { IdSchema } from "#/types";
 
 export const deleteProject = Workflow.name("project.delete")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async ({ id }, ctx) => {
 		// Guard: refuse when tasks reference the project. In split deployments
 		// the tenant `task` table is invisible from the control plane, so a
@@ -25,11 +25,9 @@ export const deleteProject = Workflow.name("project.delete")
 		} catch {
 			taskExists = false;
 		}
-
 		if (taskExists) {
 			throw new Error("Cannot delete project with existing tasks. Archive instead.");
 		}
-
 		await ctx.db.delete(projectMember).where(eq(projectMember.project_id, id));
 		await ctx.db.delete(project).where(eq(project.id, id));
 	});

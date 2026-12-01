@@ -1,19 +1,15 @@
-import { minLength, nullable, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 
-export const CreateCommentSchema = object({
-	body: pipe(string(), minLength(1, "Comment body is required")),
-	parentId: optional(nullable(IdSchema)),
+export const CreateCommentSchema = z.object({
+	body: z.string().min(1, "Comment body is required"),
+	parentId: z.optional(z.nullable(IdSchema)),
 	taskId: IdSchema,
 	userId: IdSchema,
 });
-
-export type CreateCommentInput = InferOutput<typeof CreateCommentSchema>;
-
-export const UpdateCommentSchema = object({
-	body: optional(pipe(string(), minLength(1, "Comment body cannot be empty"))),
+export type CreateCommentInput = z.infer<typeof CreateCommentSchema>;
+export const UpdateCommentSchema = z.object({
+	body: z.optional(z.string().min(1, "Comment body cannot be empty")),
 });
-
-export type UpdateCommentInput = InferOutput<typeof UpdateCommentSchema>;
+export type UpdateCommentInput = z.infer<typeof UpdateCommentSchema>;

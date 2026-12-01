@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { workspaceDraft } from "#/db-schemas";
 import { DRAFT_EVENTS } from "#/pubsub";
@@ -11,15 +11,13 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { assertCanMutate } from "#/workflow-steps/access-service";
 import { fetchDraftStep } from "#/workflow-steps/fetch-draft";
 
-const UpdateInputSchema = object({ id: string(), input: UpdateDraftSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), input: UpdateDraftSchema });
 export const updateDraft = Workflow.name("workspace.draft.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
 		const draft = await ctx.step.run(fetchDraftStep, { id });
 		await assertCanMutate(draft, ctx.actorId);
-		const parsed = parse(UpdateDraftSchema, input);
-
+		const parsed = z.parse(UpdateDraftSchema, input);
 		const updates = stripUndefined({
 			access: parsed.access,
 			body: parsed.body,
@@ -30,21 +28,17 @@ export const updateDraft = Workflow.name("workspace.draft.update")
 			targetEntityType: parsed.targetEntityType,
 			title: parsed.title,
 		});
-
 		if (Object.keys(updates).length === 0) {
 			return draft;
 		}
-
 		const [updated] = await ctx.db
 			.update(workspaceDraft)
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(workspaceDraft.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Draft "${id}" not found.`);
 		}
-
 		const previousState = {
 			access: draft.access,
 			body: draft.body,
@@ -68,7 +62,6 @@ export const updateDraft = Workflow.name("workspace.draft.update")
 		const changes = ctx.audit.diff(previousState, newState) as
 			| Record<string, JsonValue>
 			| undefined;
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			changes,
@@ -78,8 +71,6 @@ export const updateDraft = Workflow.name("workspace.draft.update")
 			newState,
 			previousState,
 		});
-
 		await ctx.pubsub.publish(DRAFT_EVENTS.UPDATED, { changes: changes ?? {}, draftId: id });
-
 		return updated;
 	});

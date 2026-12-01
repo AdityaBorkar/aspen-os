@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { desc, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { comment } from "#/db-schemas/comment";
 import { IdSchema } from "#/types";
 
 export const listCommentsByTask = Workflow.name("comment.list-by-task")
-	.input(object({ taskId: IdSchema }))
+	.input(z.object({ taskId: IdSchema }))
 	.handler(async ({ taskId }, ctx) =>
 		ctx.step.run("query", async () =>
 			ctx.db

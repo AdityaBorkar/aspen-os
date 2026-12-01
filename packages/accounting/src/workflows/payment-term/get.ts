@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentTermTemplate } from "#/db-schemas/tax";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const getPaymentTermTemplate = Workflow.name("accounting.payment-term.get")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {

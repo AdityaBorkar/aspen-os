@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryWarehouse } from "#/db-schemas/warehouse";
 import { WAREHOUSE_EVENTS } from "#/pubsub";
@@ -8,17 +8,14 @@ import { CreateWarehouseSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertReturned } from "#/workflows/utils";
 
-const CreateInputSchema = object({ input: CreateWarehouseSchema });
-
+const CreateInputSchema = z.object({ input: CreateWarehouseSchema });
 export const createWarehouse = Workflow.name("inventory.warehouse.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateWarehouseSchema, input);
-
+		const parsed = z.parse(CreateWarehouseSchema, input);
 		if (parsed.parentId) {
 			await requireGroupParent(ctx.db, parsed.parentId);
 		}
-
 		const [warehouse] = await ctx.db
 			.insert(inventoryWarehouse)
 			.values({
@@ -31,9 +28,7 @@ export const createWarehouse = Workflow.name("inventory.warehouse.create")
 				warehouse_type: parsed.warehouseType ?? "stock",
 			})
 			.returning();
-
 		const created = assertReturned(warehouse, "Failed to create warehouse.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -41,7 +36,6 @@ export const createWarehouse = Workflow.name("inventory.warehouse.create")
 			entityType: AUDIT_ENTITY_TYPE.WAREHOUSE,
 			newState: { id: created.id, is_group: created.is_group, name: created.name },
 		});
-
 		await ctx.pubsub.publish(WAREHOUSE_EVENTS.CREATED, {
 			isGroup: created.is_group,
 			name: created.name,
@@ -49,6 +43,5 @@ export const createWarehouse = Workflow.name("inventory.warehouse.create")
 			warehouseId: created.id,
 			warehouseType: created.warehouse_type,
 		});
-
 		return created;
 	});

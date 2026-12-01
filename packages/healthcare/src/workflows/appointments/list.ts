@@ -1,19 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { AppointmentFiltersSchema } from "#/schemas/appointments";
 import { appointmentLedgerStatus } from "#/workflow-steps/canonical-dual-write";
 import { toAppointmentDto } from "#/workflow-steps/fetch-appointment";
 
-const ListInputSchema = object({ input: AppointmentFiltersSchema });
-
+const ListInputSchema = z.object({ input: AppointmentFiltersSchema });
 export const listAppointments = Workflow.name("healthcare.appointments.list")
 	.input(ListInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AppointmentFiltersSchema, input);
+		const parsed = z.parse(AppointmentFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const rows = await ctx.step.run("list-appointments", async () => {
 			const conditions: SQL[] = [eq(healthcareAppointment.branch_id, branchId)];

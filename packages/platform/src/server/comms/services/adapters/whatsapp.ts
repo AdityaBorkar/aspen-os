@@ -1,4 +1,4 @@
-import { array, object, optional, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import { requireCredential } from "#/server/comms/services/adapters/shared";
 import type {
@@ -9,11 +9,9 @@ import type {
 import { PROVIDER_KIND, VERIFICATION_MESSAGE_BODY } from "#/server/comms/utils/constants";
 
 const META_GRAPH_VERSION = "v19.0";
-
-const WhatsAppResponseSchema = object({
-	messages: optional(array(object({ id: optional(string()) }))),
+const WhatsAppResponseSchema = z.object({
+	messages: z.optional(z.array(z.object({ id: z.optional(z.string()) }))),
 });
-
 export function createWhatsAppAdapter(): DeliveryAdapter {
 	return {
 		send: sendWhatsApp,
@@ -35,7 +33,6 @@ export function createWhatsAppAdapter(): DeliveryAdapter {
 		},
 	};
 }
-
 async function sendWhatsApp({ credential, kind, message }: SendInput): Promise<{
 	providerMessageId: string;
 }> {
@@ -77,8 +74,8 @@ async function sendWhatsApp({ credential, kind, message }: SendInput): Promise<{
 	}
 	// SAFETY: Meta returns JSON; the schema below validates the messages[0].id field.
 	const data: unknown = await response.json();
-	const parsed = safeParse(WhatsAppResponseSchema, data);
-	const id = parsed.success ? parsed.output.messages?.[0]?.id : undefined;
+	const parsed = z.safeParse(WhatsAppResponseSchema, data);
+	const id = parsed.success ? parsed.data.messages?.[0]?.id : undefined;
 	if (!id) {
 		throw new Error("Meta send succeeded but returned no message id; refusing to invent one.");
 	}

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import { is, object, parse, string, union } from "valibot";
+import { z } from "zod";
 
 import { healthcareProblem } from "#/db-schemas/allopathy";
 import { healthcareCondition } from "#/db-schemas/condition";
@@ -9,10 +9,9 @@ import { CreateProblemSchema, UpdateProblemSchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ProblemUpsertInputSchema = object({
-	input: union([CreateProblemSchema, UpdateProblemSchema]),
+const ProblemUpsertInputSchema = z.object({
+	input: z.union([CreateProblemSchema, UpdateProblemSchema]),
 });
-
 function toDto(row: typeof healthcareProblem.$inferSelect) {
 	return {
 		branchId: row.branch_id,
@@ -26,16 +25,14 @@ function toDto(row: typeof healthcareProblem.$inferSelect) {
 		system: row.system,
 	};
 }
-
 export const problemUpsert = Workflow.name("emr.allopathy.problem-upsert")
 	.input(ProblemUpsertInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const rawBranchId = "branchId" in input ? input.branchId : undefined;
-		const branchId = is(string(), rawBranchId) ? rawBranchId : "main";
+		const branchId = z.safeParse(z.string(), rawBranchId).data ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if ("problemId" in input) {
-			const parsed = parse(UpdateProblemSchema, input);
+			const parsed = z.parse(UpdateProblemSchema, input);
 			const [row] = await ctx.step.run("update-problem", async () =>
 				// Fail-both: legacy status update and canonical clinical_status
 				// sync commit together so the problem list and the unified
@@ -79,8 +76,7 @@ export const problemUpsert = Workflow.name("emr.allopathy.problem-upsert")
 			});
 			return toDto(row);
 		}
-
-		const parsed = parse(CreateProblemSchema, input);
+		const parsed = z.parse(CreateProblemSchema, input);
 		if (parsed.encounterId) {
 			// Sign-freeze: visit-scoped problems only land on open encounters;
 			// signed (finished) encounters only accept encounter_addendum writes.

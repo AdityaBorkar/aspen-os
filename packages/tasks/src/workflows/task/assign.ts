@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { taskAssignee } from "#/db-schemas/task-assignee";
 import { TASK_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { AssignTaskSchema } from "#/types";
 import { fetchTaskStep } from "#/workflow-steps/fetch-task";
 import { addActivity, ensureWatcher, unsetLeadAssignee } from "#/workflows/utils";
 
-const AssignInputSchema = object({
+const AssignInputSchema = z.object({
 	input: AssignTaskSchema,
 });
-
 export const assignTask = Workflow.name("task.assign")
 	.input(AssignInputSchema)
 	.handler(async ({ input }, ctx) => {
 		await ctx.step.run(fetchTaskStep, { id: input.taskId });
-
 		const [result] = await ctx.db.transaction(async (tx) => {
 			if (input.isLead) {
 				await unsetLeadAssignee(tx, input.taskId);
 			}
-
 			const inserted = await tx
 				.insert(taskAssignee)
 				.values({
@@ -30,7 +27,6 @@ export const assignTask = Workflow.name("task.assign")
 					user_id: input.userId,
 				})
 				.returning();
-
 			await Promise.all([
 				ensureWatcher(tx, input.taskId, input.userId),
 				addActivity(tx, {
@@ -43,10 +39,8 @@ export const assignTask = Workflow.name("task.assign")
 					userId: input.assignedBy,
 				}),
 			]);
-
 			return inserted;
 		});
-
 		await ctx.step.run("notify", async () => {
 			await ctx.pubsub.publish(TASK_EVENTS.ASSIGNED, {
 				assignedBy: input.assignedBy,
@@ -54,6 +48,5 @@ export const assignTask = Workflow.name("task.assign")
 				userId: input.userId,
 			});
 		});
-
 		return result;
 	});

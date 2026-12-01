@@ -10,7 +10,7 @@ const docs = {
 };
 
 function definePackageDocs(dir: string) {
-	return defineDocs({ dir: `../packages/${dir}/docs`, docs });
+	return defineDocs({ dir: `../../packages/${dir}/docs`, docs });
 }
 
 export const platform = definePackageDocs("platform");

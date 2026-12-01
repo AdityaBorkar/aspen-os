@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { complianceObligation } from "#/db-schemas";
 import type { NewComplianceObligation } from "#/db-schemas";
@@ -12,15 +12,18 @@ import { fetchObligationStep } from "#/workflow-steps/fetch-obligation";
 import { diffRecords } from "#/workflows/document/shared";
 
 const DATE_KEYS = new Set(["endDate", "startDate"]);
-
 const updateObligation = Workflow.name("obligation.update").handler(
-	async (input: { id: string; patch: UpdateObligationInput }, ctx) => {
+	async (
+		input: {
+			id: string;
+			patch: UpdateObligationInput;
+		},
+		ctx,
+	) => {
 		const { id, patch } = input;
 		const current = await ctx.step.run(fetchObligationStep, { id });
-		const parsed = parse(UpdateObligationSchema, patch);
-
+		const parsed = z.parse(UpdateObligationSchema, patch);
 		const updateData: Partial<NewComplianceObligation> = { updated_at: new Date() };
-
 		for (const [key, value] of Object.entries(parsed)) {
 			if (value === undefined) {
 				continue;
@@ -34,23 +37,18 @@ const updateObligation = Workflow.name("obligation.update").handler(
 				Object.assign(updateData, { [key]: value });
 			}
 		}
-
 		if (Object.keys(updateData).length <= 1) {
 			return current;
 		}
-
 		const [updated] = await ctx.db
 			.update(complianceObligation)
 			.set(updateData)
 			.where(eq(complianceObligation.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error("Database operation returned no result");
 		}
-
 		const changes = diffRecords(current, updated, Object.keys(updateData));
-
 		await ctx.audit.write({
 			action: "updated",
 			actorId: current.created_by,
@@ -61,14 +59,11 @@ const updateObligation = Workflow.name("obligation.update").handler(
 			newState: updated,
 			previousState: current,
 		});
-
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.OBLIGATION_UPDATED, {
 			changes,
 			obligation: { id: updated.id, name: updated.name },
 		});
-
 		return updated;
 	},
 );
-
 export { updateObligation };

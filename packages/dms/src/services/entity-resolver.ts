@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsFile, dmsFolder } from "#/db-schemas";
 import { isSharableFile, isSharableFolder } from "#/utils/lifecycle";
@@ -11,7 +11,7 @@ export interface ResolvedEntity {
 	kind: "file" | "folder";
 }
 
-type DB = PostgresJsDatabase;
+type DB = PostgresDatabase;
 
 /**
  * Existence guard for sharable entities. Returns null when the row does not

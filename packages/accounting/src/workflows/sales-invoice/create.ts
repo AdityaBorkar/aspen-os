@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesInvoice, accountingSalesInvoiceItem } from "#/db-schemas/sales";
 import { SALES_INVOICE_EVENTS } from "#/pubsub";
@@ -9,26 +9,22 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateSalesInvoiceSchema });
-
+const InputSchema = z.object({ input: CreateSalesInvoiceSchema });
 export const createSalesInvoice = Workflow.name("accounting.sales-invoice.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSalesInvoiceSchema, input);
-
+		const parsed = z.parse(CreateSalesInvoiceSchema, input);
 		if (parsed.updateStock && parsed.deliveryId) {
 			throw new Error(
 				"update_stock invoice is forbidden when a delivery note already moved the quantity.",
 			);
 		}
-
 		const dueDate = await deriveDueDate({
 			db: ctx.db,
 			dueDate: parsed.dueDate ?? null,
 			paymentTermsTemplateId: parsed.paymentTermsTemplateId ?? null,
 			postingDate: parsed.postingDate,
 		});
-
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -40,12 +36,10 @@ export const createSalesInvoice = Workflow.name("accounting.sales-invoice.create
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const sign = parsed.isReturn ? -1 : 1;
 		const grandTotal = roundMoney(totals.grandTotal * sign);
 		const netTotal = roundMoney(totals.netTotal * sign);
 		const taxTotal = roundMoney(totals.taxTotal * sign);
-
 		const [invoice] = await ctx.db
 			.insert(accountingSalesInvoice)
 			.values({
@@ -75,11 +69,9 @@ export const createSalesInvoice = Workflow.name("accounting.sales-invoice.create
 				written_off_amount: "0",
 			})
 			.returning();
-
 		if (!invoice) {
 			throw new Error("Failed to create sales invoice.");
 		}
-
 		await ctx.db.insert(accountingSalesInvoiceItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item) * sign)),
@@ -100,7 +92,6 @@ export const createSalesInvoice = Workflow.name("accounting.sales-invoice.create
 				warehouse_id: item.warehouseId ?? parsed.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -111,6 +102,5 @@ export const createSalesInvoice = Workflow.name("accounting.sales-invoice.create
 			});
 			await ctx.pubsub.publish(SALES_INVOICE_EVENTS.CREATED, { salesInvoiceId: invoice.id });
 		});
-
 		return invoice;
 	});

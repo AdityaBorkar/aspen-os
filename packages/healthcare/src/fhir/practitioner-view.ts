@@ -1,5 +1,4 @@
-import { is, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type {
 	HealthcareLeaveBlock,
@@ -15,25 +14,21 @@ import { ADMIN_GENDER_MAP, IDENTIFIER_SYSTEM } from "./registries";
 import type { AdminGenderCanonical } from "./registries";
 
 export type FhirDayOfWeek = "fri" | "mon" | "sat" | "sun" | "thu" | "tue" | "wed";
-
 export interface FhirPractitionerIdentifier {
 	assigner: string | null;
 	system: string;
 	value: string;
 }
-
 export interface FhirPractitionerTelecom {
 	system: "email" | "phone";
 	use: "work";
 	value: string;
 }
-
 export interface FhirPractitionerQualification {
 	code: string;
 	issuer: string | null;
 	start: string | null;
 }
-
 export interface FhirPractitionerView {
 	active: boolean;
 	communication: string[];
@@ -46,19 +41,16 @@ export interface FhirPractitionerView {
 	resourceType: "Practitioner";
 	telecom: FhirPractitionerTelecom[];
 }
-
 export interface FhirPractitionerAvailableTime {
 	availableEndTime: string;
 	availableStartTime: string;
 	daysOfWeek: FhirDayOfWeek[];
 }
-
 export interface FhirPractitionerNotAvailable {
 	description: string | null;
 	end: string;
 	start: string;
 }
-
 export interface FhirPractitionerRoleKin {
 	fees: HealthcarePractitionerFee[];
 	leaves: HealthcareLeaveBlock[];
@@ -66,13 +58,11 @@ export interface FhirPractitionerRoleKin {
 	schedules: HealthcarePractitionerSchedule[];
 	specialty: string | null;
 }
-
 export interface FhirFreeSlotQuery {
 	bookedDates: string[];
 	fromDate: string;
 	leaves: HealthcareLeaveBlock[];
 }
-
 export interface FhirPractitionerRoleView {
 	availableTime: FhirPractitionerAvailableTime[];
 	extension: FhirExtensionInput[];
@@ -84,13 +74,10 @@ export interface FhirPractitionerRoleView {
 	resourceType: "PractitionerRole";
 	specialty: string[];
 }
-
-const PractitionerFhirOverlaySchema = object({
-	gender: optional(string()),
+const PractitionerFhirOverlaySchema = z.object({
+	gender: z.optional(z.string()),
 });
-
-type PractitionerFhirOverlay = InferOutput<typeof PractitionerFhirOverlaySchema>;
-
+type PractitionerFhirOverlay = z.infer<typeof PractitionerFhirOverlaySchema>;
 function readPractitionerOverlay(
 	payload: HealthcarePractitioner["payload"],
 ): PractitionerFhirOverlay | null {
@@ -101,9 +88,8 @@ function readPractitionerOverlay(
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return null;
 	}
-	return is(PractitionerFhirOverlaySchema, raw) ? raw : null;
+	return z.safeParse(PractitionerFhirOverlaySchema, raw).data ?? null;
 }
-
 function mapGender(raw: string | null): AdminGenderCanonical {
 	if (raw === null) {
 		return ADMIN_GENDER_MAP.UNKNOWN;
@@ -120,7 +106,6 @@ function mapGender(raw: string | null): AdminGenderCanonical {
 	}
 	return ADMIN_GENDER_MAP.UNKNOWN;
 }
-
 function mapWeekday(raw: string): FhirDayOfWeek | null {
 	const normalized = raw.trim().toLowerCase();
 	if (normalized === "monday" || normalized === "mon") {
@@ -146,7 +131,6 @@ function mapWeekday(raw: string): FhirDayOfWeek | null {
 	}
 	return null;
 }
-
 function weekdayCode(dayIndex: number): FhirDayOfWeek {
 	if (dayIndex === 0) {
 		return "sun";
@@ -171,25 +155,21 @@ function weekdayCode(dayIndex: number): FhirDayOfWeek {
 	}
 	return "mon";
 }
-
 function isoDate(value: Date): string {
 	return value.toISOString().slice(0, 10);
 }
-
 function addLocation(location: string[], value: string | null): void {
 	if (value === null || location.includes(value)) {
 		return;
 	}
 	location.push(value);
 }
-
 export function toFhirPractitionerView(
 	row: HealthcarePractitioner,
 	registrations: HealthcarePractitionerRegistration[],
 	education: HealthcarePractitionerEducation[],
 ): FhirPractitionerView {
 	const overlay = readPractitionerOverlay(row.payload);
-
 	const identifier: FhirPractitionerIdentifier[] = [
 		{ assigner: row.branch_id, system: IDENTIFIER_SYSTEM.LOCAL, value: row.id },
 	];
@@ -200,7 +180,6 @@ export function toFhirPractitionerView(
 			value: registration.reg_no,
 		});
 	}
-
 	const telecom: FhirPractitionerTelecom[] = [];
 	if (row.phone !== null) {
 		telecom.push({ system: "phone", use: "work", value: row.phone });
@@ -208,7 +187,6 @@ export function toFhirPractitionerView(
 	if (row.email !== null) {
 		telecom.push({ system: "email", use: "work", value: row.email });
 	}
-
 	return {
 		active: row.status === "active",
 		communication: Array.isArray(row.languages) ? row.languages : [],
@@ -226,7 +204,6 @@ export function toFhirPractitionerView(
 		telecom,
 	};
 }
-
 export function toFhirPractitionerRoleView(
 	practitionerId: string,
 	kin: FhirPractitionerRoleKin,
@@ -242,9 +219,7 @@ export function toFhirPractitionerRoleView(
 			addLocation(location, `Location/${schedule.facility_id}`);
 		}
 	}
-
 	const [firstPosting] = kin.postings;
-
 	const availableTime: FhirPractitionerAvailableTime[] = [];
 	const extension: FhirExtensionInput[] = [];
 	for (const schedule of kin.schedules) {
@@ -265,7 +240,6 @@ export function toFhirPractitionerRoleView(
 			extension.push({ url: "urn:aspen-os:schedule-tele", valueString: schedule.weekday });
 		}
 	}
-
 	for (const fee of kin.fees) {
 		extension.push({
 			url: "urn:aspen-os:consult-fee",
@@ -273,7 +247,6 @@ export function toFhirPractitionerRoleView(
 			valueString: fee.amount,
 		});
 	}
-
 	return {
 		availableTime,
 		extension,
@@ -290,7 +263,6 @@ export function toFhirPractitionerRoleView(
 		specialty: kin.specialty === null ? [] : [kin.specialty],
 	};
 }
-
 export function leaveConflict(
 	leaves: HealthcareLeaveBlock[],
 	date: string,
@@ -302,7 +274,6 @@ export function leaveConflict(
 	}
 	return null;
 }
-
 function hasScheduleOn(schedules: HealthcarePractitionerSchedule[], day: FhirDayOfWeek): boolean {
 	for (const schedule of schedules) {
 		if (mapWeekday(schedule.weekday) === day) {
@@ -311,7 +282,6 @@ function hasScheduleOn(schedules: HealthcarePractitionerSchedule[], day: FhirDay
 	}
 	return false;
 }
-
 export function nextFreeSlot(
 	schedules: HealthcarePractitionerSchedule[],
 	query: FhirFreeSlotQuery,

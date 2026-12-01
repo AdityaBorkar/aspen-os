@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterPaymentMethod } from "#/db-schemas";
 import { PAYMENT_METHOD_EVENTS } from "#/pubsub";
@@ -7,13 +7,11 @@ import { CreatePaymentMethodSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { unsetPrimaryPaymentMethods } from "#/workflows/utils";
 
-const CreateInputSchema = object({ input: CreatePaymentMethodSchema });
-
+const CreateInputSchema = z.object({ input: CreatePaymentMethodSchema });
 export const createPaymentMethod = Workflow.name("masters.payment-method.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePaymentMethodSchema, input);
-
+		const parsed = z.parse(CreatePaymentMethodSchema, input);
 		if (parsed.isPrimary) {
 			await ctx.step.run("unset-primary", () =>
 				unsetPrimaryPaymentMethods({
@@ -24,7 +22,6 @@ export const createPaymentMethod = Workflow.name("masters.payment-method.create"
 				}),
 			);
 		}
-
 		const [paymentMethod] = await ctx.db
 			.insert(masterPaymentMethod)
 			.values({
@@ -55,11 +52,9 @@ export const createPaymentMethod = Workflow.name("masters.payment-method.create"
 				upi_id: parsed.upiId ?? null,
 			})
 			.returning();
-
 		if (!paymentMethod) {
 			throw new Error("Failed to create payment method.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -74,13 +69,11 @@ export const createPaymentMethod = Workflow.name("masters.payment-method.create"
 					type: paymentMethod.type,
 				},
 			});
-
 			await ctx.pubsub.publish(PAYMENT_METHOD_EVENTS.CREATED, {
 				entityId: paymentMethod.entity_id,
 				entityType: paymentMethod.entity_type,
 				paymentMethod: { id: paymentMethod.id, name: paymentMethod.name, type: paymentMethod.type },
 			});
 		});
-
 		return paymentMethod;
 	});

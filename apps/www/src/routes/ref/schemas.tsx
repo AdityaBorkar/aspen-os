@@ -13,7 +13,7 @@ function RefSchemasPage() {
 		<DocsPage>
 			<DocsTitle>Schemas</DocsTitle>
 			<DocsDescription>
-				{REF_DATA.schemas.length} Valibot schemas from packages/*/src/schemas/**/*.ts
+				{REF_DATA.schemas.length} Zod schemas from packages/*/src/schemas/**/*.ts
 			</DocsDescription>
 			<DocsBody>
 				<DataTable

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareDailyLog } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateDailyLogSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const LogDailyInputSchema = object({ input: CreateDailyLogSchema });
-
+const LogDailyInputSchema = z.object({ input: CreateDailyLogSchema });
 export const logDaily = Workflow.name("inpatient.residents.log-daily")
 	.input(LogDailyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDailyLogSchema, input);
+		const parsed = z.parse(CreateDailyLogSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const vitalsComplete =

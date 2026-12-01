@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyBatch, healthcarePharmacyReturn } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -10,25 +10,20 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPharmacySaleStep } from "#/workflow-steps/fetch-pharmacy";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const ReturnInputSchema = object({ input: ReturnSchema });
-
+const ReturnInputSchema = z.object({ input: ReturnSchema });
 const RETURN_POLICY_DAYS = 7;
-
 interface SoldLine {
 	[key: string]: string | number | null;
 	itemId: string;
 	qty: number;
 }
-
-const SoldLineSchema = object({ itemId: string(), qty: number() });
-
+const SoldLineSchema = z.object({ itemId: z.string(), qty: z.number() });
 function isSoldLine(value: JsonValue): value is SoldLine {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(SoldLineSchema, value);
+	return z.safeParse(SoldLineSchema, value).success;
 }
-
 function readSoldLines(payload: Record<string, JsonValue>): SoldLine[] {
 	const raw = payload.lines;
 	if (!Array.isArray(raw)) {
@@ -36,13 +31,11 @@ function readSoldLines(payload: Record<string, JsonValue>): SoldLine[] {
 	}
 	return raw.filter(isSoldLine);
 }
-
 export const returnAgainstBill = Workflow.name("pharmacy.return-against-bill")
 	.input(ReturnInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ReturnSchema, input);
+		const parsed = z.parse(ReturnSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const original = await ctx.step.run(fetchPharmacySaleStep, { id: parsed.originalBillId });
 		if (original.branch_id !== branchId) {
 			throw new Error("Original bill belongs to a different branch; verify the bill and retry.");
@@ -62,7 +55,6 @@ export const returnAgainstBill = Workflow.name("pharmacy.return-against-bill")
 				);
 			}
 		}
-
 		const returnNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "return" } });
 		const returnItems: SoldLine[] = parsed.items.map((line) => ({
 			batchId: line.batchId ?? null,
@@ -114,7 +106,6 @@ export const returnAgainstBill = Workflow.name("pharmacy.return-against-bill")
 			// oxlint-enable eslint/no-await-in-loop
 			return row;
 		});
-
 		const dto = {
 			id: created.id,
 			items: parsed.items,

@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FACILITY_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { UpdateFacilitySchema } from "#/schemas/facilities";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchFacilityStep, toFacilityDto } from "#/workflow-steps/fetch-facility";
 
-const UpdateFacilityInputSchema = object({ input: UpdateFacilitySchema });
-
+const UpdateFacilityInputSchema = z.object({ input: UpdateFacilitySchema });
 export const updateFacility = Workflow.name("healthcare.facilities.update")
 	.input(UpdateFacilityInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdateFacilitySchema, input);
+		const parsed = z.parse(UpdateFacilitySchema, input);
 		const existing = await ctx.step.run(fetchFacilityStep, { id: parsed.id });
 		if (parsed.patch.code !== undefined && parsed.patch.code !== existing.code) {
 			const duplicate = await ctx.step.run("check-code-duplicate", async () => {

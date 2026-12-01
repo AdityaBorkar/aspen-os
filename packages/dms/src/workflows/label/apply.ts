@@ -1,16 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsEntityLabel } from "#/db-schemas";
 import { ApplyLabelSchema } from "#/types";
 
-const ApplyInputSchema = object({ input: ApplyLabelSchema });
-
+const ApplyInputSchema = z.object({ input: ApplyLabelSchema });
 export const applyLabel = Workflow.name("dms.label.apply")
 	.input(ApplyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ApplyLabelSchema, input);
-
+		const parsed = z.parse(ApplyLabelSchema, input);
 		await ctx.db
 			.insert(dmsEntityLabel)
 			.values({
@@ -20,6 +18,5 @@ export const applyLabel = Workflow.name("dms.label.apply")
 				label_id: parsed.labelId,
 			})
 			.onConflictDoNothing();
-
 		return { applied: true };
 	});

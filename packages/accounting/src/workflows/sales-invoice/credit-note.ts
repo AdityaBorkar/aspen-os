@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { boolean, minLength, nullable, object, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesInvoice, accountingSalesInvoiceItem } from "#/db-schemas/sales";
 import { CREDIT_NOTE_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({
-	id: string(),
-	isRateAdjustment: optional(boolean(), false),
-	reason: optional(nullable(pipe(string(), minLength(1)))),
+const InputSchema = z.object({
+	id: z.string(),
+	isRateAdjustment: z.optional(z.boolean()).default(false),
+	reason: z.optional(z.nullable(z.string().min(1))),
 });
-
 export const createCreditNote = Workflow.name("accounting.sales-invoice.credit-note")
 	.input(InputSchema)
 	.handler(async ({ id, isRateAdjustment }, ctx) => {
@@ -27,12 +26,10 @@ export const createCreditNote = Workflow.name("accounting.sales-invoice.credit-n
 		if (original.status === "draft" || original.status === "cancelled") {
 			throw new Error("Credit notes require a submitted invoice.");
 		}
-
 		const originalItems = await ctx.db
 			.select()
 			.from(accountingSalesInvoiceItem)
 			.where(eq(accountingSalesInvoiceItem.sales_invoice_id, id));
-
 		const [note] = await ctx.db
 			.insert(accountingSalesInvoice)
 			.values({
@@ -61,11 +58,9 @@ export const createCreditNote = Workflow.name("accounting.sales-invoice.credit-n
 				written_off_amount: "0",
 			})
 			.returning();
-
 		if (!note) {
 			throw new Error("Failed to create credit note.");
 		}
-
 		if (originalItems.length > 0) {
 			await ctx.db.insert(accountingSalesInvoiceItem).values(
 				originalItems.map((item) => ({
@@ -87,12 +82,10 @@ export const createCreditNote = Workflow.name("accounting.sales-invoice.credit-n
 				})),
 			);
 		}
-
 		await ctx.db
 			.update(accountingSalesInvoice)
 			.set({ status: "credit_note_issued", updated_at: new Date() })
 			.where(eq(accountingSalesInvoice.id, id));
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -106,6 +99,5 @@ export const createCreditNote = Workflow.name("accounting.sales-invoice.credit-n
 				sourceInvoiceId: id,
 			});
 		});
-
 		return note;
 	});

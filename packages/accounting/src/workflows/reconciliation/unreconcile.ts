@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingPaymentEntry, accountingPaymentReference } from "#/db-schemas/payment";
 import { accountingPurchaseInvoice } from "#/db-schemas/purchase";
@@ -10,8 +10,7 @@ import { restorePaymentFromBalance } from "#/services/invoice-common";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ paymentId: string(), referenceId: string() });
-
+const InputSchema = z.object({ paymentId: z.string(), referenceId: z.string() });
 export const unreconcilePayment = Workflow.name("accounting.reconciliation.unreconcile")
 	.input(InputSchema)
 	.handler(async ({ paymentId, referenceId }, ctx) => {
@@ -23,7 +22,6 @@ export const unreconcilePayment = Workflow.name("accounting.reconciliation.unrec
 		if (!payment) {
 			throw new Error(`Payment entry "${paymentId}" not found.`);
 		}
-
 		const [reference] = await ctx.db
 			.select()
 			.from(accountingPaymentReference)
@@ -37,9 +35,7 @@ export const unreconcilePayment = Workflow.name("accounting.reconciliation.unrec
 		if (!reference) {
 			throw new Error("Payment reference link not found.");
 		}
-
 		const amount = parseMoney(reference.allocated_amount);
-
 		await ctx.db.transaction(async (tx) => {
 			if (reference.reference_type === "Sales Invoice") {
 				const [invoice] = await tx
@@ -86,7 +82,6 @@ export const unreconcilePayment = Workflow.name("accounting.reconciliation.unrec
 						.where(eq(accountingPurchaseInvoice.id, invoice.id));
 				}
 			}
-
 			await tx
 				.delete(accountingPaymentReference)
 				.where(eq(accountingPaymentReference.id, reference.id));
@@ -99,7 +94,6 @@ export const unreconcilePayment = Workflow.name("accounting.reconciliation.unrec
 				})
 				.where(eq(accountingPaymentEntry.id, paymentId));
 		});
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UNRECONCILED,
@@ -110,7 +104,6 @@ export const unreconcilePayment = Workflow.name("accounting.reconciliation.unrec
 			});
 			await ctx.pubsub.publish(PAYMENT_EVENTS.UNRECONCILED, { paymentId });
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPaymentEntry)

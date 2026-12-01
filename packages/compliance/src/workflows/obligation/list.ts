@@ -1,17 +1,21 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { complianceObligation } from "#/db-schemas";
 import { ObligationFiltersSchema } from "#/schemas";
 import type { ObligationFilters } from "#/schemas";
 
 const listObligations = Workflow.name("obligation.list").handler(
-	async (input: { filters?: ObligationFilters }, ctx) => {
+	async (
+		input: {
+			filters?: ObligationFilters;
+		},
+		ctx,
+	) => {
 		const { filters } = input;
-		const parsed = filters ? parse(ObligationFiltersSchema, filters) : {};
+		const parsed = filters ? z.parse(ObligationFiltersSchema, filters) : {};
 		const conditions = [];
-
 		if (parsed.category) {
 			conditions.push(eq(complianceObligation.category, parsed.category));
 		}
@@ -25,25 +29,20 @@ const listObligations = Workflow.name("obligation.list").handler(
 		if (parsed.expiryBased !== undefined) {
 			conditions.push(eq(complianceObligation.expiry_based, parsed.expiryBased));
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		let query = ctx.db
 			.select()
 			.from(complianceObligation)
 			.where(whereClause)
 			.orderBy(desc(complianceObligation.updated_at))
 			.$dynamic();
-
 		if (parsed.limit !== undefined) {
 			query = query.limit(parsed.limit);
 		}
 		if (parsed.offset !== undefined) {
 			query = query.offset(parsed.offset);
 		}
-
 		return query;
 	},
 );
-
 export { listObligations };

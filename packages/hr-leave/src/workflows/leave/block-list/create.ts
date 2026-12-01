@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leaveBlockList } from "#/db-schemas";
 import { CreateLeaveBlockListSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeaveBlockListSchema,
 });
-
 export const createLeaveBlockList = Workflow.name("hr.leave.block-list.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(leaveBlockList)
 			.values({
@@ -25,6 +23,5 @@ export const createLeaveBlockList = Workflow.name("hr.leave.block-list.create")
 				to_date: parsed.toDate,
 			})
 			.returning();
-
 		return result;
 	});

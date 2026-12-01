@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMedicalRegister } from "#/db-schemas/records";
 import { RegisterFiltersSchema } from "#/schemas/records";
 
-const RegistersExportInputSchema = object({ input: RegisterFiltersSchema });
-
+const RegistersExportInputSchema = z.object({ input: RegisterFiltersSchema });
 export const registersExport = Workflow.name("healthcare.records.registers-export")
 	.input(RegistersExportInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RegisterFiltersSchema, input);
+		const parsed = z.parse(RegisterFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const filters = [eq(healthcareMedicalRegister.branch_id, branchId)];
 		if (parsed.register) {

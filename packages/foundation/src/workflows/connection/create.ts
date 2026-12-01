@@ -1,6 +1,6 @@
 import type { KvStoreUnit } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterConnection } from "#/db-schemas";
 import { CONNECTION_EVENTS } from "#/pubsub";
@@ -8,19 +8,16 @@ import { buildCredentialRef, CREDENTIAL_NO_EXPIRY } from "#/services/connection-
 import { CreateConnectionSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const CreateInputSchema = object({ input: CreateConnectionSchema });
-
+const CreateInputSchema = z.object({ input: CreateConnectionSchema });
 export function createConnection(kvStore: KvStoreUnit) {
 	return Workflow.name("masters.connection.create")
 		.input(CreateInputSchema)
 		.handler(async ({ input }, ctx) => {
-			const parsed = parse(CreateConnectionSchema, input);
-
+			const parsed = z.parse(CreateConnectionSchema, input);
 			const credentialRef = buildCredentialRef();
 			await ctx.step.run("store-credential", () =>
 				kvStore.set(credentialRef, parsed.credential, CREDENTIAL_NO_EXPIRY),
 			);
-
 			let connectionRow: typeof masterConnection.$inferSelect | undefined = undefined;
 			try {
 				[connectionRow] = await ctx.db
@@ -41,12 +38,10 @@ export function createConnection(kvStore: KvStoreUnit) {
 				await ctx.step.run("delete-orphaned-credential", () => kvStore.del(credentialRef));
 				throw error;
 			}
-
 			if (!connectionRow) {
 				await ctx.step.run("delete-orphaned-credential", () => kvStore.del(credentialRef));
 				throw new Error("Failed to create connection.");
 			}
-
 			await ctx.step.run("audit-and-notify", async () => {
 				await ctx.audit.write({
 					action: AUDIT_ACTION.CREATED,
@@ -62,7 +57,6 @@ export function createConnection(kvStore: KvStoreUnit) {
 						type: connectionRow.type,
 					},
 				});
-
 				await ctx.pubsub.publish(CONNECTION_EVENTS.CREATED, {
 					connection: {
 						id: connectionRow.id,
@@ -73,7 +67,6 @@ export function createConnection(kvStore: KvStoreUnit) {
 					entityType: connectionRow.entity_type,
 				});
 			});
-
 			return connectionRow;
 		});
 }

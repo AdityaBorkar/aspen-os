@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingRfq, accountingRfqItem } from "#/db-schemas/purchase";
 import { RFQ_EVENTS } from "#/pubsub";
@@ -7,13 +7,11 @@ import { CreateRfqSchema } from "#/schemas/purchase";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 
-const CreateInputSchema = object({ input: CreateRfqSchema });
-
+const CreateInputSchema = z.object({ input: CreateRfqSchema });
 export const createRfq = Workflow.name("accounting.rfq.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRfqSchema, input);
-
+		const parsed = z.parse(CreateRfqSchema, input);
 		const [rfq] = await ctx.db
 			.insert(accountingRfq)
 			.values({
@@ -23,11 +21,9 @@ export const createRfq = Workflow.name("accounting.rfq.create")
 				status: "submitted",
 			})
 			.returning();
-
 		if (!rfq) {
 			throw new Error("Failed to create RFQ.");
 		}
-
 		await ctx.db.insert(accountingRfqItem).values(
 			parsed.items.map((item) => ({
 				item_id: item.itemId,
@@ -36,7 +32,6 @@ export const createRfq = Workflow.name("accounting.rfq.create")
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -47,6 +42,5 @@ export const createRfq = Workflow.name("accounting.rfq.create")
 			});
 			await ctx.pubsub.publish(RFQ_EVENTS.ISSUED, { rfqId: rfq.id });
 		});
-
 		return rfq;
 	});

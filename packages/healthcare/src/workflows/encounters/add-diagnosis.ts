@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCondition } from "#/db-schemas/condition";
 import { healthcareEncounterDiagnosis } from "#/db-schemas/encounters";
@@ -11,12 +11,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { diagnosisVerificationFromKind } from "#/workflow-steps/canonical-dual-write";
 import { fetchOpenEncounterStep, toDiagnosisDto } from "#/workflow-steps/fetch-encounter";
 
-const AddDiagnosisInputSchema = object({ input: AddDiagnosisSchema });
-
+const AddDiagnosisInputSchema = z.object({ input: AddDiagnosisSchema });
 export const addDiagnosis = Workflow.name("healthcare.encounters.add-diagnosis")
 	.input(AddDiagnosisInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AddDiagnosisSchema, input);
+		const parsed = z.parse(AddDiagnosisSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

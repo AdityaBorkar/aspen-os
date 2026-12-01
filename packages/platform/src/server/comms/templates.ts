@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { array, parse } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { Context } from "#/server/utils";
 import { getContext } from "#/server/utils";
@@ -8,27 +7,22 @@ import { commsTemplate } from "./db-schemas";
 import { TEMPLATE_EVENTS } from "./pubsub";
 import { CreateTemplateSchema } from "./schemas/template";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "./utils/constants";
-
 /**
  * A seed template: `{ name, channelType, subject?, body, providerTemplateId?, metadata? }`.
  * Shape is exactly `CreateTemplateSchema`, so definitions are validated by it.
  */
-export type CommsTemplateDefinition = InferOutput<typeof CreateTemplateSchema>;
-
+export type CommsTemplateDefinition = z.infer<typeof CreateTemplateSchema>;
 export interface CommsTemplateSyncResult {
 	created: number;
 	updated: number;
 }
-
 const registeredTemplates: CommsTemplateDefinition[] = [];
-
 /** Validate seed templates (via `CreateTemplateSchema`) and freeze the result. */
 export function defineCommsTemplates(
 	defs: readonly CommsTemplateDefinition[],
 ): readonly CommsTemplateDefinition[] {
-	return Object.freeze(parse(array(CreateTemplateSchema), [...defs]));
+	return Object.freeze(z.parse(z.array(CreateTemplateSchema), [...defs]));
 }
-
 /** Idempotent register: same `(channelType, name)` overwrites, otherwise appends. */
 export function registerTemplates(
 	defs: readonly CommsTemplateDefinition[],
@@ -46,11 +40,9 @@ export function registerTemplates(
 	}
 	return validated;
 }
-
 export function getRegisteredTemplates(): readonly CommsTemplateDefinition[] {
 	return Object.freeze([...registeredTemplates]);
 }
-
 /**
  * Idempotent sync of seed templates into the ambient tenant DB (call inside
  * `TenantPlatform.run(tenantId)` so `ctx.db` is tenant-scoped). Lookup is by
@@ -75,7 +67,6 @@ export async function syncTemplates(
 		updated: 0,
 	};
 }
-
 async function syncOneTemplate(
 	def: CommsTemplateDefinition,
 	ctx: Context,
@@ -85,7 +76,6 @@ async function syncOneTemplate(
 		.from(commsTemplate)
 		.where(and(eq(commsTemplate.channel_type, def.channelType), eq(commsTemplate.name, def.name)))
 		.limit(1);
-
 	if (!existing) {
 		const [row] = await ctx.db
 			.insert(commsTemplate)
@@ -111,6 +101,5 @@ async function syncOneTemplate(
 		await ctx.pubsub.publish(TEMPLATE_EVENTS.CREATED, { name: row.name, templateId: row.id });
 		return "created";
 	}
-
 	return "unchanged";
 }

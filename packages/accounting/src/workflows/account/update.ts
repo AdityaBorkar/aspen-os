@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAccount, accountingGlEntry } from "#/db-schemas/chart";
 import { UpdateAccountSchema } from "#/schemas/chart";
@@ -8,13 +8,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchAccountStep } from "#/workflow-steps/fetch-account";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string(), patch: UpdateAccountSchema });
-
+const InputSchema = z.object({ id: z.string(), patch: UpdateAccountSchema });
 export const updateAccount = Workflow.name("accounting.account.update")
 	.input(InputSchema)
 	.handler(async ({ id, patch }, ctx) => {
 		const existing = await ctx.step.run(fetchAccountStep, { id });
-
 		if (patch.rootType && patch.rootType !== existing.root_type) {
 			const [child] = await ctx.db
 				.select({ id: accountingAccount.id })
@@ -33,7 +31,6 @@ export const updateAccount = Workflow.name("accounting.account.update")
 				throw new Error("Cannot change root type after postings exist.");
 			}
 		}
-
 		if (patch.parentId !== undefined && patch.parentId !== existing.parent_id) {
 			if (patch.parentId) {
 				const [parent] = await ctx.db
@@ -57,7 +54,6 @@ export const updateAccount = Workflow.name("accounting.account.update")
 				throw new Error("Cannot reparent an account with postings.");
 			}
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingAccount)
 			.set({
@@ -71,9 +67,7 @@ export const updateAccount = Workflow.name("accounting.account.update")
 			})
 			.where(eq(accountingAccount.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Account "${id}"`);
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -84,6 +78,5 @@ export const updateAccount = Workflow.name("accounting.account.update")
 				previousState: { name: existing.name },
 			});
 		});
-
 		return row;
 	});

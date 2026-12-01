@@ -1,61 +1,48 @@
-import { maxLength, minLength, nullable, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { MasterEntityTypeSchema } from "#/schemas/enums";
 import { CountryCodeSchema, IdSchema, MetadataSchema } from "#/schemas/utils";
-
 /**
  * Single canonical address shape. Every other module must reference this
  * instead of redefining address columns or inline address fields.
  */
 const AddressFields = {
-	city: optional(nullable(string())),
+	city: z.optional(z.nullable(z.string())),
 	country: CountryCodeSchema,
-	label: optional(nullable(pipe(string(), maxLength(100, "Label must be at most 100 characters")))),
-	line1: pipe(string(), minLength(1, "Address line 1 is required")),
-	line2: optional(nullable(string())),
-	metadata: optional(nullable(MetadataSchema)),
-	postalCode: optional(nullable(string())),
-	state: optional(nullable(string())),
+	label: z.optional(z.nullable(z.string().max(100, "Label must be at most 100 characters"))),
+	line1: z.string().min(1, "Address line 1 is required"),
+	line2: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	postalCode: z.optional(z.nullable(z.string())),
+	state: z.optional(z.nullable(z.string())),
 };
-
-export const AddressSchema = object(AddressFields);
-
-export type Address = InferOutput<typeof AddressSchema>;
-
+export const AddressSchema = z.object(AddressFields);
+export type Address = z.infer<typeof AddressSchema>;
 const AddressPatchFields = {
-	city: optional(nullable(string())),
-	country: optional(CountryCodeSchema),
-	label: optional(nullable(pipe(string(), maxLength(100, "Label must be at most 100 characters")))),
-	line1: optional(string()),
-	line2: optional(nullable(string())),
-	metadata: optional(nullable(MetadataSchema)),
-	postalCode: optional(nullable(string())),
-	state: optional(nullable(string())),
+	city: z.optional(z.nullable(z.string())),
+	country: z.optional(CountryCodeSchema),
+	label: z.optional(z.nullable(z.string().max(100, "Label must be at most 100 characters"))),
+	line1: z.optional(z.string()),
+	line2: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	postalCode: z.optional(z.nullable(z.string())),
+	state: z.optional(z.nullable(z.string())),
 };
-
-export const CreateAddressSchema = object({
+export const CreateAddressSchema = z.object({
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
 	...AddressFields,
 });
-
-export type CreateAddressInput = InferOutput<typeof CreateAddressSchema>;
-
-export const UpdateAddressSchema = object(AddressPatchFields);
-
-export type UpdateAddressInput = InferOutput<typeof UpdateAddressSchema>;
-
-export const AddressFiltersSchema = object({
-	country: optional(CountryCodeSchema),
+export type CreateAddressInput = z.infer<typeof CreateAddressSchema>;
+export const UpdateAddressSchema = z.object(AddressPatchFields);
+export type UpdateAddressInput = z.infer<typeof UpdateAddressSchema>;
+export const AddressFiltersSchema = z.object({
+	country: z.optional(CountryCodeSchema),
 });
-
-export type AddressFilters = InferOutput<typeof AddressFiltersSchema>;
-
-export const ListAddressesSchema = object({
-	entityId: optional(IdSchema),
-	entityType: optional(MasterEntityTypeSchema),
-	filters: optional(AddressFiltersSchema),
+export type AddressFilters = z.infer<typeof AddressFiltersSchema>;
+export const ListAddressesSchema = z.object({
+	entityId: z.optional(IdSchema),
+	entityType: z.optional(MasterEntityTypeSchema),
+	filters: z.optional(AddressFiltersSchema),
 });
-
-export type ListAddressesInput = InferOutput<typeof ListAddressesSchema>;
+export type ListAddressesInput = z.infer<typeof ListAddressesSchema>;

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsMessage } from "#/server/comms/db-schemas";
 import { MESSAGE_EVENTS } from "#/server/comms/pubsub";
@@ -9,19 +9,16 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { fetchMessageStep } from "#/server/comms/workflow-steps/fetch-message";
 import { Workflow } from "#/server/workflows";
 
-const RetryInputSchema = object({ input: RetryMessageSchema });
-
+const RetryInputSchema = z.object({ input: RetryMessageSchema });
 export const retryMessage = Workflow.name("comms.message.retry")
 	.input(RetryInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const current = await ctx.step.run(fetchMessageStep, { id: input.id });
-
 		if (current.status !== "failed") {
 			throw new Error(
 				`Only failed messages can be retried (message "${input.id}" is ${current.status}).`,
 			);
 		}
-
 		const now = new Date();
 		const [updated] = await ctx.db
 			.update(commsMessage)
@@ -33,11 +30,9 @@ export const retryMessage = Workflow.name("comms.message.retry")
 			})
 			.where(eq(commsMessage.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Message with id "${input.id}" not found.`);
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.RETRIED,
 			crudAction: "update",
@@ -48,6 +43,5 @@ export const retryMessage = Workflow.name("comms.message.retry")
 				topic: MESSAGE_EVENTS.QUEUED,
 			},
 		});
-
 		return updated;
 	});

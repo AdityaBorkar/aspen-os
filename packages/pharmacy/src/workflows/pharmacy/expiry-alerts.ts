@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyBatch, healthcarePharmacyItem } from "#/db-schemas/pharmacy";
 import { ExpiryAlertQuerySchema } from "#/schemas/pharmacy";
 
-const ExpiryAlertInputSchema = object({ input: ExpiryAlertQuerySchema });
-
+const ExpiryAlertInputSchema = z.object({ input: ExpiryAlertQuerySchema });
 export const expiryAlerts = Workflow.name("pharmacy.expiry-alerts")
 	.input(ExpiryAlertInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ExpiryAlertQuerySchema, input);
+		const parsed = z.parse(ExpiryAlertQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const withinDays = parsed.withinDays ?? 90;
 		const cutoff = Date.now() + withinDays * 86_400_000;
-
 		const [batches, items] = await ctx.step.run("load-batches", async () =>
 			Promise.all([
 				ctx.db

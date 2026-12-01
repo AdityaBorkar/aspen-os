@@ -1,7 +1,7 @@
 import type { InferSchemaOutput, PubSubUnit, StandardSchema } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { array, nullable, number, object, optional, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { calendarReminder } from "#/db-schemas";
 import {
@@ -11,40 +11,32 @@ import {
 	REMINDER_TYPE,
 } from "#/utils/constants";
 
-type Db = PostgresJsDatabase | Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
-
+type Db = PostgresDatabase | Parameters<Parameters<PostgresDatabase["transaction"]>[0]>[0];
 export interface ComplianceBridgeDeps {
 	db: Db;
 	pubsub: PubSubUnit;
 }
-
 export interface ComplianceBridgeOptions {
 	enabled?: boolean;
 }
-
 const DAY_MS = 24 * 60 * 60 * 1000;
-
 const TERMINAL_STATUSES: ReadonlySet<string> = new Set(["archived", "renewed"]);
-
-const ComplianceDocumentFactSchema = object({
-	assignedTo: nullable(string()),
-	createdBy: string(),
-	documentId: string(),
-	dueDate: nullable(string()),
-	expiryDate: nullable(string()),
-	expiryPolicyDays: optional(nullable(array(number()))),
-	snoozedUntil: nullable(string()),
-	verificationStatus: optional(string()),
+const ComplianceDocumentFactSchema = z.object({
+	assignedTo: z.nullable(z.string()),
+	createdBy: z.string(),
+	documentId: z.string(),
+	dueDate: z.nullable(z.string()),
+	expiryDate: z.nullable(z.string()),
+	expiryPolicyDays: z.optional(z.nullable(z.array(z.number()))),
+	snoozedUntil: z.nullable(z.string()),
+	verificationStatus: z.optional(z.string()),
 });
-
-const ComplianceDocumentArchivedSchema = object({
-	documentId: string(),
+const ComplianceDocumentArchivedSchema = z.object({
+	documentId: z.string(),
 });
-
-const ComplianceDocumentDeletedSchema = object({
-	documentId: string(),
+const ComplianceDocumentDeletedSchema = z.object({
+	documentId: z.string(),
 });
-
 async function deletePendingComplianceReminders(db: Db, documentId: string): Promise<void> {
 	await db
 		.delete(calendarReminder)
@@ -56,7 +48,6 @@ async function deletePendingComplianceReminders(db: Db, documentId: string): Pro
 			),
 		);
 }
-
 async function handleDocumentFact(
 	event: {
 		assignedTo: string | null;
@@ -73,12 +64,10 @@ async function handleDocumentFact(
 	const userIds = [
 		...new Set([event.assignedTo, event.createdBy].filter((id): id is string => Boolean(id))),
 	];
-
 	if (event.verificationStatus && TERMINAL_STATUSES.has(event.verificationStatus)) {
 		await deletePendingComplianceReminders(db, event.documentId);
 		return;
 	}
-
 	if (event.snoozedUntil) {
 		const snoozedUntil = new Date(event.snoozedUntil);
 		if (!Number.isNaN(snoozedUntil.getTime()) && snoozedUntil.getTime() > Date.now()) {
@@ -86,23 +75,22 @@ async function handleDocumentFact(
 			return;
 		}
 	}
-
 	if (userIds.length === 0) {
 		await deletePendingComplianceReminders(db, event.documentId);
 		return;
 	}
-
 	const expiryPolicyDays = event.expiryPolicyDays ?? [90, 60, 30, 7];
 	const validExpiryPolicyDays = expiryPolicyDays.filter(
 		(days) => Number.isFinite(days) && days >= 0,
 	);
-
 	if (validExpiryPolicyDays.length === 0) {
 		await deletePendingComplianceReminders(db, event.documentId);
 		return;
 	}
-
-	const targetDates: { date: Date; label: string }[] = [];
+	const targetDates: {
+		date: Date;
+		label: string;
+	}[] = [];
 	if (event.expiryDate) {
 		const expiryDate = new Date(event.expiryDate);
 		if (!Number.isNaN(expiryDate.getTime())) {
@@ -118,12 +106,10 @@ async function handleDocumentFact(
 			}
 		}
 	}
-
 	if (targetDates.length === 0) {
 		await deletePendingComplianceReminders(db, event.documentId);
 		return;
 	}
-
 	const rows = userIds.flatMap((userId) =>
 		targetDates.flatMap(({ date: targetDate, label }) =>
 			validExpiryPolicyDays.map((days) => ({
@@ -139,7 +125,6 @@ async function handleDocumentFact(
 			})),
 		),
 	);
-
 	await db.transaction(async (tx) => {
 		await deletePendingComplianceReminders(tx, event.documentId);
 		if (rows.length > 0) {
@@ -147,9 +132,10 @@ async function handleDocumentFact(
 		}
 	});
 }
-
 async function handleDocumentArchived(
-	event: { documentId: string },
+	event: {
+		documentId: string;
+	},
 	{ db }: ComplianceBridgeDeps,
 ): Promise<void> {
 	await db
@@ -161,7 +147,6 @@ async function handleDocumentArchived(
 			),
 		);
 }
-
 export async function registerComplianceBridge(
 	deps: ComplianceBridgeDeps,
 	options?: ComplianceBridgeOptions,
@@ -169,7 +154,6 @@ export async function registerComplianceBridge(
 	if (options?.enabled === false) {
 		return [];
 	}
-
 	async function subscribe<TSchema extends StandardSchema>(
 		topic: string,
 		schema: TSchema,
@@ -182,7 +166,6 @@ export async function registerComplianceBridge(
 			}
 		});
 	}
-
 	await subscribe("compliance.document_expiring", ComplianceDocumentFactSchema, (data) =>
 		handleDocumentFact(data, deps),
 	);
@@ -195,7 +178,6 @@ export async function registerComplianceBridge(
 	await subscribe("compliance.document_deleted", ComplianceDocumentDeletedSchema, (data) =>
 		handleDocumentArchived(data, deps),
 	);
-
 	return [
 		"compliance.document_expiring",
 		"compliance.document_due",
@@ -203,10 +185,13 @@ export async function registerComplianceBridge(
 		"compliance.document_deleted",
 	];
 }
-
 export async function unregisterComplianceBridge(
 	topics: string[],
-	{ pubsub }: { pubsub: PubSubUnit },
+	{
+		pubsub,
+	}: {
+		pubsub: PubSubUnit;
+	},
 ): Promise<void> {
 	await Promise.all(
 		topics.map(async (topic) => {

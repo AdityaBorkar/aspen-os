@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { AnnouncementFiltersSchema } from "#/announcement-types";
 import { announcement } from "#/db-schemas";
 
-const InputSchema = object({
-	filters: optional(AnnouncementFiltersSchema, {}),
+const InputSchema = z.object({
+	filters: z.optional(AnnouncementFiltersSchema).default({}),
 });
-
 export const listAnnouncement = Workflow.name("announcement.list")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { filters } = input;
-
 		const parsed = filters;
 		const conditions = [];
-
 		if (parsed.author) {
 			conditions.push(eq(announcement.author, parsed.author));
 		}
@@ -41,9 +38,7 @@ export const listAnnouncement = Workflow.name("announcement.list")
 				sql`(${announcement.title} ILIKE ${pattern} OR ${announcement.body} ILIKE ${pattern})`,
 			);
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db
 			.select()
 			.from(announcement)

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareGrn, healthcarePurchaseInvoice } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -8,14 +8,12 @@ import { PiBookSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchGrnStep } from "#/workflow-steps/fetch-pharmacy";
 
-const PiBookInputSchema = object({ input: PiBookSchema });
-
+const PiBookInputSchema = z.object({ input: PiBookSchema });
 export const piBook = Workflow.name("pharmacy.pi-book")
 	.input(PiBookInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PiBookSchema, input);
+		const parsed = z.parse(PiBookSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const grn = await ctx.step.run(fetchGrnStep, { id: parsed.grnId });
 		if (grn.branch_id !== branchId) {
 			throw new Error("GRN belongs to a different branch; verify the GRN and retry.");
@@ -23,7 +21,6 @@ export const piBook = Workflow.name("pharmacy.pi-book")
 		if (grn.status !== "verified") {
 			throw new Error("GRN must be verified before invoicing; verify the GRN first and retry.");
 		}
-
 		const created = await ctx.step.run("book-invoice", async () => {
 			const [row] = await ctx.db
 				.insert(healthcarePurchaseInvoice)
@@ -45,7 +42,6 @@ export const piBook = Workflow.name("pharmacy.pi-book")
 				.where(eq(healthcareGrn.id, grn.id));
 			return row;
 		});
-
 		const dto = {
 			amount: Number(created.amount),
 			grnId: created.grn_id,

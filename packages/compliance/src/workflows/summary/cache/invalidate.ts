@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { summaryKey, summaryPattern } from "#/workflows/summary/cache/keys";
 import { getKvStore } from "#/workflows/utils";
 
-const InvalidateInputSchema = object({
-	branch: optional(string()),
+const InvalidateInputSchema = z.object({
+	branch: z.optional(z.string()),
 });
-
 const invalidateCache = Workflow.name("summary.invalidate-cache")
 	.input(InvalidateInputSchema)
 	.handler(async ({ branch }, ctx): Promise<void> => {
@@ -25,5 +24,4 @@ const invalidateCache = Workflow.name("summary.invalidate-cache")
 		}
 		await kvStore.del(summaryKey());
 	});
-
 export { invalidateCache };

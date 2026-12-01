@@ -1,12 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { asc } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { healthcareCompany } from "#/db-schemas/admin";
 import { toCompanyDto } from "#/workflow-steps/fetch-admin";
 
-const GetCompanyInputSchema = object({ input: object({}) });
-
+const GetCompanyInputSchema = z.object({ input: z.object({}) });
 export const getCompany = Workflow.name("healthcare.admin.get-company")
 	.input(GetCompanyInputSchema)
 	.handler(async (_args, ctx) => {

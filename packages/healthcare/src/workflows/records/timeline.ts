@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, optional, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice, healthcareReceipt } from "#/db-schemas/billing";
 import { healthcareNursingVitals, healthcarePainScore } from "#/db-schemas/nursing";
@@ -18,21 +18,19 @@ import {
 import { TimelineQuerySchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const TimelineInputSchema = object({
-	input: object({ ...TimelineQuerySchema.entries, encounterId: optional(string()) }),
+const TimelineInputSchema = z.object({
+	input: z.object({ ...TimelineQuerySchema.shape, encounterId: z.optional(z.string()) }),
 });
-
 export interface TimelineItem {
 	at: string;
 	id: string;
 	kind: string;
 	summary: string;
 }
-
 export const timeline = Workflow.name("healthcare.records.timeline")
 	.input(TimelineInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TimelineInputSchema, { input }).input;
+		const parsed = z.parse(TimelineInputSchema, { input }).input;
 		const branchId = parsed.branchId ?? "main";
 		const started = Date.now();
 		const [

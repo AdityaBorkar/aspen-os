@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareOutcomeScore, healthcareRehabAssessment } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -9,15 +9,13 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 import { scoreBand } from "#/workflow-steps/rehab-band";
 
-const RescoreInputSchema = object({ input: CreateOutcomeScoreSchema });
-
+const RescoreInputSchema = z.object({ input: CreateOutcomeScoreSchema });
 export const rescore = Workflow.name("emr.rehab.rescore")
 	.input(RescoreInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateOutcomeScoreSchema, input);
+		const parsed = z.parse(CreateOutcomeScoreSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -62,7 +60,6 @@ export const rescore = Workflow.name("emr.rehab.rescore")
 		if (!row) {
 			throw new Error("Failed to record the outcome score.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -84,7 +81,6 @@ export const rescore = Workflow.name("emr.rehab.rescore")
 				id: row.id,
 			});
 		});
-
 		return {
 			band,
 			branchId: row.branch_id,

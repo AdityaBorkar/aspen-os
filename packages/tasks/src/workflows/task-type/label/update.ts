@@ -1,15 +1,14 @@
 import { masterLabel } from "@aspen-os/foundation";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { IdSchema, UpdateLabelSchema } from "#/types";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	id: IdSchema,
 	patch: UpdateLabelSchema,
 });
-
 export const updateLabel = Workflow.name("task-type.update-label")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, patch }, ctx) => {
@@ -36,6 +35,5 @@ export const updateLabel = Workflow.name("task-type.update-label")
 			.set({ ...updates, updated_at: new Date() })
 			.where(eq(masterLabel.id, id))
 			.returning();
-
 		return updated;
 	});

@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingFiscalYear } from "#/db-schemas/chart";
 import { FISCAL_YEAR_EVENTS } from "#/pubsub";
 import { CreateFiscalYearSchema } from "#/schemas/chart";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const InputSchema = object({ input: CreateFiscalYearSchema });
-
+const InputSchema = z.object({ input: CreateFiscalYearSchema });
 export const createFiscalYear = Workflow.name("accounting.fiscal-year.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateFiscalYearSchema, input);
+		const parsed = z.parse(CreateFiscalYearSchema, input);
 		if (parsed.startDate >= parsed.endDate) {
 			throw new Error("Fiscal year startDate must be before endDate.");
 		}
-
 		const [row] = await ctx.db
 			.insert(accountingFiscalYear)
 			.values({
@@ -25,11 +23,9 @@ export const createFiscalYear = Workflow.name("accounting.fiscal-year.create")
 				status: "open",
 			})
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create fiscal year.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -42,6 +38,5 @@ export const createFiscalYear = Workflow.name("accounting.fiscal-year.create")
 				fiscalYear: { id: row.id, name: row.name },
 			});
 		});
-
 		return row;
 	});

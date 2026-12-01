@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareVitals } from "#/db-schemas/encounters";
 import { healthcareObservation } from "#/db-schemas/observation";
@@ -12,12 +12,11 @@ import {
 } from "#/workflow-steps/canonical-dual-write";
 import { fetchOpenEncounterStep, toVitalsDto } from "#/workflow-steps/fetch-encounter";
 
-const RecordVitalsInputSchema = object({ input: RecordVitalsSchema });
-
+const RecordVitalsInputSchema = z.object({ input: RecordVitalsSchema });
 export const recordVitals = Workflow.name("healthcare.encounters.record-vitals")
 	.input(RecordVitalsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordVitalsSchema, input);
+		const parsed = z.parse(RecordVitalsSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

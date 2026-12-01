@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { employeeSkillMap } from "#/db-schemas";
 import { CreateSkillMapSchema } from "#/types";
 import { fetchEmployeeById } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateSkillMapSchema,
 });
-
 export const createSkillMap = Workflow.name("hr.employee.create-skill-map")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Verify employee exists
 		await fetchEmployeeById(ctx.db, parsed.employeeId);
-
 		const [result] = await ctx.db
 			.insert(employeeSkillMap)
 			.values({
@@ -31,6 +28,5 @@ export const createSkillMap = Workflow.name("hr.employee.create-skill-map")
 				skill: parsed.skill,
 			})
 			.returning();
-
 		return result;
 	});

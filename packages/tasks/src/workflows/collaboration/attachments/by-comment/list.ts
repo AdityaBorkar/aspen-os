@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { attachment } from "#/db-schemas/attachment";
 import { IdSchema } from "#/types";
 
 export const listAttachmentsByComment = Workflow.name("collaboration.list-attachments-by-comment")
-	.input(object({ commentId: IdSchema }))
+	.input(z.object({ commentId: IdSchema }))
 	.handler(async ({ commentId }, ctx) =>
 		ctx.step.run("query", async () =>
 			ctx.db.select().from(attachment).where(eq(attachment.comment_id, commentId)),

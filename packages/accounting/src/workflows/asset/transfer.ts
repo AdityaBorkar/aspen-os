@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAsset, accountingAssetLocation } from "#/db-schemas/asset";
 import type { AssetTransferRecord } from "#/db-schemas/asset";
@@ -9,12 +9,11 @@ import { TransferAssetSchema } from "#/schemas/asset";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string(), transfer: TransferAssetSchema });
-
+const InputSchema = z.object({ id: z.string(), transfer: TransferAssetSchema });
 export const transferAsset = Workflow.name("accounting.asset.transfer")
 	.input(InputSchema)
 	.handler(async ({ id, transfer }, ctx) => {
-		const parsed = parse(TransferAssetSchema, transfer);
+		const parsed = z.parse(TransferAssetSchema, transfer);
 		const [asset] = await ctx.db
 			.select()
 			.from(accountingAsset)
@@ -37,7 +36,6 @@ export const transferAsset = Workflow.name("accounting.asset.transfer")
 		if (asset.location_id === parsed.toLocationId) {
 			throw new Error("Asset is already at this location.");
 		}
-
 		const record: AssetTransferRecord = {
 			at: new Date().toISOString(),
 			fromLocationId: asset.location_id,
@@ -45,15 +43,12 @@ export const transferAsset = Workflow.name("accounting.asset.transfer")
 			toLocationId: parsed.toLocationId,
 		};
 		const history = [...(asset.transfer_history ?? []), record];
-
 		const [updated] = await ctx.db
 			.update(accountingAsset)
 			.set({ location_id: parsed.toLocationId, transfer_history: history, updated_at: new Date() })
 			.where(eq(accountingAsset.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Asset "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.TRANSFERRED,
@@ -65,6 +60,5 @@ export const transferAsset = Workflow.name("accounting.asset.transfer")
 			});
 			await ctx.pubsub.publish(ASSET_EVENTS.TRANSFERRED, { assetId: id });
 		});
-
 		return row;
 	});

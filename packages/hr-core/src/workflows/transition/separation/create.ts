@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { employeeSeparation } from "#/db-schemas";
 import { CreateSeparationSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateSeparationSchema,
 });
-
 export const createSeparation = Workflow.name("hr.transition.create-separation")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(employeeSeparation)
 			.values({
@@ -24,6 +22,5 @@ export const createSeparation = Workflow.name("hr.transition.create-separation")
 				resignation_date: parsed.resignationDate ?? null,
 			})
 			.returning();
-
 		return result;
 	});

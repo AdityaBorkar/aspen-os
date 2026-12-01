@@ -1,31 +1,27 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { array, boolean, is, number, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabTest } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
 import { TestMasterSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const TestMasterInputSchema = object({ input: TestMasterSchema });
-
-const RangesSchema = array(object({ high: number(), low: number() }));
-
+const TestMasterInputSchema = z.object({ input: TestMasterSchema });
+const RangesSchema = z.array(z.object({ high: z.number(), low: z.number() }));
 function readPayload(payload: Record<string, JsonValue>) {
-	const method = is(string(), payload.method) ? payload.method : null;
-	const units = is(string(), payload.units) ? payload.units : null;
-	const active = is(boolean(), payload.active) ? payload.active : true;
-	const ranges = is(RangesSchema, payload.ranges) ? payload.ranges : null;
+	const method = z.safeParse(z.string(), payload.method).data ?? null;
+	const units = z.safeParse(z.string(), payload.units).data ?? null;
+	const active = z.safeParse(z.boolean(), payload.active).data ?? true;
+	const ranges = z.safeParse(RangesSchema, payload.ranges).data ?? null;
 	return { active, method, ranges, units };
 }
-
 export const testMasterUpsert = Workflow.name("diagnostics.test-master-upsert")
 	.input(TestMasterInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TestMasterSchema, input);
+		const parsed = z.parse(TestMasterSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const existing = await ctx.step.run("find-by-code", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -36,7 +32,6 @@ export const testMasterUpsert = Workflow.name("diagnostics.test-master-upsert")
 				.limit(1);
 			return row ?? null;
 		});
-
 		const values = {
 			branch_id: branchId,
 			code: parsed.code,
@@ -74,7 +69,6 @@ export const testMasterUpsert = Workflow.name("diagnostics.test-master-upsert")
 			}
 			return { created: true, row };
 		});
-
 		const payload = readPayload(saved.row.payload);
 		const dto = {
 			active: payload.active,

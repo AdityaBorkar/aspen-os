@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePractitioner } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toPractitionerDto } from "#/workflow-steps/fetch-practitioner";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const CreatePractitionerInputSchema = object({ input: CreatePractitionerSchema });
-
+const CreatePractitionerInputSchema = z.object({ input: CreatePractitionerSchema });
 export const createPractitioner = Workflow.name("healthcare.practitioners.create")
 	.input(CreatePractitionerInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePractitionerSchema, input);
+		const parsed = z.parse(CreatePractitionerSchema, input);
 		if (
 			parsed.specialistYrs !== undefined &&
 			parsed.overallYrs !== undefined &&

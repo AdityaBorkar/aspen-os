@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { projectMember } from "#/db-schemas/project-member";
 import { IdSchema, UpdateProjectMemberSchema } from "#/types";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	patch: UpdateProjectMemberSchema,
 	projectId: IdSchema,
 	userId: IdSchema,
 });
-
 export const updateProjectMember = Workflow.name("project.update-member")
 	.input(UpdateInputSchema)
 	.handler(async ({ projectId, userId, patch }, ctx) => {
@@ -19,10 +18,8 @@ export const updateProjectMember = Workflow.name("project.update-member")
 			.set({ role: patch.role })
 			.where(and(eq(projectMember.project_id, projectId), eq(projectMember.user_id, userId)))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Project member "${userId}" in project "${projectId}" not found.`);
 		}
-
 		return updated;
 	});

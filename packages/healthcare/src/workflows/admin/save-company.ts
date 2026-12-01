@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCompany } from "#/db-schemas/admin";
 import { SaveCompanySchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 import { toCompanyDto } from "#/workflow-steps/fetch-admin";
 
-const SaveCompanyInputSchema = object({ input: SaveCompanySchema });
-
+const SaveCompanyInputSchema = z.object({ input: SaveCompanySchema });
 export const saveCompany = Workflow.name("healthcare.admin.save-company")
 	.input(SaveCompanyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SaveCompanySchema, input);
+		const parsed = z.parse(SaveCompanySchema, input);
 		const existing = await ctx.step.run("fetch-company", async () => {
 			const [row] = await ctx.db
 				.select()

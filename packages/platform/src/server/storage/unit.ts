@@ -1,4 +1,4 @@
-import { parse } from "valibot";
+import { z } from "zod";
 
 import type { DatabaseUnit } from "#/server/db";
 import { context } from "#/server/utils";
@@ -13,7 +13,6 @@ import type {
 	SignedUrlOptions,
 	StorageConfig,
 } from "./types";
-
 /**
  * S3-compatible object storage with Postgres metadata tracking.
  *
@@ -25,13 +24,18 @@ import type {
  */
 export class StorageUnit {
 	readonly $name = "storage";
-
 	private readonly config: StorageConfig;
 	private readonly ops: S3Adapter;
 	private readonly metadata: FileMetadataService;
-
-	constructor(config: StorageConfig, { db }: { db: DatabaseUnit<any> }) {
-		this.config = parse(StorageConfigSchema, config);
+	constructor(
+		config: StorageConfig,
+		{
+			db,
+		}: {
+			db: DatabaseUnit<any>;
+		},
+	) {
+		this.config = z.parse(StorageConfigSchema, config);
 		this.metadata = new FileMetadataService(db.db);
 		const getKey = (key: string): string => {
 			const tenantId = context.getStore()?.tenantId ?? "default";
@@ -44,9 +48,7 @@ export class StorageUnit {
 			getKeyPrefix: () => getKey(""),
 		});
 	}
-
 	async $cleanup(): Promise<void> {}
-
 	async archive(key: string, archiveKey?: string): Promise<FileObject> {
 		const destKey = archiveKey ?? `archive/${key}`;
 		await this.ops.copy(key, destKey);
@@ -56,58 +58,49 @@ export class StorageUnit {
 		await this.ops.remove(key);
 		return file;
 	}
-
 	async copy(sourceKey: string, destinationKey: string): Promise<FileObject> {
 		await this.ops.copy(sourceKey, destinationKey);
 		const file = await this.ops.getMetadata(destinationKey);
 		await this.syncDestMetadata(destinationKey, file);
 		return file;
 	}
-
 	async exists(key: string): Promise<boolean> {
 		return this.ops.exists(key);
 	}
-
 	async get(key: string): Promise<Buffer> {
 		return this.ops.get(key);
 	}
-
 	async getMetadata(key: string): Promise<FileObject> {
 		return this.ops.getMetadata(key);
 	}
-
 	async getMetadataRow(key: string) {
 		return this.metadata.getMetadata(key);
 	}
-
 	async getSignedGetUrl(key: string, options?: SignedUrlOptions): Promise<string> {
 		return this.ops.getSignedGetUrl(key, options);
 	}
-
 	async getSignedPutUrl(key: string, options?: SignedPutUrlOptions): Promise<string> {
 		return this.ops.getSignedPutUrl(key, options);
 	}
-
 	/** Lists logical keys under a logical prefix; bare `list()` scopes to the caller tenant. */
-
 	async list(
 		prefix?: string,
 		options?: ListOptions,
-	): Promise<{ files: FileObject[]; nextContinuationToken?: string }> {
+	): Promise<{
+		files: FileObject[];
+		nextContinuationToken?: string;
+	}> {
 		return this.ops.list(prefix, options);
 	}
-
 	async move(sourceKey: string, destinationKey: string): Promise<FileObject> {
 		const file = await this.copy(sourceKey, destinationKey);
 		await this.remove(sourceKey);
 		return file;
 	}
-
 	async remove(key: string): Promise<void> {
 		await this.ops.remove(key);
 		await this.metadata.deleteMetadata(key);
 	}
-
 	private async syncDestMetadata(key: string, file: FileObject): Promise<void> {
 		await this.metadata.upsertMetadata({
 			bucket: this.config.bucket,
@@ -118,7 +111,6 @@ export class StorageUnit {
 			size: file.size,
 		});
 	}
-
 	async upload(input: FileUploadInput): Promise<FileObject> {
 		const { head } = await this.ops.upload(input);
 		await this.metadata.upsertMetadata({
@@ -129,7 +121,6 @@ export class StorageUnit {
 			metadata: input.metadata,
 			size: head.contentLength,
 		});
-
 		return {
 			contentType: input.contentType,
 			etag: head.etag,

@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRehabSitting } from "#/db-schemas/rehab";
 import { RehabFiltersSchema } from "#/schemas/rehab";
 import { boardBranchOf, boardLimitOf, REHAB_BOARD_STATUSES } from "#/workflows/shared/board-query";
 
-const DayBoardInputSchema = object({ input: RehabFiltersSchema });
-
+const DayBoardInputSchema = z.object({ input: RehabFiltersSchema });
 export const dayBoard = Workflow.name("emr.rehab.day-board")
 	.input(DayBoardInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RehabFiltersSchema, input);
+		const parsed = z.parse(RehabFiltersSchema, input);
 		const branchId = boardBranchOf(parsed.branchId);
-
 		const rows = await ctx.step.run("list-rehab-sittings", async () => {
 			const conditions = [eq(healthcareRehabSitting.branch_id, branchId)];
 			if (parsed.episodeId) {
@@ -30,7 +28,6 @@ export const dayBoard = Workflow.name("emr.rehab.day-board")
 				.limit(boardLimitOf(parsed.limit, 100, 500))
 				.offset(parsed.offset ?? 0);
 		});
-
 		const sittings = rows.map((row) => {
 			const { payload } = row;
 			return {
@@ -38,13 +35,13 @@ export const dayBoard = Workflow.name("emr.rehab.day-board")
 				createdAt: row.created_at.toISOString(),
 				date: row.date,
 				episodeId: row.episode_id,
-				equipmentId: is(string(), payload.equipmentId) ? payload.equipmentId : null,
+				equipmentId: z.safeParse(z.string(), payload.equipmentId).data ?? null,
 				id: row.id,
 				modality: row.modality,
 				patientId: row.patient_id,
 				slot: row.slot,
 				status: row.status,
-				therapistId: is(string(), payload.therapistId) ? payload.therapistId : null,
+				therapistId: z.safeParse(z.string(), payload.therapistId).data ?? null,
 			};
 		});
 		const count = (status: string) =>

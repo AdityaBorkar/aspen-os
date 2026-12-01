@@ -1,16 +1,4 @@
-import {
-	array,
-	boolean,
-	integer,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	record,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	ChannelSourceSchema,
@@ -21,86 +9,65 @@ import {
 import { MetadataSchema } from "#/server/comms/schemas/json";
 import { IdSchema, NameSchema } from "#/server/comms/schemas/utils";
 
-export const ProviderCredentialSchema = record(string(), string());
-
-export type ProviderCredential = InferOutput<typeof ProviderCredentialSchema>;
-
-export const CreateChannelSchema = object({
+export const ProviderCredentialSchema = z.record(z.string(), z.string());
+export type ProviderCredential = z.infer<typeof ProviderCredentialSchema>;
+export const CreateChannelSchema = z.object({
 	credential: ProviderCredentialSchema,
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
-	metadata: optional(nullable(MetadataSchema)),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	name: NameSchema,
-	senderAddress: string(),
+	senderAddress: z.string(),
 	type: ChannelTypeSchema,
 });
-
-export type CreateChannelInput = InferOutput<typeof CreateChannelSchema>;
-
-export const UpdateChannelSchema = object({
+export type CreateChannelInput = z.infer<typeof CreateChannelSchema>;
+export const UpdateChannelSchema = z.object({
 	id: IdSchema,
-	metadata: optional(nullable(MetadataSchema)),
-	name: optional(NameSchema),
-	senderAddress: optional(string()),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	name: z.optional(NameSchema),
+	senderAddress: z.optional(z.string()),
 });
-
-export type UpdateChannelInput = InferOutput<typeof UpdateChannelSchema>;
-
-export const ChannelFiltersSchema = object({
-	entityId: optional(IdSchema),
-	entityType: optional(MasterEntityTypeSchema),
-	isDefault: optional(boolean()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	source: optional(ChannelSourceSchema),
-	status: optional(ChannelStatusSchema),
-	type: optional(ChannelTypeSchema),
+export type UpdateChannelInput = z.infer<typeof UpdateChannelSchema>;
+export const ChannelFiltersSchema = z.object({
+	entityId: z.optional(IdSchema),
+	entityType: z.optional(MasterEntityTypeSchema),
+	isDefault: z.optional(z.boolean()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	source: z.optional(ChannelSourceSchema),
+	status: z.optional(ChannelStatusSchema),
+	type: z.optional(ChannelTypeSchema),
 });
-
-export type ChannelFilters = InferOutput<typeof ChannelFiltersSchema>;
-
-export const ListChannelsSchema = object({
-	filters: optional(ChannelFiltersSchema),
+export type ChannelFilters = z.infer<typeof ChannelFiltersSchema>;
+export const ListChannelsSchema = z.object({
+	filters: z.optional(ChannelFiltersSchema),
 });
-
-export type ListChannelsInput = InferOutput<typeof ListChannelsSchema>;
-
-export const TestChannelSchema = object({
+export type ListChannelsInput = z.infer<typeof ListChannelsSchema>;
+export const TestChannelSchema = z.object({
 	id: IdSchema,
-	recipientAddress: optional(string()),
+	recipientAddress: z.optional(z.string()),
 });
-
-export type TestChannelInput = InferOutput<typeof TestChannelSchema>;
-
-export const SetDefaultChannelSchema = object({
+export type TestChannelInput = z.infer<typeof TestChannelSchema>;
+export const SetDefaultChannelSchema = z.object({
 	id: IdSchema,
 });
-
-export type SetDefaultChannelInput = InferOutput<typeof SetDefaultChannelSchema>;
-
-export const RotateChannelCredentialSchema = object({
+export type SetDefaultChannelInput = z.infer<typeof SetDefaultChannelSchema>;
+export const RotateChannelCredentialSchema = z.object({
 	credential: ProviderCredentialSchema,
 	id: IdSchema,
 });
-
-export type RotateChannelCredentialInput = InferOutput<typeof RotateChannelCredentialSchema>;
-
-export const DeleteChannelSchema = object({
+export type RotateChannelCredentialInput = z.infer<typeof RotateChannelCredentialSchema>;
+export const DeleteChannelSchema = z.object({
 	id: IdSchema,
 });
-
-export type DeleteChannelInput = InferOutput<typeof DeleteChannelSchema>;
-
-export const EnsureDefaultsSchema = object({
-	channelTypes: optional(array(ChannelTypeSchema)),
-	entityId: optional(IdSchema),
-	entityType: optional(MasterEntityTypeSchema),
+export type DeleteChannelInput = z.infer<typeof DeleteChannelSchema>;
+export const EnsureDefaultsSchema = z.object({
+	channelTypes: z.optional(z.array(ChannelTypeSchema)),
+	entityId: z.optional(IdSchema),
+	entityType: z.optional(MasterEntityTypeSchema),
 });
-
-export type EnsureDefaultsInput = InferOutput<typeof EnsureDefaultsSchema>;
-
-export const ActivateChannelSchema = object({ id: IdSchema });
-export type ActivateChannelInput = InferOutput<typeof ActivateChannelSchema>;
-
-export const DeactivateChannelSchema = object({ id: IdSchema });
-export type DeactivateChannelInput = InferOutput<typeof DeactivateChannelSchema>;
+export type EnsureDefaultsInput = z.infer<typeof EnsureDefaultsSchema>;
+export const ActivateChannelSchema = z.object({ id: IdSchema });
+export type ActivateChannelInput = z.infer<typeof ActivateChannelSchema>;
+export const DeactivateChannelSchema = z.object({ id: IdSchema });
+export type DeactivateChannelInput = z.infer<typeof DeactivateChannelSchema>;

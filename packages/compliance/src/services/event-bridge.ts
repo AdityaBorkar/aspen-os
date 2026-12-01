@@ -4,66 +4,58 @@ import type {
 	PubSubUnit,
 	StandardSchema,
 } from "@aspen-os/platform/server";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { nullable, object, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import type { CreateComplianceDocumentInput, CreateObligationInput } from "#/schemas";
 import { SYSTEM_ACTOR } from "#/utils/constants";
 import { daysFromNow } from "#/utils/dates";
 import { documents, obligations } from "#/workflows";
 
-const EmployeeOnboardedEventSchema = object({
-	employeeId: string(),
-	employeeName: string(),
+const EmployeeOnboardedEventSchema = z.object({
+	employeeId: z.string(),
+	employeeName: z.string(),
 });
-
-const EmployeeSeparatedEventSchema = object({
-	employeeId: string(),
-	employeeName: string(),
+const EmployeeSeparatedEventSchema = z.object({
+	employeeId: z.string(),
+	employeeName: z.string(),
 });
-
-const VehicleRegisteredEventSchema = object({
-	vehicleId: string(),
-	vehicleRegistration: string(),
+const VehicleRegisteredEventSchema = z.object({
+	vehicleId: z.string(),
+	vehicleRegistration: z.string(),
 });
-
-const OrgBranchCreatedEventSchema = object({
-	orgBranch: object({
-		code: string(),
-		id: string(),
-		name: string(),
-		type: string(),
+const OrgBranchCreatedEventSchema = z.object({
+	orgBranch: z.object({
+		code: z.string(),
+		id: z.string(),
+		name: z.string(),
+		type: z.string(),
 	}),
 });
-
-const FinancialYearStartedEventSchema = object({
-	financialYear: string(),
+const FinancialYearStartedEventSchema = z.object({
+	financialYear: z.string(),
 });
-
-const ContactCreatedEventSchema = object({
-	contact: object({
-		id: string(),
-		name: string(),
-		type: string(),
+const ContactCreatedEventSchema = z.object({
+	contact: z.object({
+		id: z.string(),
+		name: z.string(),
+		type: z.string(),
 	}),
 	// Nullable since contacts can be global address-book entries; only
 	// organization-scoped insurer contacts produce insurance docs.
-	entityType: nullable(string()),
+	entityType: z.nullable(z.string()),
 });
-
 type EmployeeOnboardedEvent = InferSchemaOutput<typeof EmployeeOnboardedEventSchema>;
 type EmployeeSeparatedEvent = InferSchemaOutput<typeof EmployeeSeparatedEventSchema>;
 type VehicleRegisteredEvent = InferSchemaOutput<typeof VehicleRegisteredEventSchema>;
 type OrgBranchCreatedEvent = InferSchemaOutput<typeof OrgBranchCreatedEventSchema>;
 type FinancialYearStartedEvent = InferSchemaOutput<typeof FinancialYearStartedEventSchema>;
 type ContactCreatedEvent = InferSchemaOutput<typeof ContactCreatedEventSchema>;
-
 export interface EventBridgeDeps {
 	audit: AuditUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
-
 const SUBSCRIPTIONS: {
 	handler: (data: never, deps: EventBridgeDeps) => Promise<void>;
 	schema: StandardSchema;
@@ -100,7 +92,6 @@ const SUBSCRIPTIONS: {
 		topic: "masters.contact_created",
 	},
 ];
-
 export async function registerEventBridgeSubscriptions(deps: EventBridgeDeps): Promise<string[]> {
 	await Promise.all(
 		SUBSCRIPTIONS.map(async ({ handler, schema, topic }) =>
@@ -116,7 +107,6 @@ export async function registerEventBridgeSubscriptions(deps: EventBridgeDeps): P
 	);
 	return SUBSCRIPTIONS.map(({ topic }) => topic);
 }
-
 export async function unregisterEventBridge(
 	topics: string[],
 	{ pubsub }: Pick<EventBridgeDeps, "pubsub">,
@@ -131,10 +121,13 @@ export async function unregisterEventBridge(
 		}),
 	);
 }
-
 async function documentExists(
 	deps: EventBridgeDeps,
-	filter: { documentType?: string; sourceEntityId: string; sourceModule: string },
+	filter: {
+		documentType?: string;
+		sourceEntityId: string;
+		sourceModule: string;
+	},
 ): Promise<boolean> {
 	const rows = await documents.getBySource.run(
 		{
@@ -148,7 +141,6 @@ async function documentExists(
 	}
 	return rows.some((row) => row.document_type === filter.documentType);
 }
-
 async function createManyDocuments(
 	inputs: CreateComplianceDocumentInput[],
 	deps: EventBridgeDeps,
@@ -172,7 +164,6 @@ async function createManyDocuments(
 		}),
 	);
 }
-
 async function createObligation(
 	input: CreateObligationInput,
 	deps: EventBridgeDeps,
@@ -183,7 +174,6 @@ async function createObligation(
 	);
 	return created.id;
 }
-
 function parseFinancialYearStart(financialYear: string, fallback: Date): Date {
 	const match = /(?<year>20\d{2})/.exec(financialYear);
 	const year = match?.groups?.year ? Number(match.groups.year) : Number.NaN;
@@ -192,7 +182,6 @@ function parseFinancialYearStart(financialYear: string, fallback: Date): Date {
 	}
 	return fallback;
 }
-
 async function handleEmployeeOnboarded(
 	event: EmployeeOnboardedEvent,
 	deps: EventBridgeDeps,
@@ -231,7 +220,6 @@ async function handleEmployeeOnboarded(
 		deps,
 	);
 }
-
 async function handleEmployeeSeparated(
 	event: EmployeeSeparatedEvent,
 	deps: EventBridgeDeps,
@@ -264,7 +252,6 @@ async function handleEmployeeSeparated(
 		deps,
 	);
 }
-
 async function handleVehicleRegistered(
 	event: VehicleRegisteredEvent,
 	deps: EventBridgeDeps,
@@ -285,7 +272,6 @@ async function handleVehicleRegistered(
 		},
 		deps,
 	);
-
 	await createManyDocuments(
 		[
 			{
@@ -309,7 +295,6 @@ async function handleVehicleRegistered(
 		deps,
 	);
 }
-
 async function handleBranchCreated(
 	event: OrgBranchCreatedEvent,
 	deps: EventBridgeDeps,
@@ -332,7 +317,6 @@ async function handleBranchCreated(
 		},
 		deps,
 	);
-
 	await createManyDocuments(
 		[
 			{
@@ -364,7 +348,6 @@ async function handleBranchCreated(
 		deps,
 	);
 }
-
 async function handleFinancialYearStarted(
 	event: FinancialYearStartedEvent,
 	deps: EventBridgeDeps,
@@ -386,7 +369,6 @@ async function handleFinancialYearStarted(
 		deps,
 	);
 }
-
 async function handleContactCreated(
 	event: ContactCreatedEvent,
 	deps: EventBridgeDeps,
@@ -396,7 +378,6 @@ async function handleContactCreated(
 	if (event.contact.type !== "insurer" || event.entityType !== "organization") {
 		return;
 	}
-
 	await createManyDocuments(
 		[
 			{

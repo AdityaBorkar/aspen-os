@@ -1,26 +1,23 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { project } from "#/db-schemas/project";
 import { IdSchema, UpdateProjectSchema } from "#/types";
 import { fetchProjectStep } from "#/workflow-steps/fetch-project";
 import { ensureKeyUnique } from "#/workflows/utils";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	id: IdSchema,
 	patch: UpdateProjectSchema,
 });
-
 export const updateProject = Workflow.name("project.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, patch }, ctx) => {
 		await ctx.step.run(fetchProjectStep, { id });
-
 		if (patch.key) {
 			await ensureKeyUnique(ctx.db, patch.key, id);
 		}
-
 		const [updated] = await ctx.db
 			.update(project)
 			.set({
@@ -36,6 +33,5 @@ export const updateProject = Workflow.name("project.update")
 			})
 			.where(eq(project.id, id))
 			.returning();
-
 		return updated;
 	});

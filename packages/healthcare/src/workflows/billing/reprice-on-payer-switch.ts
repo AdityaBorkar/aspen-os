@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice, healthcarePricelist } from "#/db-schemas/billing";
 import { BILLING_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { RepriceInvoiceSchema } from "#/schemas/billing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchInvoiceStep } from "#/workflow-steps/fetch-invoice";
 
-const RepriceInputSchema = object({ input: RepriceInvoiceSchema });
-
+const RepriceInputSchema = z.object({ input: RepriceInvoiceSchema });
 export const repriceOnPayerSwitch = Workflow.name("healthcare.billing.reprice-on-payer-switch")
 	.input(RepriceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RepriceInvoiceSchema, input);
+		const parsed = z.parse(RepriceInvoiceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const invoice = await ctx.step.run(fetchInvoiceStep, { id: parsed.invoiceId });
 		if (invoice.status !== "draft") {

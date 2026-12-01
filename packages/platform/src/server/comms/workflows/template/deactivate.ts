@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsTemplate } from "#/server/comms/db-schemas";
 import { TEMPLATE_EVENTS } from "#/server/comms/pubsub";
@@ -9,8 +9,7 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { fetchTemplateStep } from "#/server/comms/workflow-steps/fetch-template";
 import { Workflow } from "#/server/workflows";
 
-const DeactivateInputSchema = object({ input: object({ id: IdSchema }) });
-
+const DeactivateInputSchema = z.object({ input: z.object({ id: IdSchema }) });
 export const deactivateTemplate = Workflow.name("comms.template.deactivate")
 	.input(DeactivateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -18,17 +17,14 @@ export const deactivateTemplate = Workflow.name("comms.template.deactivate")
 		if (!current.is_active) {
 			return current;
 		}
-
 		const [updated] = await ctx.db
 			.update(commsTemplate)
 			.set({ is_active: false, updated_at: new Date() })
 			.where(eq(commsTemplate.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Template with id "${input.id}" not found.`);
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.DEACTIVATED,
 			crudAction: "update",
@@ -39,6 +35,5 @@ export const deactivateTemplate = Workflow.name("comms.template.deactivate")
 				topic: TEMPLATE_EVENTS.DEACTIVATED,
 			},
 		});
-
 		return updated;
 	});

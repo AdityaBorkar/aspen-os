@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsPublicLink } from "#/db-schemas";
 import { PUBLIC_LINK_EVENTS } from "#/pubsub";
@@ -14,48 +14,38 @@ export interface ResolvedPublicLink {
 	permission: "view" | "edit";
 	publicLinkId: string;
 }
-
-const ResolveInputSchema = object({ input: ResolvePublicLinkSchema });
-
+const ResolveInputSchema = z.object({ input: ResolvePublicLinkSchema });
 export const resolvePublicLink = Workflow.name("dms.public-link.resolve")
 	.input(ResolveInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ResolvePublicLinkSchema, input);
-
+		const parsed = z.parse(ResolvePublicLinkSchema, input);
 		const [link] = await ctx.db
 			.select()
 			.from(dmsPublicLink)
 			.where(eq(dmsPublicLink.token, parsed.token))
 			.limit(1);
-
 		if (!link?.is_active) {
 			return null;
 		}
-
 		if (link.expires_at && link.expires_at < new Date()) {
 			return null;
 		}
-
 		if (link.max_views !== null && link.view_count >= link.max_views) {
 			return null;
 		}
-
 		if (link.password) {
 			if (!parsed.password) {
 				return null;
 			}
-
 			const valid = await Bun.password.verify(parsed.password, link.password);
 			if (!valid) {
 				return null;
 			}
 		}
-
 		const entity = await resolveEntity(ctx.db, link.entity_type, link.entity_id);
 		if (!entity?.isAccessible) {
 			return null;
 		}
-
 		// Atomic view-count bump guarded by the max-views cap. If a concurrent
 		// resolve wins the last view, this update touches zero rows and we treat
 		// the link as exhausted.
@@ -79,11 +69,9 @@ export const resolvePublicLink = Workflow.name("dms.public-link.resolve")
 							),
 						)
 						.returning({ id: dmsPublicLink.id });
-
 		if (bumped.length === 0) {
 			return null;
 		}
-
 		await logAccess(
 			{
 				action: "public_link_accessed",
@@ -95,7 +83,6 @@ export const resolvePublicLink = Workflow.name("dms.public-link.resolve")
 			},
 			ctx.db,
 		);
-
 		await ctx.pubsub.publish(PUBLIC_LINK_EVENTS.ACCESSED, {
 			entityId: link.entity_id,
 			entityType: link.entity_type,
@@ -104,7 +91,6 @@ export const resolvePublicLink = Workflow.name("dms.public-link.resolve")
 			token: link.token,
 			userAgent: null,
 		});
-
 		return {
 			entityId: link.entity_id,
 			entityType: link.entity_type,

@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingAssetCategory } from "#/db-schemas/asset";
 import { CreateAssetCategorySchema } from "#/schemas/asset";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateAssetCategorySchema });
-
+const InputSchema = z.object({ input: CreateAssetCategorySchema });
 export const createAssetCategory = Workflow.name("accounting.asset-category.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAssetCategorySchema, input);
+		const parsed = z.parse(CreateAssetCategorySchema, input);
 		const [row] = await ctx.db
 			.insert(accountingAssetCategory)
 			.values({

@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { workspaceFilterView } from "#/db-schemas";
 
 export interface UnsetDefaultFilterViewInput {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	domain: string;
 	ownerId: string;
 	projectId: string | null;

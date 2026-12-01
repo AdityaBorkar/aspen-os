@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas";
 import { fetchGroupStep } from "#/workflow-steps/fetch";
 
-const GetInputSchema = object({ id: IdSchema });
-
+const GetInputSchema = z.object({ id: IdSchema });
 export const getGroup = Workflow.name("products.group.get")
 	.input(GetInputSchema)
 	.handler(async ({ id }, ctx) => ctx.step.run(fetchGroupStep, { id }));

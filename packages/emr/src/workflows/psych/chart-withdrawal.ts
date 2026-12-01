@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAddictionChart } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -7,15 +7,13 @@ import { CreateWithdrawalChartSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ChartWithdrawalInputSchema = object({
+const ChartWithdrawalInputSchema = z.object({
 	input: CreateWithdrawalChartSchema,
 });
-
 interface WithdrawalBand {
 	band: string;
 	prompt: string;
 }
-
 function withdrawalBand(tool: string, score: number): WithdrawalBand {
 	if (tool === "CIWA") {
 		if (score < 10) {
@@ -58,21 +56,18 @@ function withdrawalBand(tool: string, score: number): WithdrawalBand {
 		prompt: "CoWS severe: escalate urgently for supervised withdrawal care",
 	};
 }
-
 export const chartWithdrawal = Workflow.name("emr.psych.chart-withdrawal")
 	.input(ChartWithdrawalInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateWithdrawalChartSchema, input);
+		const parsed = z.parse(CreateWithdrawalChartSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		const { band, prompt } = withdrawalBand(parsed.tool, parsed.score);
 		const nextDueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 		const [row] = await ctx.step.run("insert-addiction-chart", async () =>
@@ -99,7 +94,6 @@ export const chartWithdrawal = Workflow.name("emr.psych.chart-withdrawal")
 		if (!row) {
 			throw new Error("Failed to chart the withdrawal score.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -120,7 +114,6 @@ export const chartWithdrawal = Workflow.name("emr.psych.chart-withdrawal")
 				id: row.id,
 			});
 		});
-
 		return {
 			band,
 			branchId: row.branch_id,

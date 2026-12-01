@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareEncounterDiagnosis, healthcarePrescription } from "#/db-schemas/encounters";
 import { healthcarePrescriptionLine } from "#/db-schemas/prescription-line";
@@ -10,12 +10,11 @@ import { PrescribeSchema } from "#/schemas/encounters";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep, toPrescriptionDto } from "#/workflow-steps/fetch-encounter";
 
-const PrescribeInputSchema = object({ input: PrescribeSchema });
-
+const PrescribeInputSchema = z.object({ input: PrescribeSchema });
 export const prescribe = Workflow.name("healthcare.encounters.prescribe")
 	.input(PrescribeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PrescribeSchema, input);
+		const parsed = z.parse(PrescribeSchema, input);
 		const encounter = await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,

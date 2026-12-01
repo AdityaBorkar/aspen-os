@@ -1,9 +1,8 @@
-import { integer, minLength, number, object, optional, picklist, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema, NameSchema } from "#/schemas/utils";
 
-export const FacilityCategorySchema = picklist([
+export const FacilityCategorySchema = z.enum([
 	"consultation",
 	"procedure",
 	"diagnostics",
@@ -12,106 +11,80 @@ export const FacilityCategorySchema = picklist([
 	"tele",
 	"support",
 ]);
-
-export type FacilityCategory = InferOutput<typeof FacilityCategorySchema>;
-
-export const FacilityWeekdaySchema = picklist(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
-
-export type FacilityWeekday = InferOutput<typeof FacilityWeekdaySchema>;
-
-const FacilityId = pipe(string(), minLength(1, "Facility ID is required"));
-
-export const CreateFacilitySchema = object({
+export type FacilityCategory = z.infer<typeof FacilityCategorySchema>;
+export const FacilityWeekdaySchema = z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+export type FacilityWeekday = z.infer<typeof FacilityWeekdaySchema>;
+const FacilityId = z.string().min(1, "Facility ID is required");
+export const CreateFacilitySchema = z.object({
 	branchId: BranchIdSchema,
 	category: FacilityCategorySchema,
-	code: optional(string()),
+	code: z.optional(z.string()),
 	name: NameSchema,
 });
-
-export type CreateFacilityInput = InferOutput<typeof CreateFacilitySchema>;
-
-export const UpdateFacilitySchema = object({
+export type CreateFacilityInput = z.infer<typeof CreateFacilitySchema>;
+export const UpdateFacilitySchema = z.object({
 	id: FacilityId,
-	patch: object({
-		category: optional(FacilityCategorySchema),
-		code: optional(string()),
-		name: optional(NameSchema),
+	patch: z.object({
+		category: z.optional(FacilityCategorySchema),
+		code: z.optional(z.string()),
+		name: z.optional(NameSchema),
 	}),
 });
-
-export type UpdateFacilityInput = InferOutput<typeof UpdateFacilitySchema>;
-
-export const FacilityFiltersSchema = object({
+export type UpdateFacilityInput = z.infer<typeof UpdateFacilitySchema>;
+export const FacilityFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	category: optional(FacilityCategorySchema),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	search: optional(string()),
-	status: optional(string()),
+	category: z.optional(FacilityCategorySchema),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	search: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export type FacilityFiltersInput = InferOutput<typeof FacilityFiltersSchema>;
-
-export const FacilityIdSchema = object({ id: FacilityId });
-
-export type FacilityIdInput = InferOutput<typeof FacilityIdSchema>;
-
-export const SetFacilityScheduleSchema = object({
+export type FacilityFiltersInput = z.infer<typeof FacilityFiltersSchema>;
+export const FacilityIdSchema = z.object({ id: FacilityId });
+export type FacilityIdInput = z.infer<typeof FacilityIdSchema>;
+export const SetFacilityScheduleSchema = z.object({
 	branchId: BranchIdSchema,
-	close: pipe(string(), minLength(1, "Close time is required")),
+	close: z.string().min(1, "Close time is required"),
 	facilityId: FacilityId,
-	open: pipe(string(), minLength(1, "Open time is required")),
+	open: z.string().min(1, "Open time is required"),
 	weekday: FacilityWeekdaySchema,
 });
-
-export type SetFacilityScheduleInput = InferOutput<typeof SetFacilityScheduleSchema>;
-
-export const CreateFacilityBlockSchema = object({
+export type SetFacilityScheduleInput = z.infer<typeof SetFacilityScheduleSchema>;
+export const CreateFacilityBlockSchema = z.object({
 	branchId: BranchIdSchema,
 	facilityId: FacilityId,
-	from: pipe(string(), minLength(1, "Block start is required")),
-	reason: optional(string()),
-	to: pipe(string(), minLength(1, "Block end is required")),
+	from: z.string().min(1, "Block start is required"),
+	reason: z.optional(z.string()),
+	to: z.string().min(1, "Block end is required"),
 });
-
-export type CreateFacilityBlockInput = InferOutput<typeof CreateFacilityBlockSchema>;
-
-export const FacilityOverlapQuerySchema = object({
+export type CreateFacilityBlockInput = z.infer<typeof CreateFacilityBlockSchema>;
+export const FacilityOverlapQuerySchema = z.object({
 	branchId: BranchIdSchema,
 	facilityId: FacilityId,
-	from: pipe(string(), minLength(1, "Range start is required")),
-	to: pipe(string(), minLength(1, "Range end is required")),
+	from: z.string().min(1, "Range start is required"),
+	to: z.string().min(1, "Range end is required"),
 });
-
-export type FacilityOverlapQueryInput = InferOutput<typeof FacilityOverlapQuerySchema>;
-
-export const OccupyFacilitySchema = object({
+export type FacilityOverlapQueryInput = z.infer<typeof FacilityOverlapQuerySchema>;
+export const OccupyFacilitySchema = z.object({
 	branchId: BranchIdSchema,
 	facilityId: FacilityId,
-	note: optional(string()),
+	note: z.optional(z.string()),
 });
-
-export type OccupyFacilityInput = InferOutput<typeof OccupyFacilitySchema>;
-
-export const ReleaseFacilitySchema = object({
+export type OccupyFacilityInput = z.infer<typeof OccupyFacilitySchema>;
+export const ReleaseFacilitySchema = z.object({
 	branchId: BranchIdSchema,
 	facilityId: FacilityId,
-	note: optional(string()),
+	note: z.optional(z.string()),
 });
-
-export type ReleaseFacilityInput = InferOutput<typeof ReleaseFacilitySchema>;
-
-export const LogSterilizationSchema = object({
-	at: pipe(string(), minLength(1, "Log time is required")),
+export type ReleaseFacilityInput = z.infer<typeof ReleaseFacilitySchema>;
+export const LogSterilizationSchema = z.object({
+	at: z.string().min(1, "Log time is required"),
 	branchId: BranchIdSchema,
-	by: optional(string()),
+	by: z.optional(z.string()),
 	facilityId: FacilityId,
-	item: pipe(string(), minLength(1, "Item is required")),
-	method: pipe(string(), minLength(1, "Method is required")),
+	item: z.string().min(1, "Item is required"),
+	method: z.string().min(1, "Method is required"),
 });
-
-export type LogSterilizationInput = InferOutput<typeof LogSterilizationSchema>;
-
-export const FacilityStatusQuerySchema = object({ branchId: BranchIdSchema });
-
-export type FacilityStatusQueryInput = InferOutput<typeof FacilityStatusQuerySchema>;
+export type LogSterilizationInput = z.infer<typeof LogSterilizationSchema>;
+export const FacilityStatusQuerySchema = z.object({ branchId: BranchIdSchema });
+export type FacilityStatusQueryInput = z.infer<typeof FacilityStatusQuerySchema>;

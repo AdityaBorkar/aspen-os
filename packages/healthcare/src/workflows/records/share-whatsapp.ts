@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareShareLog } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { ShareRecordSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertShareConfirmed } from "#/workflows/shared/share-guard";
 
-const ShareWhatsappInputSchema = object({ input: ShareRecordSchema });
-
+const ShareWhatsappInputSchema = z.object({ input: ShareRecordSchema });
 export const shareWhatsapp = Workflow.name("healthcare.records.share-whatsapp")
 	.input(ShareWhatsappInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ShareRecordSchema, input);
+		const parsed = z.parse(ShareRecordSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		assertShareConfirmed(parsed.recipientConfirm);
 		const [row] = await ctx.step.run("insert-share", async () =>

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, or } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	productsBarcode,
@@ -19,8 +19,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchItemStep } from "#/workflow-steps/fetch";
 import { runAuditStep } from "#/workflows/audit";
 
-const DeleteInputSchema = object({ id: string() });
-
+const DeleteInputSchema = z.object({ id: z.string() });
 export const deleteItem = Workflow.name("products.item.delete")
 	.input(DeleteInputSchema)
 	.handler(async ({ id }, ctx) => {

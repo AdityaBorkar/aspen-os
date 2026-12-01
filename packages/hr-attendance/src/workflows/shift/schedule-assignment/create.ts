@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { shiftScheduleAssignment } from "#/db-schemas";
 import { CreateShiftScheduleAssignmentSchema } from "#/types";
 import { fetchShiftSchedule } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateShiftScheduleAssignmentSchema,
 });
-
 export const createShiftScheduleAssignment = Workflow.name("hr.shift.schedule-assignment.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Verify shift schedule exists
 		await fetchShiftSchedule(ctx.db, parsed.shiftSchedule);
-
 		const [result] = await ctx.db
 			.insert(shiftScheduleAssignment)
 			.values({
@@ -27,6 +24,5 @@ export const createShiftScheduleAssignment = Workflow.name("hr.shift.schedule-as
 				start_date: parsed.startDate,
 			})
 			.returning();
-
 		return result;
 	});

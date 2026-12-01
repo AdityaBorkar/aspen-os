@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareQueueToken } from "#/db-schemas/appointments";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -14,12 +14,11 @@ import {
 	QUEUE_WAITING_STATUS,
 } from "#/workflows/shared/board-query";
 
-const CallNextInputSchema = object({ input: CallNextSchema });
-
+const CallNextInputSchema = z.object({ input: CallNextSchema });
 export const callNext = Workflow.name("healthcare.appointments.call-next")
 	.input(CallNextInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CallNextSchema, input);
+		const parsed = z.parse(CallNextSchema, input);
 		const branchId = boardBranchOf(parsed.branchId);
 		const next = await ctx.step.run("peek-next", async () => {
 			const conditions: SQL[] = [

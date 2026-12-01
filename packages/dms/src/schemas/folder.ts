@@ -1,44 +1,34 @@
-import { minLength, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { SearchSortOrderSchema } from "#/schemas/search";
 import { FileNameSchema, HexColorSchema } from "#/schemas/utils";
 
-export const CreateFolderSchema = object({
-	color: optional(nullable(HexColorSchema)),
-	description: optional(nullable(string())),
+export const CreateFolderSchema = z.object({
+	color: z.optional(z.nullable(HexColorSchema)),
+	description: z.optional(z.nullable(z.string())),
 	name: FileNameSchema,
-	ownerId: pipe(string(), minLength(1, "ownerId is required")),
-	parentId: optional(nullable(string())),
+	ownerId: z.string().min(1, "ownerId is required"),
+	parentId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateFolderInput = InferOutput<typeof CreateFolderSchema>;
-
-export const RenameFolderSchema = object({
+export type CreateFolderInput = z.infer<typeof CreateFolderSchema>;
+export const RenameFolderSchema = z.object({
 	name: FileNameSchema,
 });
-
-export type RenameFolderInput = InferOutput<typeof RenameFolderSchema>;
-
-export const MoveFolderSchema = object({
-	newParentId: optional(nullable(string())),
+export type RenameFolderInput = z.infer<typeof RenameFolderSchema>;
+export const MoveFolderSchema = z.object({
+	newParentId: z.optional(z.nullable(z.string())),
 });
-
-export type MoveFolderInput = InferOutput<typeof MoveFolderSchema>;
-
-export const UpdateFolderSchema = object({
-	color: optional(nullable(HexColorSchema)),
-	description: optional(nullable(string())),
+export type MoveFolderInput = z.infer<typeof MoveFolderSchema>;
+export const UpdateFolderSchema = z.object({
+	color: z.optional(z.nullable(HexColorSchema)),
+	description: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateFolderInput = InferOutput<typeof UpdateFolderSchema>;
-
-export const ListFolderOptionsSchema = object({
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
-	search: optional(string()),
-	sortBy: optional(string(), "name"),
-	sortOrder: optional(SearchSortOrderSchema, "asc"),
+export type UpdateFolderInput = z.infer<typeof UpdateFolderSchema>;
+export const ListFolderOptionsSchema = z.object({
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
+	search: z.optional(z.string()),
+	sortBy: z.optional(z.string()).default("name"),
+	sortOrder: z.optional(SearchSortOrderSchema).default("asc"),
 });
-
-export type ListFolderOptions = InferOutput<typeof ListFolderOptionsSchema>;
+export type ListFolderOptions = z.infer<typeof ListFolderOptionsSchema>;

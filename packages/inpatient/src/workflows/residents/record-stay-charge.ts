@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareStayCharge } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { CreateStayChargeSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const RecordStayChargeInputSchema = object({ input: CreateStayChargeSchema });
-
+const RecordStayChargeInputSchema = z.object({ input: CreateStayChargeSchema });
 export const recordStayCharge = Workflow.name("inpatient.residents.record-stay-charge")
 	.input(RecordStayChargeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateStayChargeSchema, input);
+		const parsed = z.parse(CreateStayChargeSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const [row] = await ctx.step.run("insert-charge", async () =>

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareEncounter } from "#/db-schemas/encounters";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -8,12 +8,11 @@ import { CreateEncounterSchema } from "#/schemas/encounters";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toEncounterDto } from "#/workflow-steps/fetch-encounter";
 
-const CreateInputSchema = object({ input: CreateEncounterSchema });
-
+const CreateInputSchema = z.object({ input: CreateEncounterSchema });
 export const createEncounter = Workflow.name("healthcare.encounters.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateEncounterSchema, input);
+		const parsed = z.parse(CreateEncounterSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-encounter", async () =>
 			ctx.db

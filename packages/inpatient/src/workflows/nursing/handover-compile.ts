@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareHandover, healthcareNursingTask } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordHandoverSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const HandoverCompileInputSchema = object({ input: RecordHandoverSchema });
-
+const HandoverCompileInputSchema = z.object({ input: RecordHandoverSchema });
 export const handoverCompile = Workflow.name("inpatient.nursing.handover-compile")
 	.input(HandoverCompileInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordHandoverSchema, input);
+		const parsed = z.parse(RecordHandoverSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (parsed.fromShift === parsed.toShift) {
 			throw new Error("Handover needs two different shifts; check from/to and retry");

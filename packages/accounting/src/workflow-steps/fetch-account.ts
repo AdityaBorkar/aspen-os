@@ -1,14 +1,11 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { accountingAccount } from "#/db-schemas/chart";
 
-const FetchInputSchema = object({ id: string() });
-
-export type FetchInput = InferOutput<typeof FetchInputSchema>;
-
+const FetchInputSchema = z.object({ id: z.string() });
+export type FetchInput = z.infer<typeof FetchInputSchema>;
 export const fetchAccountStep = WorkflowStep.name("accounting-fetch-account")
 	.input(FetchInputSchema)
 	.handler(async ({ id }, ctx) => {

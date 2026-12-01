@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareReportDefinition } from "#/db-schemas/operations";
 import { RunReportSchema } from "#/schemas/operations";
 import { healthcareExplorerTables, serializeExplorerRow } from "#/workflow-steps/explorer-tables";
 
-const ReportsRunInputSchema = object({ input: RunReportSchema });
-
+const ReportsRunInputSchema = z.object({ input: RunReportSchema });
 export const reportsRun = Workflow.name("healthcare.operations.reports-run")
 	.input(ReportsRunInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RunReportSchema, input);
+		const parsed = z.parse(RunReportSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [def] = await ctx.step.run("load-definition", async () =>
 			ctx.db

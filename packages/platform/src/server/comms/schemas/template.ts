@@ -1,44 +1,36 @@
-import { boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ChannelTypeSchema } from "#/server/comms/schemas/enums";
 import { MetadataSchema } from "#/server/comms/schemas/json";
 import { IdSchema, NameSchema } from "#/server/comms/schemas/utils";
 
-export const CreateTemplateSchema = object({
-	body: string(),
+export const CreateTemplateSchema = z.object({
+	body: z.string(),
 	channelType: ChannelTypeSchema,
-	metadata: optional(nullable(MetadataSchema)),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	name: NameSchema,
-	providerTemplateId: optional(nullable(string())),
-	subject: optional(nullable(string())),
+	providerTemplateId: z.optional(z.nullable(z.string())),
+	subject: z.optional(z.nullable(z.string())),
 });
-
-export type CreateTemplateInput = InferOutput<typeof CreateTemplateSchema>;
-
-export const UpdateTemplateSchema = object({
-	body: optional(string()),
+export type CreateTemplateInput = z.infer<typeof CreateTemplateSchema>;
+export const UpdateTemplateSchema = z.object({
+	body: z.optional(z.string()),
 	id: IdSchema,
-	metadata: optional(nullable(MetadataSchema)),
-	name: optional(NameSchema),
-	providerTemplateId: optional(nullable(string())),
-	subject: optional(nullable(string())),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	name: z.optional(NameSchema),
+	providerTemplateId: z.optional(z.nullable(z.string())),
+	subject: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateTemplateInput = InferOutput<typeof UpdateTemplateSchema>;
-
-export const TemplateFiltersSchema = object({
-	channelType: optional(ChannelTypeSchema),
-	isActive: optional(boolean()),
-	limit: optional(pipe(number(), integer())),
-	name: optional(string()),
-	offset: optional(pipe(number(), integer())),
+export type UpdateTemplateInput = z.infer<typeof UpdateTemplateSchema>;
+export const TemplateFiltersSchema = z.object({
+	channelType: z.optional(ChannelTypeSchema),
+	isActive: z.optional(z.boolean()),
+	limit: z.optional(z.number().int()),
+	name: z.optional(z.string()),
+	offset: z.optional(z.number().int()),
 });
-
-export type TemplateFilters = InferOutput<typeof TemplateFiltersSchema>;
-
-export const ListTemplatesSchema = object({
-	filters: optional(TemplateFiltersSchema),
+export type TemplateFilters = z.infer<typeof TemplateFiltersSchema>;
+export const ListTemplatesSchema = z.object({
+	filters: z.optional(TemplateFiltersSchema),
 });
-
-export type ListTemplatesInput = InferOutput<typeof ListTemplatesSchema>;
+export type ListTemplatesInput = z.infer<typeof ListTemplatesSchema>;

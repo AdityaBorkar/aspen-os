@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray, lte } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, optional, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingAsset,
@@ -18,8 +18,7 @@ import { postGlEntries } from "#/services/gl-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, todayDateOnly, toMoney } from "#/utils/money";
 
-const InputSchema = object({ asOf: optional(string()), assetId: optional(string()) });
-
+const InputSchema = z.object({ asOf: z.optional(z.string()), assetId: z.optional(z.string()) });
 export const postDueDepreciation = Workflow.name("accounting.asset.post-depreciation")
 	.input(InputSchema)
 	.handler(async ({ assetId, asOf }, ctx) => {
@@ -35,18 +34,15 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 			.select()
 			.from(accountingDepreciationSchedule)
 			.where(and(...conditions));
-
 		if (due.length === 0) {
 			return [];
 		}
-
 		const assetIds = [...new Set(due.map((schedule) => schedule.asset_id))];
 		const assets = await ctx.db
 			.select()
 			.from(accountingAsset)
 			.where(inArray(accountingAsset.id, assetIds));
 		const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
-
 		const categoryIds = [...new Set(assets.map((asset) => asset.category_id))];
 		const categories =
 			categoryIds.length > 0
@@ -56,7 +52,6 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 						.where(inArray(accountingAssetCategory.id, categoryIds))
 				: [];
 		const categoriesById = new Map(categories.map((category) => [category.id, category]));
-
 		const scheduledCounts = new Map<string, number>();
 		const pending = await ctx.db
 			.select({ asset_id: accountingDepreciationSchedule.asset_id })
@@ -70,9 +65,10 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 		for (const row of pending) {
 			scheduledCounts.set(row.asset_id, (scheduledCounts.get(row.asset_id) ?? 0) + 1);
 		}
-
-		const posted: { journalId: string; scheduleId: string }[] = [];
-
+		const posted: {
+			journalId: string;
+			scheduleId: string;
+		}[] = [];
 		for (const schedule of due) {
 			const asset = assetsById.get(schedule.asset_id);
 			if (!asset) {
@@ -87,13 +83,11 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 			if (!expenseAccount || !accumulatedAccount) {
 				throw new Error(`Asset category "${asset.category_id}" lacks depreciation ledgers.`);
 			}
-
 			const amount = parseMoney(schedule.amount);
 			let journalId = "";
 			let nextAccumulated = 0;
 			let nextBook = 0;
 			let nextStatus: "fully_depreciated" | "partly_depreciated" = "partly_depreciated";
-
 			await ctx.db.transaction(async (tx) => {
 				const year = await assertPeriodOpen({ db: tx, postingDate: schedule.expected_date });
 				const [journal] = await tx
@@ -115,7 +109,6 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 					throw new Error("Failed to create depreciation journal.");
 				}
 				journalId = journal.id;
-
 				await tx.insert(journalLineTable).values([
 					{
 						account_id: expenseAccount,
@@ -140,7 +133,6 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 						reference_type: "Asset",
 					},
 				]);
-
 				await postGlEntries({
 					db: tx,
 					fiscalYear: year.name,
@@ -152,18 +144,15 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 					voucherId: journal.id,
 					voucherType: "Journal Entry",
 				});
-
 				await tx
 					.update(accountingDepreciationSchedule)
 					.set({ journal_id: journal.id, status: "posted" })
 					.where(eq(accountingDepreciationSchedule.id, schedule.id));
-
 				nextAccumulated = roundMoney(parseMoney(asset.accumulated_depreciation) + amount);
 				nextBook = roundMoney(parseMoney(asset.gross_value) - nextAccumulated);
 				const left = (scheduledCounts.get(asset.id) ?? 1) - 1;
 				scheduledCounts.set(asset.id, Math.max(0, left));
 				nextStatus = left <= 0 ? "fully_depreciated" : "partly_depreciated";
-
 				await tx
 					.update(accountingAsset)
 					.set({
@@ -174,7 +163,6 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 					})
 					.where(eq(accountingAsset.id, asset.id));
 			});
-
 			const current = assetsById.get(asset.id);
 			if (current) {
 				assetsById.set(asset.id, {
@@ -184,7 +172,6 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 					status: nextStatus,
 				});
 			}
-
 			await ctx.audit.write({
 				action: AUDIT_ACTION.DEPRECIATED,
 				crudAction: "update",
@@ -198,9 +185,7 @@ export const postDueDepreciation = Workflow.name("accounting.asset.post-deprecia
 				scheduleId: schedule.id,
 			});
 			await ctx.pubsub.publish(JOURNAL_EVENTS.POSTED, { journalId });
-
 			posted.push({ journalId, scheduleId: schedule.id });
 		}
-
 		return posted;
 	});

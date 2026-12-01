@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMasterEntry } from "#/db-schemas/operations";
 import { MasterFiltersSchema } from "#/schemas/operations";
 
-const MastersGetInputSchema = object({ input: MasterFiltersSchema });
-
+const MastersGetInputSchema = z.object({ input: MasterFiltersSchema });
 export const mastersGet = Workflow.name("healthcare.operations.masters-get")
 	.input(MastersGetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MasterFiltersSchema, input);
+		const parsed = z.parse(MasterFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const filters = [eq(healthcareMasterEntry.branch_id, branchId)];
 		if (parsed.domain) {

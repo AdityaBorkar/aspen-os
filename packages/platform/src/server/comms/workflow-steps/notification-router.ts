@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { boolean, safeParse } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { commsPreference } from "#/server/comms/db-schemas";
 import type { CommsChannel } from "#/server/comms/db-schemas/channel";
@@ -23,19 +23,18 @@ export interface RoutedOutOfBand {
 	channelType: ChannelType;
 	channel: CommsChannel | null;
 }
-
 export interface RoutingResult {
 	channelTypes: NotificationChannelType[];
 	outOfBand: RoutedOutOfBand[];
 }
-
 export interface NotificationRouterDeps {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	ensureDefaults: {
-		run: (input: { input: EnsureDefaultsInput }) => Promise<{ materialized: number }>;
+		run: (input: { input: EnsureDefaultsInput }) => Promise<{
+			materialized: number;
+		}>;
 	};
 }
-
 export async function routeNotification(
 	input: NotifyInput,
 	resolved: ResolvedRecipient,
@@ -43,10 +42,8 @@ export async function routeNotification(
 ): Promise<RoutingResult> {
 	const requested = input.channelTypes ?? [...DEFAULT_REQUESTED_CHANNEL_TYPES];
 	const suppressOutOfBand = await readSuppressOutOfBand(deps.db);
-
 	const preferenceRules = await loadPreferenceRules(resolved, input.type, deps.db);
 	const scope = tenantScope();
-
 	// Push has no per-tenant channel: fan-out targets the recipient's stored
 	// browser subscriptions, so it joins `outOfBand` with a null channel instead
 	// of going through channel resolution.
@@ -54,7 +51,6 @@ export async function routeNotification(
 		requested.includes(CHANNEL_TYPE.PUSH) &&
 		!suppressOutOfBand &&
 		isEnabled(preferenceRules, CHANNEL_TYPE.PUSH);
-
 	const channelTypesToResolve = requested.filter(
 		(channelType): channelType is ChannelType =>
 			channelType !== "inapp" &&
@@ -74,32 +70,27 @@ export async function routeNotification(
 	const outOfBand: RoutedOutOfBand[] = pushRequested
 		? [...channelOutOfBand, { channel: null, channelType: CHANNEL_TYPE.PUSH }]
 		: channelOutOfBand;
-
 	const channelTypes = requested.filter((channelType) =>
 		channelType === "inapp"
 			? isEnabled(preferenceRules, channelType)
 			: outOfBand.some((decision) => decision.channelType === channelType),
 	);
-
 	return { channelTypes, outOfBand };
 }
-
 interface PreferenceRule {
 	channelType: string;
 	enabled: boolean;
 	priority: number;
 }
-
 async function loadPreferenceRules(
 	resolved: ResolvedRecipient,
 	type: string,
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 ): Promise<Map<string, PreferenceRule>> {
 	const rules = new Map<string, PreferenceRule>();
 	if (resolved.recipientType !== "user") {
 		return rules;
 	}
-
 	const rows = await db
 		.select()
 		.from(commsPreference)
@@ -112,7 +103,6 @@ async function loadPreferenceRules(
 		// Specific (non-null type) rows sort after defaults so they overwrite
 		// deterministically; channel ordering keeps the merge stable.
 		.orderBy(asc(commsPreference.type), asc(commsPreference.channel_type));
-
 	for (const row of rows) {
 		const current = rules.get(row.channel_type);
 		if (current && !row.type) {
@@ -126,7 +116,6 @@ async function loadPreferenceRules(
 	}
 	return rules;
 }
-
 function isEnabled(
 	rules: Map<string, PreferenceRule>,
 	channelType: NotificationChannelType,
@@ -134,7 +123,6 @@ function isEnabled(
 	const rule = rules.get(channelType);
 	return rule ? rule.enabled : true;
 }
-
 function tenantScope(): ChannelScope {
 	const context = getContext();
 	return {
@@ -142,12 +130,11 @@ function tenantScope(): ChannelScope {
 		entityType: MASTER_ENTITY_TYPE.ORGANIZATION,
 	};
 }
-
-async function readSuppressOutOfBand(db: PostgresJsDatabase): Promise<boolean> {
+async function readSuppressOutOfBand(db: PostgresDatabase): Promise<boolean> {
 	const value = await getSetting(db, SETTING_KEYS.SUPPRESS_OUT_OF_BAND);
 	if (value === null) {
 		return false;
 	}
-	const parsed = safeParse(boolean(), value);
-	return parsed.success ? parsed.output : false;
+	const parsed = z.safeParse(z.boolean(), value);
+	return parsed.success ? parsed.data : false;
 }

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsReorderRule } from "#/db-schemas";
 import { IdSchema } from "#/schemas";
@@ -8,8 +8,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchReorderRuleStep } from "#/workflow-steps/fetch";
 import { runAuditStep } from "#/workflows/audit";
 
-const DeleteInputSchema = object({ id: IdSchema });
-
+const DeleteInputSchema = z.object({ id: IdSchema });
 export const deleteReorderRule = Workflow.name("products.reorder-rule.delete")
 	.input(DeleteInputSchema)
 	.handler(async ({ id }, ctx) => {

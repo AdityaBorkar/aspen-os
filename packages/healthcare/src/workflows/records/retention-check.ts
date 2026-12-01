@@ -1,12 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument } from "#/db-schemas/records";
 import { CheckRetentionSchema } from "#/schemas/records";
 
-const RetentionCheckInputSchema = object({ input: CheckRetentionSchema });
-
+const RetentionCheckInputSchema = z.object({ input: CheckRetentionSchema });
 // Retention periods per record class in days (Clinical Establishments Act
 // baseline: OPD 3 years, IPD 10 years, MLC never purgeable).
 function retainDaysFor(klass: string): number {
@@ -22,7 +21,6 @@ function retainDaysFor(klass: string): number {
 		}
 	}
 }
-
 function recordClassOf(fileType: string): string {
 	const lower = fileType.toLowerCase();
 	if (lower.includes("mlc")) {
@@ -33,14 +31,13 @@ function recordClassOf(fileType: string): string {
 	}
 	return "opd";
 }
-
 export const retentionCheck = Workflow.name("healthcare.records.retention-check")
 	.input(RetentionCheckInputSchema)
 	.handler(async ({ input }, ctx) => {
 		// Retention evaluation stays clinical (OPD/IPD/MLC periods); enforcement
 		// lives in dms.hold + compliance.verification. This read-only check never
 		// purges; purge is blocked while a hold applies.
-		const parsed = parse(CheckRetentionSchema, input);
+		const parsed = z.parse(CheckRetentionSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const filters = [eq(healthcareClinicalDocument.branch_id, branchId)];
 		if (parsed.patientId) {

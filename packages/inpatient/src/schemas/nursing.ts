@@ -1,17 +1,4 @@
-import {
-	array,
-	maxLength,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	DrugAdminStatusSchema,
@@ -20,251 +7,222 @@ import {
 } from "#/schemas/enums";
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const CreateNursingTaskSchema = object({
+const Id = z.string().min(1, "ID is required");
+const CreateNursingTaskSchema = z.object({
 	branchId: BranchIdSchema,
-	dueAt: optional(string()),
-	encounterId: optional(string()),
-	kind: optional(string(), "general"),
-	orderId: optional(string()),
+	dueAt: z.optional(z.string()),
+	encounterId: z.optional(z.string()),
+	kind: z.optional(z.string()).default("general"),
+	orderId: z.optional(z.string()),
 	patientId: Id,
-	title: pipe(string(), minLength(1, "Title is required")),
+	title: z.string().min(1, "Title is required"),
 });
-
-const UpdateNursingTaskSchema = object({
+const UpdateNursingTaskSchema = z.object({
 	status: TaskStatusSchema,
 	taskId: Id,
 });
-
-const NursingTaskFiltersSchema = object({
-	...PaginationSchema.entries,
+const NursingTaskFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
-	status: optional(TaskStatusSchema),
+	patientId: z.optional(z.string()),
+	status: z.optional(TaskStatusSchema),
 });
-
-const TasksFromOrdersSchema = object({
+const TasksFromOrdersSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
-	patientId: optional(string()),
+	encounterId: z.optional(z.string()),
+	patientId: z.optional(z.string()),
 });
-
-const CreateNursingNoteSchema = object({
+const CreateNursingNoteSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
-	note: pipe(string(), minLength(1, "Note is required")),
+	encounterId: z.optional(z.string()),
+	note: z.string().min(1, "Note is required"),
 	patientId: Id,
-	recordedBy: optional(string()),
+	recordedBy: z.optional(z.string()),
 });
-
-const NursingNoteFiltersSchema = object({
-	...PaginationSchema.entries,
+const NursingNoteFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordVitalsSchema = object({
-	bpDia: optional(number()),
-	bpSys: optional(number()),
+const RecordVitalsSchema = z.object({
+	bpDia: z.optional(z.number()),
+	bpSys: z.optional(z.number()),
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
-	note: optional(string()),
+	encounterId: z.optional(z.string()),
+	note: z.optional(z.string()),
 	patientId: Id,
 	// Canonical profile hint (HEALTHCARE-SPEC §6): accepted for
 	// forward-compatibility and echoed to payload.fhir; the workflow fixes
 	// profile/source to bedside for the observation rows.
-	profile: optional(ObservationProfileHintSchema),
-	pulse: optional(number()),
-	rr: optional(number()),
-	spo2: optional(number()),
-	temp: optional(number()),
+	profile: z.optional(ObservationProfileHintSchema),
+	pulse: z.optional(z.number()),
+	rr: z.optional(z.number()),
+	spo2: z.optional(z.number()),
+	temp: z.optional(z.number()),
 });
-
-const VitalsFiltersSchema = object({
-	...PaginationSchema.entries,
+const VitalsFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordIoSchema = object({
+const RecordIoSchema = z.object({
 	branchId: BranchIdSchema,
-	intakeMl: optional(pipe(number(), minValue(0))),
-	note: optional(string()),
-	outputMl: optional(pipe(number(), minValue(0))),
+	intakeMl: z.optional(z.number().min(0)),
+	note: z.optional(z.string()),
+	outputMl: z.optional(z.number().min(0)),
 	patientId: Id,
 });
-
-const IoFiltersSchema = object({
-	...PaginationSchema.entries,
+const IoFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordPainSchema = object({
+const RecordPainSchema = z.object({
 	branchId: BranchIdSchema,
-	note: optional(string()),
+	note: z.optional(z.string()),
 	patientId: Id,
-	phase: picklist(["post", "pre"]),
-	score: pipe(number(), minValue(0), maxValue(10)),
+	phase: z.enum(["post", "pre"]),
+	score: z.number().min(0).max(10),
 });
-
-const PainFiltersSchema = object({
-	...PaginationSchema.entries,
+const PainFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordRiskScreenSchema = object({
+const RecordRiskScreenSchema = z.object({
 	branchId: BranchIdSchema,
-	kind: picklist(["Braden", "MNA", "Morse"]),
+	kind: z.enum(["Braden", "MNA", "Morse"]),
 	patientId: Id,
-	score: number(),
+	score: z.number(),
 	screenedBy: Id,
 });
-
-const RiskScreenFiltersSchema = object({
-	...PaginationSchema.entries,
+const RiskScreenFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const AdministerDrugSchema = object({
-	allergies: optional(array(string())),
-	batchId: optional(pipe(string(), minLength(1))),
+const AdministerDrugSchema = z.object({
+	allergies: z.optional(z.array(z.string())),
+	batchId: z.optional(z.string().min(1)),
 	branchId: BranchIdSchema,
-	doctorOverrideId: optional(string()),
-	dose: pipe(string(), minLength(1, "Dose is required")),
-	drug: pipe(string(), minLength(1, "Drug name is required")),
-	note: optional(string()),
-	orderId: optional(string()),
-	outcome: picklist(["Given", "Held", "Missed", "Refused"]),
+	doctorOverrideId: z.optional(z.string()),
+	dose: z.string().min(1, "Dose is required"),
+	drug: z.string().min(1, "Drug name is required"),
+	note: z.optional(z.string()),
+	orderId: z.optional(z.string()),
+	outcome: z.enum(["Given", "Held", "Missed", "Refused"]),
 	patientId: Id,
-	route: optional(pipe(string(), maxLength(50))),
-	witness: optional(string()),
+	route: z.optional(z.string().max(50)),
+	witness: z.optional(z.string()),
 });
-
-const DrugAdminFiltersSchema = object({
-	...PaginationSchema.entries,
+const DrugAdminFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	outcome: optional(DrugAdminStatusSchema),
-	patientId: optional(string()),
+	outcome: z.optional(DrugAdminStatusSchema),
+	patientId: z.optional(z.string()),
 });
-
-const NursingConsumableSchema = object({
-	item: pipe(string(), minLength(1)),
-	qty: pipe(number(), minValue(1)),
+const NursingConsumableSchema = z.object({
+	item: z.string().min(1),
+	qty: z.number().min(1),
 });
-
-const RecordSittingSchema = object({
+const RecordSittingSchema = z.object({
 	branchId: BranchIdSchema,
 	// Deprecated by D5: no gate or column write reads this. Optional so older
 	// callers keep validating; sittings-support ignores the value.
-	consentId: optional(Id),
-	consumables: optional(array(NursingConsumableSchema)),
-	note: optional(string()),
+	consentId: z.optional(Id),
+	consumables: z.optional(z.array(NursingConsumableSchema)),
+	note: z.optional(z.string()),
 	patientId: Id,
-	phase: picklist(["post", "pre"]),
-	vitals: optional(
-		object({
-			bpDia: optional(number()),
-			bpSys: optional(number()),
-			pulse: optional(number()),
-			spo2: optional(number()),
-			temp: optional(number()),
+	phase: z.enum(["post", "pre"]),
+	vitals: z.optional(
+		z.object({
+			bpDia: z.optional(z.number()),
+			bpSys: z.optional(z.number()),
+			pulse: z.optional(z.number()),
+			spo2: z.optional(z.number()),
+			temp: z.optional(z.number()),
 		}),
 	),
 });
-
-const SittingFiltersSchema = object({
-	...PaginationSchema.entries,
+const SittingFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordHandoverSchema = object({
+const RecordHandoverSchema = z.object({
 	branchId: BranchIdSchema,
-	fromShift: picklist(["evening", "morning", "night"]),
-	notes: pipe(string(), minLength(1, "Handover notes are required")),
-	status: picklist(["draft", "signed"]),
-	toShift: picklist(["evening", "morning", "night"]),
+	fromShift: z.enum(["evening", "morning", "night"]),
+	notes: z.string().min(1, "Handover notes are required"),
+	status: z.enum(["draft", "signed"]),
+	toShift: z.enum(["evening", "morning", "night"]),
 });
-
-const HandoverFiltersSchema = object({
-	...PaginationSchema.entries,
+const HandoverFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	status: optional(picklist(["draft", "signed"])),
+	status: z.optional(z.enum(["draft", "signed"])),
 });
-
-const RecordChecklistSchema = object({
+const RecordChecklistSchema = z.object({
 	branchId: BranchIdSchema,
-	items: array(
-		object({
-			done: picklist(["na", "no", "yes"]),
-			label: pipe(string(), minLength(1)),
+	items: z.array(
+		z.object({
+			done: z.enum(["na", "no", "yes"]),
+			label: z.string().min(1),
 		}),
 	),
-	kind: optional(picklist(["discharge", "general", "transfer"])),
-	name: pipe(string(), minLength(1, "Checklist name is required")),
-	patientId: optional(string()),
+	kind: z.optional(z.enum(["discharge", "general", "transfer"])),
+	name: z.string().min(1, "Checklist name is required"),
+	patientId: z.optional(z.string()),
 });
-
-const ChecklistFiltersSchema = object({
-	...PaginationSchema.entries,
+const ChecklistFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const RecordTriageTagSchema = object({
+const RecordTriageTagSchema = z.object({
 	branchId: BranchIdSchema,
 	patientId: Id,
-	reason: pipe(string(), minLength(1, "Triage reason is required")),
-	tag: picklist(["green", "red", "yellow"]),
+	reason: z.string().min(1, "Triage reason is required"),
+	tag: z.enum(["green", "red", "yellow"]),
 });
-
-const TriageTagFiltersSchema = object({
-	...PaginationSchema.entries,
+const TriageTagFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const NursingBoardSchema = object({
+const NursingBoardSchema = z.object({
 	branchId: BranchIdSchema,
 });
-
-const NursingPatientRefSchema = object({
+const NursingPatientRefSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
+	encounterId: z.optional(z.string()),
 	patientId: Id,
 });
-
-type CreateNursingTaskInput = InferOutput<typeof CreateNursingTaskSchema>;
-type UpdateNursingTaskInput = InferOutput<typeof UpdateNursingTaskSchema>;
-type NursingTaskFilters = InferOutput<typeof NursingTaskFiltersSchema>;
-type TasksFromOrdersInput = InferOutput<typeof TasksFromOrdersSchema>;
-type CreateNursingNoteInput = InferOutput<typeof CreateNursingNoteSchema>;
-type NursingNoteFilters = InferOutput<typeof NursingNoteFiltersSchema>;
-type RecordVitalsInput = InferOutput<typeof RecordVitalsSchema>;
-type VitalsFilters = InferOutput<typeof VitalsFiltersSchema>;
-type RecordIoInput = InferOutput<typeof RecordIoSchema>;
-type IoFilters = InferOutput<typeof IoFiltersSchema>;
-type RecordPainInput = InferOutput<typeof RecordPainSchema>;
-type PainFilters = InferOutput<typeof PainFiltersSchema>;
-type RecordRiskScreenInput = InferOutput<typeof RecordRiskScreenSchema>;
-type RiskScreenFilters = InferOutput<typeof RiskScreenFiltersSchema>;
-type AdministerDrugInput = InferOutput<typeof AdministerDrugSchema>;
-type DrugAdminFilters = InferOutput<typeof DrugAdminFiltersSchema>;
-type RecordSittingInput = InferOutput<typeof RecordSittingSchema>;
-type SittingFilters = InferOutput<typeof SittingFiltersSchema>;
-type RecordHandoverInput = InferOutput<typeof RecordHandoverSchema>;
-type HandoverFilters = InferOutput<typeof HandoverFiltersSchema>;
-type RecordChecklistInput = InferOutput<typeof RecordChecklistSchema>;
-type ChecklistFilters = InferOutput<typeof ChecklistFiltersSchema>;
-type RecordTriageTagInput = InferOutput<typeof RecordTriageTagSchema>;
-type TriageTagFilters = InferOutput<typeof TriageTagFiltersSchema>;
-type NursingBoardInput = InferOutput<typeof NursingBoardSchema>;
-type NursingPatientRef = InferOutput<typeof NursingPatientRefSchema>;
-
+type CreateNursingTaskInput = z.infer<typeof CreateNursingTaskSchema>;
+type UpdateNursingTaskInput = z.infer<typeof UpdateNursingTaskSchema>;
+type NursingTaskFilters = z.infer<typeof NursingTaskFiltersSchema>;
+type TasksFromOrdersInput = z.infer<typeof TasksFromOrdersSchema>;
+type CreateNursingNoteInput = z.infer<typeof CreateNursingNoteSchema>;
+type NursingNoteFilters = z.infer<typeof NursingNoteFiltersSchema>;
+type RecordVitalsInput = z.infer<typeof RecordVitalsSchema>;
+type VitalsFilters = z.infer<typeof VitalsFiltersSchema>;
+type RecordIoInput = z.infer<typeof RecordIoSchema>;
+type IoFilters = z.infer<typeof IoFiltersSchema>;
+type RecordPainInput = z.infer<typeof RecordPainSchema>;
+type PainFilters = z.infer<typeof PainFiltersSchema>;
+type RecordRiskScreenInput = z.infer<typeof RecordRiskScreenSchema>;
+type RiskScreenFilters = z.infer<typeof RiskScreenFiltersSchema>;
+type AdministerDrugInput = z.infer<typeof AdministerDrugSchema>;
+type DrugAdminFilters = z.infer<typeof DrugAdminFiltersSchema>;
+type RecordSittingInput = z.infer<typeof RecordSittingSchema>;
+type SittingFilters = z.infer<typeof SittingFiltersSchema>;
+type RecordHandoverInput = z.infer<typeof RecordHandoverSchema>;
+type HandoverFilters = z.infer<typeof HandoverFiltersSchema>;
+type RecordChecklistInput = z.infer<typeof RecordChecklistSchema>;
+type ChecklistFilters = z.infer<typeof ChecklistFiltersSchema>;
+type RecordTriageTagInput = z.infer<typeof RecordTriageTagSchema>;
+type TriageTagFilters = z.infer<typeof TriageTagFiltersSchema>;
+type NursingBoardInput = z.infer<typeof NursingBoardSchema>;
+type NursingPatientRef = z.infer<typeof NursingPatientRefSchema>;
 export {
 	AdministerDrugSchema,
 	ChecklistFiltersSchema,
@@ -294,7 +252,6 @@ export {
 	UpdateNursingTaskSchema,
 	VitalsFiltersSchema,
 };
-
 export type {
 	AdministerDrugInput,
 	ChecklistFilters,

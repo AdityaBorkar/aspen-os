@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 type IdTable<TRow> = AnyPgTable & {
 	id: AnyPgColumn;
@@ -8,7 +8,7 @@ type IdTable<TRow> = AnyPgTable & {
 };
 
 export async function fetchRowOrThrow<TRow>(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	input: { id: string; label: string; table: IdTable<TRow> },
 ): Promise<TRow> {
 	const { id, label, table } = input;

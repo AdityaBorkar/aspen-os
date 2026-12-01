@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMedicalRegister } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
 import { VoidRegisterSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RegistersVoidInputSchema = object({ input: VoidRegisterSchema });
-
+const RegistersVoidInputSchema = z.object({ input: VoidRegisterSchema });
 export const registersVoid = Workflow.name("healthcare.records.registers-void")
 	.input(RegistersVoidInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(VoidRegisterSchema, input);
+		const parsed = z.parse(VoidRegisterSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [entry] = await ctx.step.run("load-entry", async () =>
 			ctx.db

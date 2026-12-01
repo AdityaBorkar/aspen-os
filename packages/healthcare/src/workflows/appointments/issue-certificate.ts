@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCertificate } from "#/db-schemas/appointments";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { IssueCertificateSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION } from "#/utils/constants";
 import { fetchAppointmentStep, toCertificateDto } from "#/workflow-steps/fetch-appointment";
 
-const IssueCertificateInputSchema = object({ input: IssueCertificateSchema });
-
+const IssueCertificateInputSchema = z.object({ input: IssueCertificateSchema });
 export const issueCertificate = Workflow.name("healthcare.appointments.issue-certificate")
 	.input(IssueCertificateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(IssueCertificateSchema, input);
+		const parsed = z.parse(IssueCertificateSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const appointment = await ctx.step.run(fetchAppointmentStep, {
 			id: parsed.appointmentId,

@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryReconciliation } from "#/db-schemas/reconciliation";
 import { inventoryReconciliationItem } from "#/db-schemas/reconciliation-item";
@@ -23,7 +23,6 @@ import { assertReturned, paginationOf, whereFrom } from "#/workflows/utils";
 
 type ReconciliationRow = typeof inventoryReconciliation.$inferSelect;
 type ReconciliationItemRow = typeof inventoryReconciliationItem.$inferSelect;
-
 interface ReconciliationLeg {
 	batchNo: string | null;
 	itemId: string;
@@ -33,13 +32,11 @@ interface ReconciliationLeg {
 	voucherItemId: string;
 	warehouseId: string;
 }
-
 interface BuiltReconciliationLegs {
 	legs: ReconciliationLeg[];
 	serialsToCreate: string[];
 	serialsToDeliver: string[];
 }
-
 function buildLegsForItem(
 	item: ReconciliationItemRow,
 	onHandQty: number,
@@ -114,11 +111,10 @@ function buildLegsForItem(
 	}
 	return { legs: [], serialsToCreate: [], serialsToDeliver: [] };
 }
-
 export const submitReconciliation = Workflow.name("inventory.reconciliation.submit")
-	.input(object({ input: SubmitReconciliationSchema }))
+	.input(z.object({ input: SubmitReconciliationSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SubmitReconciliationSchema, input);
+		const parsed = z.parse(SubmitReconciliationSchema, input);
 		const [reconciliation] = await ctx.db
 			.select()
 			.from(inventoryReconciliation)
@@ -134,12 +130,10 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 		const setting = await getEffectiveSetting(ctx.db);
 		assertFreezeAllowed(setting, header.posting_date, parsed.actorRole ?? null);
 		const postingDate = toDateOnly(header.posting_date);
-
 		const items = await ctx.db
 			.select()
 			.from(inventoryReconciliationItem)
 			.where(eq(inventoryReconciliationItem.reconciliation_id, parsed.id));
-
 		for (const item of items) {
 			if (item.reconcile_mode === "reconcile_selected" && item.serial_nos.length === 0) {
 				throw new Error("Reconcile-selected rows must list the serial numbers being reconciled.");
@@ -153,7 +147,6 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 		for (const warehouseId of uniqueWarehouses) {
 			await requireWarehouse(ctx.db, warehouseId);
 		}
-
 		const allLegs: ReconciliationLeg[] = [];
 		const serialsToCreate: {
 			batchNo: string | null;
@@ -163,7 +156,13 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 			warehouseId: string;
 		}[] = [];
 		const serialsToDeliver: string[] = [];
-		const batchesToEnsure = new Map<string, { batchNo: string; itemId: string }>();
+		const batchesToEnsure = new Map<
+			string,
+			{
+				batchNo: string;
+				itemId: string;
+			}
+		>();
 		for (const item of items) {
 			const state = states.get(getStockKey(item.item_id, item.warehouse_id));
 			const onHand = state?.onHand ?? 0;
@@ -187,7 +186,6 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 			}
 			serialsToDeliver.push(...built.serialsToDeliver);
 		}
-
 		const ledgerIds = await ctx.db.transaction(async (tx) => {
 			for (const batch of batchesToEnsure.values()) {
 				await ensureBatchExists(tx, batch.itemId, batch.batchNo);
@@ -243,7 +241,6 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 				.where(eq(inventoryReconciliation.id, parsed.id));
 			return inserted.map((row) => row.id);
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.SUBMITTED,
 			crudAction: "update",
@@ -251,13 +248,11 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 			entityType: AUDIT_ENTITY_TYPE.RECONCILIATION,
 			newState: { id: parsed.id, purpose: header.purpose, status: "submitted" },
 		});
-
 		await ctx.pubsub.publish(RECONCILIATION_EVENTS.SUBMITTED, {
 			postingDate,
 			purpose: header.purpose,
 			reconciliationId: parsed.id,
 		});
-
 		const rows = await ctx.db
 			.select()
 			.from(inventoryStockLedger)
@@ -282,14 +277,12 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 				}),
 			),
 		);
-
 		return { ledgerIds, reconciliationId: parsed.id };
 	});
-
 export const cancelReconciliation = Workflow.name("inventory.reconciliation.cancel")
-	.input(object({ input: SubmitReconciliationSchema }))
+	.input(z.object({ input: SubmitReconciliationSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SubmitReconciliationSchema, input);
+		const parsed = z.parse(SubmitReconciliationSchema, input);
 		const [reconciliation] = await ctx.db
 			.select()
 			.from(inventoryReconciliation)
@@ -313,7 +306,6 @@ export const cancelReconciliation = Workflow.name("inventory.reconciliation.canc
 				.where(eq(inventoryReconciliation.id, parsed.id));
 			return ids;
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CANCELLED,
 			crudAction: "update",
@@ -321,14 +313,12 @@ export const cancelReconciliation = Workflow.name("inventory.reconciliation.canc
 			entityType: AUDIT_ENTITY_TYPE.RECONCILIATION,
 			newState: { id: parsed.id, status: "cancelled" },
 		});
-
 		return { reconciliationId: parsed.id, reversalIds };
 	});
-
 export const listReconciliations = Workflow.name("inventory.reconciliation.list")
-	.input(object({ filters: ReconciliationFiltersSchema }))
+	.input(z.object({ filters: ReconciliationFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(ReconciliationFiltersSchema, filters);
+		const parsed = z.parse(ReconciliationFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (parsed.purpose) {
 			conditions.push(eq(inventoryReconciliation.purpose, parsed.purpose));

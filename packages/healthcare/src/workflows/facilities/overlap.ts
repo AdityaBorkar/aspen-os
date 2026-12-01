@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, gte, lte } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacilityBlock } from "#/db-schemas/facilities";
 import { FacilityOverlapQuerySchema } from "#/schemas/facilities";
 import { fetchFacilityStep, toFacilityBlockDto } from "#/workflow-steps/fetch-facility";
 
-const OverlapInputSchema = object({ input: FacilityOverlapQuerySchema });
-
+const OverlapInputSchema = z.object({ input: FacilityOverlapQuerySchema });
 export const checkFacilityOverlap = Workflow.name("healthcare.facilities.overlap")
 	.input(OverlapInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FacilityOverlapQuerySchema, input);
+		const parsed = z.parse(FacilityOverlapQuerySchema, input);
 		const fromAt = new Date(parsed.from);
 		const toAt = new Date(parsed.to);
 		if (Number.isNaN(fromAt.getTime()) || Number.isNaN(toAt.getTime())) {

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePractitioner } from "#/db-schemas/practitioners";
 import { PRACTITIONER_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { PractitionerIdSchema } from "#/schemas/practitioners";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPractitionerStep, toPractitionerDto } from "#/workflow-steps/fetch-practitioner";
 
-const DeactivatePractitionerInputSchema = object({ input: PractitionerIdSchema });
-
+const DeactivatePractitionerInputSchema = z.object({ input: PractitionerIdSchema });
 export const deactivatePractitioner = Workflow.name("healthcare.practitioners.deactivate")
 	.input(DeactivatePractitionerInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PractitionerIdSchema, input);
+		const parsed = z.parse(PractitionerIdSchema, input);
 		const existing = await ctx.step.run(fetchPractitionerStep, { id: parsed.id });
 		if (existing.status === "inactive") {
 			throw new Error(`Practitioner "${parsed.id}" is already inactive.`);

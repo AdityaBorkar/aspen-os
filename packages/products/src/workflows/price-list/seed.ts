@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { inArray } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsPriceList } from "#/db-schemas";
 import { PRICE_LIST_EVENTS } from "#/pubsub";
@@ -15,9 +15,8 @@ const STANDARDS = [
 	{ applicability: "selling", name: STANDARD_SELLING_PRICE_LIST },
 	{ applicability: "buying", name: STANDARD_BUYING_PRICE_LIST },
 ] as const;
-
 export const seedPriceLists = Workflow.name("products.price-list.seed")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) => {
 		// One transaction for both standards: concurrent seeders collapse on the
 		// name conflict instead of inserting duplicates, and a failure seeds nothing.

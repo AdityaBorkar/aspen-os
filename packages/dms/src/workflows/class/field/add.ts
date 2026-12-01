@@ -1,32 +1,28 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsClass, dmsClassField } from "#/db-schemas";
 import { CLASS_EVENTS } from "#/pubsub";
 import { CreateClassFieldSchema } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const AddFieldInputSchema = object({ input: CreateClassFieldSchema });
-
+const AddFieldInputSchema = z.object({ input: CreateClassFieldSchema });
 export const addClassField = Workflow.name("dms.class.add-field")
 	.input(AddFieldInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateClassFieldSchema, input);
-
+		const parsed = z.parse(CreateClassFieldSchema, input);
 		const [cls] = await ctx.db
 			.select({ id: dmsClass.id, isActive: dmsClass.is_active })
 			.from(dmsClass)
 			.where(eq(dmsClass.id, parsed.classId))
 			.limit(1);
-
 		if (!cls) {
 			throw new Error(`Class "${parsed.classId}" not found.`);
 		}
 		if (!cls.isActive) {
 			throw new Error(`Class "${parsed.classId}" is archived.`);
 		}
-
 		const [field] = await ctx.db
 			.insert(dmsClassField)
 			.values({
@@ -41,7 +37,6 @@ export const addClassField = Workflow.name("dms.class.add-field")
 				type: parsed.type,
 			})
 			.returning();
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -55,11 +50,9 @@ export const addClassField = Workflow.name("dms.class.add-field")
 					type: parsed.type,
 				},
 			});
-
 			await ctx.pubsub.publish(CLASS_EVENTS.UPDATED, {
 				classId: parsed.classId,
 			});
 		});
-
 		return field;
 	});

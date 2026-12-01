@@ -1,15 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { integer, number, object, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { isAuditRow, normalize } from "#/workflows/activity/shared";
 
 export const getClassActivity = Workflow.name("dms.activity.class")
 	.input(
-		object({
-			classId: string(),
-			limit: optional(pipe(number(), integer()), 100),
-			offset: optional(pipe(number(), integer()), 0),
+		z.object({
+			classId: z.string(),
+			limit: z.optional(z.number().int()).default(100),
+			offset: z.optional(z.number().int()).default(0),
 		}),
 	)
 	.handler(async ({ classId, limit, offset }, ctx) => {
@@ -19,6 +19,5 @@ export const getClassActivity = Workflow.name("dms.activity.class")
 			limit,
 			offset,
 		});
-
 		return rows.filter(isAuditRow).map(normalize);
 	});

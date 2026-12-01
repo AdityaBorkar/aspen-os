@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareQueueToken } from "#/db-schemas/appointments";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toQueueTokenDto } from "#/workflow-steps/fetch-appointment";
 import { boardBranchOf, QUEUE_WAITING_STATUS } from "#/workflows/shared/board-query";
 
-const WalkinInputSchema = object({ input: WalkinTokenSchema });
-
+const WalkinInputSchema = z.object({ input: WalkinTokenSchema });
 export const walkinToken = Workflow.name("healthcare.appointments.walkin-token")
 	.input(WalkinInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(WalkinTokenSchema, input);
+		const parsed = z.parse(WalkinTokenSchema, input);
 		const branchId = boardBranchOf(parsed.branchId);
 		// Walk-ins are always appended after the current max token number and
 		// existing tokens are never renumbered, so a walk-in can never displace

@@ -19,17 +19,17 @@
 	},
 	"scripts": {
 		"build": "bun run ../../scripts/build.ts",
-		"check:lint": "oxlint --fix . ; oxfmt .",
-		"check:types": "tsc -b"
+		"check:format": "bun fmt",
+		"check:lint": "oxlint --fix",
+		"check:types": "tsrs --build"
 	},
 	"dependencies": {
 		"@aspen-os/platform": "workspace:*",
 		"drizzle-orm": "catalog:",
-		"valibot": "catalog:"
+		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@types/bun": "catalog:",
-		"typescript": "catalog:"
+		"@types/bun": "catalog:"
 	},
 	"build": {
 		"exports": {

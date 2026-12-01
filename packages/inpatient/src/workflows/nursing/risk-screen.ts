@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingRiskScreen } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordRiskScreenSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RiskScreenInputSchema = object({ input: RecordRiskScreenSchema });
-
+const RiskScreenInputSchema = z.object({ input: RecordRiskScreenSchema });
 function precautionsFor(kind: string, score: number): string[] {
 	const high = kind === "Morse" ? score >= 45 : score <= 12;
 	if (high) {
@@ -19,11 +18,10 @@ function precautionsFor(kind: string, score: number): string[] {
 	}
 	return ["routine-observation"];
 }
-
 export const riskScreen = Workflow.name("inpatient.nursing.risk-screen")
 	.input(RiskScreenInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordRiskScreenSchema, input);
+		const parsed = z.parse(RecordRiskScreenSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const precautions = precautionsFor(parsed.kind, parsed.score);
 		const [row] = await ctx.step.run("insert-screen", async () =>

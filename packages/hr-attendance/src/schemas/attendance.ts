@@ -1,106 +1,81 @@
-import {
-	boolean,
-	minLength,
-	nullable,
-	number,
-	object,
-	omit,
-	optional,
-	partial,
-	pick,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	AttendanceRequestStatusSchema,
 	AttendanceStatusSchema,
 	CheckinLogTypeSchema,
 } from "#/schemas/enums";
-
 // Attendance
-
-export const CreateAttendanceSchema = object({
-	attendanceRequest: optional(nullable(string())),
-	checkInTime: optional(string()),
-	checkOutTime: optional(string()),
-	date: pipe(string(), minLength(1, "Date is required")),
-	earlyExit: optional(boolean()),
-	earlyExitMinutes: optional(number()),
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	halfDayType: optional(nullable(string())),
-	isHalfDay: optional(boolean()),
-	lateEntry: optional(boolean()),
-	lateEntryMinutes: optional(number()),
-	metadata: optional(nullable(object({}))),
-	notes: optional(nullable(string())),
-	shift: optional(nullable(string())),
+export const CreateAttendanceSchema = z.object({
+	attendanceRequest: z.optional(z.nullable(z.string())),
+	checkInTime: z.optional(z.string()),
+	checkOutTime: z.optional(z.string()),
+	date: z.string().min(1, "Date is required"),
+	earlyExit: z.optional(z.boolean()),
+	earlyExitMinutes: z.optional(z.number()),
+	employeeId: z.string().min(1, "Employee ID is required"),
+	halfDayType: z.optional(z.nullable(z.string())),
+	isHalfDay: z.optional(z.boolean()),
+	lateEntry: z.optional(z.boolean()),
+	lateEntryMinutes: z.optional(z.number()),
+	metadata: z.optional(z.nullable(z.object({}))),
+	notes: z.optional(z.nullable(z.string())),
+	shift: z.optional(z.nullable(z.string())),
 	status: AttendanceStatusSchema,
-	workingHours: optional(nullable(string())),
+	workingHours: z.optional(z.nullable(z.string())),
 });
-
-export type CreateAttendanceInput = InferOutput<typeof CreateAttendanceSchema>;
-
-export const UpdateAttendanceSchema = partial(omit(CreateAttendanceSchema, ["date", "employeeId"]));
-
-export type UpdateAttendanceInput = InferOutput<typeof UpdateAttendanceSchema>;
-
-export const AttendanceFiltersSchema = object({
-	...partial(pick(CreateAttendanceSchema, ["date", "employeeId", "shift"])).entries,
-	endDate: optional(string()),
-	startDate: optional(string()),
-	status: optional(AttendanceStatusSchema),
+export type CreateAttendanceInput = z.infer<typeof CreateAttendanceSchema>;
+export const UpdateAttendanceSchema = CreateAttendanceSchema.omit({
+	date: true,
+	employeeId: true,
+}).partial();
+export type UpdateAttendanceInput = z.infer<typeof UpdateAttendanceSchema>;
+export const AttendanceFiltersSchema = z.object({
+	...CreateAttendanceSchema.pick({ date: true, employeeId: true, shift: true }).partial().shape,
+	endDate: z.optional(z.string()),
+	startDate: z.optional(z.string()),
+	status: z.optional(AttendanceStatusSchema),
 });
-
-export type AttendanceFilters = InferOutput<typeof AttendanceFiltersSchema>;
-
+export type AttendanceFilters = z.infer<typeof AttendanceFiltersSchema>;
 // Employee Checkin
-
-export const CreateCheckinSchema = object({
-	deviceId: optional(nullable(string())),
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	isOffShift: optional(boolean()),
-	latitude: optional(nullable(string())),
+export const CreateCheckinSchema = z.object({
+	deviceId: z.optional(z.nullable(z.string())),
+	employeeId: z.string().min(1, "Employee ID is required"),
+	isOffShift: z.optional(z.boolean()),
+	latitude: z.optional(z.nullable(z.string())),
 	logType: CheckinLogTypeSchema,
-	longitude: optional(nullable(string())),
-	metadata: optional(nullable(object({}))),
-	shift: optional(nullable(string())),
-	time: pipe(string(), minLength(1, "Time is required")),
+	longitude: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.nullable(z.object({}))),
+	shift: z.optional(z.nullable(z.string())),
+	time: z.string().min(1, "Time is required"),
 });
-
-export type CreateCheckinInput = InferOutput<typeof CreateCheckinSchema>;
-
-export const CheckinFiltersSchema = object({
-	...partial(
-		pick(CreateCheckinSchema, ["deviceId", "employeeId", "isOffShift", "logType", "shift"]),
-	).entries,
-	endDate: optional(string()),
-	startDate: optional(string()),
+export type CreateCheckinInput = z.infer<typeof CreateCheckinSchema>;
+export const CheckinFiltersSchema = z.object({
+	...CreateCheckinSchema.pick({
+		deviceId: true,
+		employeeId: true,
+		isOffShift: true,
+		logType: true,
+		shift: true,
+	}).partial().shape,
+	endDate: z.optional(z.string()),
+	startDate: z.optional(z.string()),
 });
-
-export type CheckinFilters = InferOutput<typeof CheckinFiltersSchema>;
-
+export type CheckinFilters = z.infer<typeof CheckinFiltersSchema>;
 // Attendance Request
-
-export const CreateAttendanceRequestSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	fromDate: pipe(string(), minLength(1, "From date is required")),
-	reason: pipe(string(), minLength(1, "Reason is required")),
-	toDate: pipe(string(), minLength(1, "To date is required")),
+export const CreateAttendanceRequestSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	fromDate: z.string().min(1, "From date is required"),
+	reason: z.string().min(1, "Reason is required"),
+	toDate: z.string().min(1, "To date is required"),
 });
-
-export type CreateAttendanceRequestInput = InferOutput<typeof CreateAttendanceRequestSchema>;
-
-export const UpdateAttendanceRequestSchema = partial(
-	omit(CreateAttendanceRequestSchema, ["employeeId"]),
-);
-
-export type UpdateAttendanceRequestInput = InferOutput<typeof UpdateAttendanceRequestSchema>;
-
-export const AttendanceRequestFiltersSchema = object({
-	...partial(pick(CreateAttendanceRequestSchema, ["employeeId"])).entries,
-	status: optional(AttendanceRequestStatusSchema),
+export type CreateAttendanceRequestInput = z.infer<typeof CreateAttendanceRequestSchema>;
+export const UpdateAttendanceRequestSchema = CreateAttendanceRequestSchema.omit({
+	employeeId: true,
+}).partial();
+export type UpdateAttendanceRequestInput = z.infer<typeof UpdateAttendanceRequestSchema>;
+export const AttendanceRequestFiltersSchema = z.object({
+	...CreateAttendanceRequestSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(AttendanceRequestStatusSchema),
 });
-
-export type AttendanceRequestFilters = InferOutput<typeof AttendanceRequestFiltersSchema>;
+export type AttendanceRequestFilters = z.infer<typeof AttendanceRequestFiltersSchema>;

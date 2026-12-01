@@ -1,29 +1,25 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { object, optional, safeParse, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import type { DatabaseUnit } from "#/server/db";
 import type { JsonValue } from "#/server/types";
 import { isGlobalTenantId } from "#/server/utils";
-
 /**
  * Canonical tenant routing for comms background work. `tenantId` is
  * load-bearing (it selects the database), so every reader goes through here:
  * - `tenantIdFromMetadata` returns null when absent (fail closed at call site).
  * - `requireTenantIdFromMetadata` throws instead of defaulting to "default".
  */
-
-const TenantMetadataSchema = object({ tenantId: optional(string()) });
-
+const TenantMetadataSchema = z.object({ tenantId: z.optional(z.string()) });
 export function tenantIdFromMetadata(
 	metadata: Record<string, JsonValue> | null | undefined,
 ): string | null {
-	const parsed = safeParse(TenantMetadataSchema, metadata ?? {});
-	if (!parsed.success || !parsed.output.tenantId) {
+	const parsed = z.safeParse(TenantMetadataSchema, metadata ?? {});
+	if (!parsed.success || !parsed.data.tenantId) {
 		return null;
 	}
-	return parsed.output.tenantId;
+	return parsed.data.tenantId;
 }
-
 export function requireTenantIdFromMetadata(
 	metadata: Record<string, JsonValue> | null | undefined,
 	scope: string,
@@ -34,11 +30,10 @@ export function requireTenantIdFromMetadata(
 	}
 	return tenantId;
 }
-
 export async function runInTenantContext<TValue>(
 	dbUnit: DatabaseUnit,
 	tenantId: string,
-	fn: (db: PostgresJsDatabase) => Promise<TValue>,
+	fn: (db: PostgresDatabase) => Promise<TValue>,
 ): Promise<TValue> {
 	if (isGlobalTenantId(tenantId)) {
 		return fn(dbUnit.controlPlaneDb);

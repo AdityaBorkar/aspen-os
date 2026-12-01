@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterUnitOfMeasure } from "#/db-schemas";
 import { UNIT_OF_MEASURE_EVENTS } from "#/pubsub";
@@ -14,17 +14,14 @@ import {
 } from "#/workflows/unit-of-measure/shared";
 import { assertCodeUnique } from "#/workflows/utils";
 
-const CreateInputSchema = object({ input: CreateUnitOfMeasureSchema });
-
+const CreateInputSchema = z.object({ input: CreateUnitOfMeasureSchema });
 export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateUnitOfMeasureSchema, input);
-
+		const parsed = z.parse(CreateUnitOfMeasureSchema, input);
 		if (parsed.isDefault && !parsed.isActive) {
 			throw new Error("A category default must be active; activate the unit first.");
 		}
-
 		await ctx.step.run("assert-code-unique", () =>
 			assertCodeUnique({
 				code: parsed.code,
@@ -33,7 +30,6 @@ export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create
 				table: masterUnitOfMeasure,
 			}),
 		);
-
 		await ctx.step.run("assert-symbol-unique", () =>
 			assertUomSymbolUnique({
 				code: parsed.code,
@@ -42,14 +38,12 @@ export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create
 				symbol: parsed.symbol ?? undefined,
 			}),
 		);
-
 		await ctx.step.run(assertBaseUnitInvariantStep, {
 			baseUnitId: parsed.baseUnitId ?? null,
 			category: parsed.category,
 			conversionFactor: parsed.conversionFactor ?? null,
 			isBaseUnit: parsed.isBaseUnit,
 		});
-
 		const [unit] = await ctx.db
 			.insert(masterUnitOfMeasure)
 			.values({
@@ -68,11 +62,9 @@ export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create
 				symbol: parsed.symbol ?? null,
 			})
 			.returning();
-
 		if (!unit) {
 			throw new Error("Failed to create unit of measure.");
 		}
-
 		await ctx.step.run("record-initial-version", () =>
 			recordUomVersion({
 				conversionFactor: unit.conversion_factor,
@@ -83,13 +75,11 @@ export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create
 				uomId: unit.id,
 			}),
 		);
-
 		if (parsed.isDefault) {
 			await ctx.step.run("assign-category-default", () =>
 				assignCategoryDefault({ category: unit.category, db: ctx.db, id: unit.id }),
 			);
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -98,11 +88,9 @@ export const createUnitOfMeasure = Workflow.name("masters.unit-of-measure.create
 				entityType: AUDIT_ENTITY_TYPE.UNIT_OF_MEASURE,
 				newState: { category: unit.category, code: unit.code, name: unit.name },
 			});
-
 			await ctx.pubsub.publish(UNIT_OF_MEASURE_EVENTS.CREATED, {
 				unitOfMeasure: { category: unit.category, code: unit.code, id: unit.id },
 			});
 		});
-
 		return unit;
 	});

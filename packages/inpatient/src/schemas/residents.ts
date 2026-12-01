@@ -1,254 +1,214 @@
-import {
-	array,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ResidentStatusSchema } from "#/schemas/enums";
 import { BranchIdSchema, DateStringSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const CreateResidentSchema = object({
-	address: optional(string()),
-	advance: pipe(number(), minValue(0, "Advance cannot be negative")),
-	age: pipe(number(), minValue(0), maxValue(130)),
+const Id = z.string().min(1, "ID is required");
+const CreateResidentSchema = z.object({
+	address: z.optional(z.string()),
+	advance: z.number().min(0, "Advance cannot be negative"),
+	age: z.number().min(0).max(130),
 	branchId: BranchIdSchema,
-	history: optional(string()),
-	idNumber: optional(string()),
-	name: pipe(string(), minLength(1, "Name is required")),
-	nokName: pipe(string(), minLength(1, "Next-of-kin name is required")),
-	nokPhone: pipe(string(), minLength(1, "Next-of-kin phone is required")),
-	payerName: optional(string()),
-	payerPhone: optional(string()),
-	phone: pipe(string(), minLength(1, "Phone is required")),
-	roomType: optional(string()),
-	sex: picklist(["female", "male", "other"]),
-	stayType: optional(picklist(["long-stay", "short-stay"])),
+	history: z.optional(z.string()),
+	idNumber: z.optional(z.string()),
+	name: z.string().min(1, "Name is required"),
+	nokName: z.string().min(1, "Next-of-kin name is required"),
+	nokPhone: z.string().min(1, "Next-of-kin phone is required"),
+	payerName: z.optional(z.string()),
+	payerPhone: z.optional(z.string()),
+	phone: z.string().min(1, "Phone is required"),
+	roomType: z.optional(z.string()),
+	sex: z.enum(["female", "male", "other"]),
+	stayType: z.optional(z.enum(["long-stay", "short-stay"])),
 });
-
-const UpdateResidentSchema = object({
-	address: optional(string()),
-	phone: optional(string()),
+const UpdateResidentSchema = z.object({
+	address: z.optional(z.string()),
+	phone: z.optional(z.string()),
 	residentId: Id,
-	roomType: optional(string()),
-	status: optional(ResidentStatusSchema),
+	roomType: z.optional(z.string()),
+	status: z.optional(ResidentStatusSchema),
 });
-
-const ResidentFiltersSchema = object({
-	...PaginationSchema.entries,
+const ResidentFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	status: optional(ResidentStatusSchema),
+	status: z.optional(ResidentStatusSchema),
 });
-
-const AllocateBedSchema = object({
+const AllocateBedSchema = z.object({
 	bedId: Id,
 	branchId: BranchIdSchema,
-	note: optional(string()),
+	note: z.optional(z.string()),
 	residentId: Id,
 });
-
-const UpdateBedAssignmentSchema = object({
+const UpdateBedAssignmentSchema = z.object({
 	assignmentId: Id,
-	note: optional(string()),
+	note: z.optional(z.string()),
 });
-
-const BedAssignmentFiltersSchema = object({
-	...PaginationSchema.entries,
-	bedId: optional(string()),
+const BedAssignmentFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	bedId: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreateGeriatricScoreSchema = object({
+const CreateGeriatricScoreSchema = z.object({
 	assessedBy: Id,
 	branchId: BranchIdSchema,
-	kind: picklist(["ADL", "Braden", "IADL", "MMSE", "MNA", "Morse"]),
-	note: optional(string()),
+	kind: z.enum(["ADL", "Braden", "IADL", "MMSE", "MNA", "Morse"]),
+	note: z.optional(z.string()),
 	residentId: Id,
-	score: number(),
+	score: z.number(),
 });
-
-const GeriatricScoreFiltersSchema = object({
-	...PaginationSchema.entries,
+const GeriatricScoreFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	kind: optional(string()),
-	residentId: optional(string()),
+	kind: z.optional(z.string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreatePolypharmacyReviewSchema = object({
-	action: picklist(["continue", "deprescribe", "dose-change", "substitute"]),
+const CreatePolypharmacyReviewSchema = z.object({
+	action: z.enum(["continue", "deprescribe", "dose-change", "substitute"]),
 	branchId: BranchIdSchema,
-	meds: array(
-		object({
-			dose: string(),
-			frequency: string(),
-			name: pipe(string(), minLength(1)),
+	meds: z.array(
+		z.object({
+			dose: z.string(),
+			frequency: z.string(),
+			name: z.string().min(1),
 		}),
 	),
-	note: optional(string()),
+	note: z.optional(z.string()),
 	residentId: Id,
 	reviewedBy: Id,
 });
-
-const PolypharmacyReviewFiltersSchema = object({
-	...PaginationSchema.entries,
+const PolypharmacyReviewFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreateDailyLogSchema = object({
-	activity: optional(string()),
-	appetite: optional(string()),
-	bpDys: optional(pipe(number(), minValue(0))),
-	bpSys: optional(pipe(number(), minValue(0))),
+const CreateDailyLogSchema = z.object({
+	activity: z.optional(z.string()),
+	appetite: z.optional(z.string()),
+	bpDys: z.optional(z.number().min(0)),
+	bpSys: z.optional(z.number().min(0)),
 	branchId: BranchIdSchema,
-	diet: optional(string()),
-	medsGiven: optional(string()),
-	mood: optional(string()),
-	note: pipe(string(), minLength(1, "Note is required")),
-	physio: optional(string()),
+	diet: z.optional(z.string()),
+	medsGiven: z.optional(z.string()),
+	mood: z.optional(z.string()),
+	note: z.string().min(1, "Note is required"),
+	physio: z.optional(z.string()),
 	residentId: Id,
-	spo2: optional(pipe(number(), minValue(0), maxValue(100))),
-	sugarMgDl: optional(pipe(number(), minValue(0))),
-	tempC: optional(pipe(number(), minValue(0))),
+	spo2: z.optional(z.number().min(0).max(100)),
+	sugarMgDl: z.optional(z.number().min(0)),
+	tempC: z.optional(z.number().min(0)),
 });
-
-const UpdateDailyLogSchema = object({
+const UpdateDailyLogSchema = z.object({
 	logId: Id,
-	note: optional(pipe(string(), minLength(1))),
-	status: optional(picklist(["complete", "open"])),
+	note: z.optional(z.string().min(1)),
+	status: z.optional(z.enum(["complete", "open"])),
 });
-
-const DailyLogFiltersSchema = object({
-	...PaginationSchema.entries,
+const DailyLogFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreateRoundSchema = object({
+const CreateRoundSchema = z.object({
 	branchId: BranchIdSchema,
 	doneBy: Id,
-	findings: pipe(string(), minLength(1, "Findings are required")),
-	nursingTasks: optional(array(pipe(string(), minLength(1)))),
-	plan: optional(string()),
-	referralNote: optional(string()),
+	findings: z.string().min(1, "Findings are required"),
+	nursingTasks: z.optional(z.array(z.string().min(1))),
+	plan: z.optional(z.string()),
+	referralNote: z.optional(z.string()),
 	residentId: Id,
 });
-
-const RoundFiltersSchema = object({
-	...PaginationSchema.entries,
+const RoundFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreateVisitLogSchema = object({
+const CreateVisitLogSchema = z.object({
 	branchId: BranchIdSchema,
-	purpose: pipe(string(), minLength(1, "Purpose is required")),
-	relation: optional(string()),
+	purpose: z.string().min(1, "Purpose is required"),
+	relation: z.optional(z.string()),
 	residentId: Id,
-	timeIn: optional(string()),
-	timeOut: optional(string()),
-	visitor: pipe(string(), minLength(1, "Visitor name is required")),
+	timeIn: z.optional(z.string()),
+	timeOut: z.optional(z.string()),
+	visitor: z.string().min(1, "Visitor name is required"),
 });
-
-const VisitLogFiltersSchema = object({
-	...PaginationSchema.entries,
+const VisitLogFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CreateStayChargeSchema = object({
-	amount: pipe(number(), minValue(0)),
+const CreateStayChargeSchema = z.object({
+	amount: z.number().min(0),
 	branchId: BranchIdSchema,
 	chargeDate: DateStringSchema,
-	kind: optional(
-		picklist(["care", "consumable", "credit-note", "debit-note", "meal", "stay"]),
-		"stay",
-	),
-	reason: optional(string()),
+	kind: z
+		.optional(z.enum(["care", "consumable", "credit-note", "debit-note", "meal", "stay"]))
+		.default("stay"),
+	reason: z.optional(z.string()),
 	residentId: Id,
 });
-
-const StayChargeFiltersSchema = object({
-	...PaginationSchema.entries,
+const StayChargeFiltersSchema = z.object({
+	...PaginationSchema.shape,
 	branchId: BranchIdSchema,
-	residentId: optional(string()),
+	residentId: z.optional(z.string()),
 });
-
-const CompileStayBillSchema = object({
+const CompileStayBillSchema = z.object({
 	branchId: BranchIdSchema,
 	residentId: Id,
-	uptoDate: optional(string()),
+	uptoDate: z.optional(z.string()),
 });
-
-const ResidentIdSchema = object({
+const ResidentIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-const CreateFeedbackSchema = object({
-	actionTaken: optional(string()),
+const CreateFeedbackSchema = z.object({
+	actionTaken: z.optional(z.string()),
 	branchId: BranchIdSchema,
-	category: picklist(["family", "resident", "staff"]),
-	message: pipe(string(), minLength(1, "Feedback is required")),
-	residentId: optional(string()),
+	category: z.enum(["family", "resident", "staff"]),
+	message: z.string().min(1, "Feedback is required"),
+	residentId: z.optional(z.string()),
 	submittedBy: Id,
 });
-
-const RaiseAlertSchema = object({
+const RaiseAlertSchema = z.object({
 	branchId: BranchIdSchema,
-	kind: picklist(["chest-pain", "fall", "missed-dose", "missed-meal", "ulcer", "other"]),
-	note: pipe(string(), minLength(1, "Alert note is required")),
+	kind: z.enum(["chest-pain", "fall", "missed-dose", "missed-meal", "ulcer", "other"]),
+	note: z.string().min(1, "Alert note is required"),
 	residentId: Id,
 });
-
-const FamilySummarySendSchema = object({
+const FamilySummarySendSchema = z.object({
 	branchId: BranchIdSchema,
-	channel: optional(picklist(["sms", "whatsapp"]), "whatsapp"),
+	channel: z.optional(z.enum(["sms", "whatsapp"])).default("whatsapp"),
 	id: Id,
-	to: pipe(string(), minLength(1, "Recipient is required")),
+	to: z.string().min(1, "Recipient is required"),
 });
-
-const ResidentListSchema = object({
+const ResidentListSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), minValue(1), maxValue(500))),
+	limit: z.optional(z.number().min(1).max(500)),
 });
-
-type CreateResidentInput = InferOutput<typeof CreateResidentSchema>;
-type UpdateResidentInput = InferOutput<typeof UpdateResidentSchema>;
-type ResidentFilters = InferOutput<typeof ResidentFiltersSchema>;
-type AllocateBedInput = InferOutput<typeof AllocateBedSchema>;
-type UpdateBedAssignmentInput = InferOutput<typeof UpdateBedAssignmentSchema>;
-type BedAssignmentFilters = InferOutput<typeof BedAssignmentFiltersSchema>;
-type CreateGeriatricScoreInput = InferOutput<typeof CreateGeriatricScoreSchema>;
-type GeriatricScoreFilters = InferOutput<typeof GeriatricScoreFiltersSchema>;
-type CreatePolypharmacyReviewInput = InferOutput<typeof CreatePolypharmacyReviewSchema>;
-type PolypharmacyReviewFilters = InferOutput<typeof PolypharmacyReviewFiltersSchema>;
-type CreateDailyLogInput = InferOutput<typeof CreateDailyLogSchema>;
-type UpdateDailyLogInput = InferOutput<typeof UpdateDailyLogSchema>;
-type DailyLogFilters = InferOutput<typeof DailyLogFiltersSchema>;
-type CreateRoundInput = InferOutput<typeof CreateRoundSchema>;
-type RoundFilters = InferOutput<typeof RoundFiltersSchema>;
-type CreateVisitLogInput = InferOutput<typeof CreateVisitLogSchema>;
-type VisitLogFilters = InferOutput<typeof VisitLogFiltersSchema>;
-type CreateStayChargeInput = InferOutput<typeof CreateStayChargeSchema>;
-type CreateFeedbackInput = InferOutput<typeof CreateFeedbackSchema>;
-type RaiseAlertInput = InferOutput<typeof RaiseAlertSchema>;
-type FamilySummarySendInput = InferOutput<typeof FamilySummarySendSchema>;
-type StayChargeFilters = InferOutput<typeof StayChargeFiltersSchema>;
-type CompileStayBillInput = InferOutput<typeof CompileStayBillSchema>;
-type ResidentIdInput = InferOutput<typeof ResidentIdSchema>;
-type ResidentListInput = InferOutput<typeof ResidentListSchema>;
-
+type CreateResidentInput = z.infer<typeof CreateResidentSchema>;
+type UpdateResidentInput = z.infer<typeof UpdateResidentSchema>;
+type ResidentFilters = z.infer<typeof ResidentFiltersSchema>;
+type AllocateBedInput = z.infer<typeof AllocateBedSchema>;
+type UpdateBedAssignmentInput = z.infer<typeof UpdateBedAssignmentSchema>;
+type BedAssignmentFilters = z.infer<typeof BedAssignmentFiltersSchema>;
+type CreateGeriatricScoreInput = z.infer<typeof CreateGeriatricScoreSchema>;
+type GeriatricScoreFilters = z.infer<typeof GeriatricScoreFiltersSchema>;
+type CreatePolypharmacyReviewInput = z.infer<typeof CreatePolypharmacyReviewSchema>;
+type PolypharmacyReviewFilters = z.infer<typeof PolypharmacyReviewFiltersSchema>;
+type CreateDailyLogInput = z.infer<typeof CreateDailyLogSchema>;
+type UpdateDailyLogInput = z.infer<typeof UpdateDailyLogSchema>;
+type DailyLogFilters = z.infer<typeof DailyLogFiltersSchema>;
+type CreateRoundInput = z.infer<typeof CreateRoundSchema>;
+type RoundFilters = z.infer<typeof RoundFiltersSchema>;
+type CreateVisitLogInput = z.infer<typeof CreateVisitLogSchema>;
+type VisitLogFilters = z.infer<typeof VisitLogFiltersSchema>;
+type CreateStayChargeInput = z.infer<typeof CreateStayChargeSchema>;
+type CreateFeedbackInput = z.infer<typeof CreateFeedbackSchema>;
+type RaiseAlertInput = z.infer<typeof RaiseAlertSchema>;
+type FamilySummarySendInput = z.infer<typeof FamilySummarySendSchema>;
+type StayChargeFilters = z.infer<typeof StayChargeFiltersSchema>;
+type CompileStayBillInput = z.infer<typeof CompileStayBillSchema>;
+type ResidentIdInput = z.infer<typeof ResidentIdSchema>;
+type ResidentListInput = z.infer<typeof ResidentListSchema>;
 export {
 	AllocateBedSchema,
 	BedAssignmentFiltersSchema,
@@ -276,7 +236,6 @@ export {
 	UpdateResidentSchema,
 	VisitLogFiltersSchema,
 };
-
 export type {
 	AllocateBedInput,
 	BedAssignmentFilters,

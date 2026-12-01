@@ -1,13 +1,12 @@
-import { enum as enum_ } from "valibot";
+import { z } from "zod";
 
-export const AnnouncementStatusSchema = enum_({
+export const AnnouncementStatusSchema = z.enum({
 	archived: "archived",
 	draft: "draft",
 	published: "published",
 	scheduled: "scheduled",
 });
-
-export const AnnouncementPrioritySchema = enum_({
+export const AnnouncementPrioritySchema = z.enum({
 	important: "important",
 	normal: "normal",
 	urgent: "urgent",

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingPurchaseOrder,
@@ -12,8 +12,7 @@ import { PURCHASE_ORDER_EVENTS, SUPPLIER_QUOTATION_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const convertSupplierQuotation = Workflow.name("accounting.supplier-quotation.convert")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -28,12 +27,10 @@ export const convertSupplierQuotation = Workflow.name("accounting.supplier-quota
 		if (quotation.status !== "draft" && quotation.status !== "submitted") {
 			throw new Error("Only draft or submitted supplier quotations can be converted.");
 		}
-
 		const items = await ctx.db
 			.select()
 			.from(accountingSupplierQuotationItem)
 			.where(eq(accountingSupplierQuotationItem.supplier_quotation_id, id));
-
 		let orderId = "";
 		await ctx.db.transaction(async (tx) => {
 			const [order] = await tx
@@ -56,7 +53,6 @@ export const convertSupplierQuotation = Workflow.name("accounting.supplier-quota
 				throw new Error("Failed to convert supplier quotation.");
 			}
 			orderId = order.id;
-
 			if (items.length > 0) {
 				await tx.insert(accountingPurchaseOrderItem).values(
 					items.map((item) => ({
@@ -79,14 +75,12 @@ export const convertSupplierQuotation = Workflow.name("accounting.supplier-quota
 				);
 			}
 		});
-
 		const [order] = await ctx.db
 			.select()
 			.from(accountingPurchaseOrder)
 			.where(eq(accountingPurchaseOrder.id, orderId))
 			.limit(1);
 		const converted = assertUpdated(order, "Purchase order");
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -101,6 +95,5 @@ export const convertSupplierQuotation = Workflow.name("accounting.supplier-quota
 			});
 			await ctx.pubsub.publish(PURCHASE_ORDER_EVENTS.CREATED, { purchaseOrderId: converted.id });
 		});
-
 		return converted;
 	});

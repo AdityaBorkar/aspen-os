@@ -1,68 +1,44 @@
-import {
-	array,
-	boolean,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ChargeTypeSchema } from "#/schemas/enums";
 
-export const TaxRuleInputSchema = object({
-	accountHead: pipe(string(), minLength(1, "accountHead is required")),
-	chargeType: optional(ChargeTypeSchema, "on_net_total"),
-	description: optional(nullable(string())),
-	rate: number(),
-	rowIndex: optional(number(), 0),
+export const TaxRuleInputSchema = z.object({
+	accountHead: z.string().min(1, "accountHead is required"),
+	chargeType: z.optional(ChargeTypeSchema).default("on_net_total"),
+	description: z.optional(z.nullable(z.string())),
+	rate: z.number(),
+	rowIndex: z.optional(z.number()).default(0),
 });
-
-export type TaxRuleInput = InferOutput<typeof TaxRuleInputSchema>;
-
-export const CreateTaxTemplateSchema = object({
-	isSales: optional(boolean(), true),
-	name: pipe(string(), minLength(1, "Name is required")),
-	rules: pipe(array(TaxRuleInputSchema), minLength(1, "At least one rule is required")),
-	taxCategory: optional(nullable(string())),
+export type TaxRuleInput = z.infer<typeof TaxRuleInputSchema>;
+export const CreateTaxTemplateSchema = z.object({
+	isSales: z.optional(z.boolean()).default(true),
+	name: z.string().min(1, "Name is required"),
+	rules: z.array(TaxRuleInputSchema).min(1, "At least one rule is required"),
+	taxCategory: z.optional(z.nullable(z.string())),
 });
-
-export type CreateTaxTemplateInput = InferOutput<typeof CreateTaxTemplateSchema>;
-
-export const UpdateTaxTemplateSchema = object({
-	isSales: optional(boolean()),
-	name: optional(pipe(string(), minLength(1, "Name is required"))),
-	rules: optional(array(TaxRuleInputSchema)),
-	taxCategory: optional(nullable(string())),
+export type CreateTaxTemplateInput = z.infer<typeof CreateTaxTemplateSchema>;
+export const UpdateTaxTemplateSchema = z.object({
+	isSales: z.optional(z.boolean()),
+	name: z.optional(z.string().min(1, "Name is required")),
+	rules: z.optional(z.array(TaxRuleInputSchema)),
+	taxCategory: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateTaxTemplateInput = InferOutput<typeof UpdateTaxTemplateSchema>;
-
-export const TaxTemplateFiltersSchema = object({
-	isSales: optional(boolean()),
+export type UpdateTaxTemplateInput = z.infer<typeof UpdateTaxTemplateSchema>;
+export const TaxTemplateFiltersSchema = z.object({
+	isSales: z.optional(z.boolean()),
 });
-
-export type TaxTemplateFilters = InferOutput<typeof TaxTemplateFiltersSchema>;
-
-export const PaymentTermLineSchema = object({
-	daysAfter: number(),
-	percent: number(),
+export type TaxTemplateFilters = z.infer<typeof TaxTemplateFiltersSchema>;
+export const PaymentTermLineSchema = z.object({
+	daysAfter: z.number(),
+	percent: z.number(),
 });
-
-export type PaymentTermLine = InferOutput<typeof PaymentTermLineSchema>;
-
-export const CreatePaymentTermTemplateSchema = object({
-	name: pipe(string(), minLength(1, "Name is required")),
-	schedule: pipe(array(PaymentTermLineSchema), minLength(1, "Schedule is required")),
+export type PaymentTermLine = z.infer<typeof PaymentTermLineSchema>;
+export const CreatePaymentTermTemplateSchema = z.object({
+	name: z.string().min(1, "Name is required"),
+	schedule: z.array(PaymentTermLineSchema).min(1, "Schedule is required"),
 });
-
-export type CreatePaymentTermTemplateInput = InferOutput<typeof CreatePaymentTermTemplateSchema>;
-
-export const PaymentTermFiltersSchema = object({
-	search: optional(string()),
+export type CreatePaymentTermTemplateInput = z.infer<typeof CreatePaymentTermTemplateSchema>;
+export const PaymentTermFiltersSchema = z.object({
+	search: z.optional(z.string()),
 });
-
-export type PaymentTermFilters = InferOutput<typeof PaymentTermFiltersSchema>;
+export type PaymentTermFilters = z.infer<typeof PaymentTermFiltersSchema>;

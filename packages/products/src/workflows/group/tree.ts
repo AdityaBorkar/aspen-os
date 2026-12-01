@@ -1,11 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsItemGroup } from "#/db-schemas";
 import { buildGroupTree } from "#/services/group-hierarchy";
 
 export const getGroupTree = Workflow.name("products.group.tree")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
 			const all = await ctx.db

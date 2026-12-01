@@ -1,26 +1,23 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePlanStage, healthcareTreatmentPlan } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
 import { ImplantMilestoneSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ImplantMilestoneInputSchema = object({ input: ImplantMilestoneSchema });
-
+const ImplantMilestoneInputSchema = z.object({ input: ImplantMilestoneSchema });
 interface ImplantMilestonePayload {
 	[key: string]: string | undefined;
 	healingNote?: string;
 	implantMilestone: string;
 }
-
 export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 	.input(ImplantMilestoneInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ImplantMilestoneSchema, input);
+		const parsed = z.parse(ImplantMilestoneSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const plan = await ctx.step.run("fetch-treatment-plan", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -32,7 +29,6 @@ export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 			}
 			return row;
 		});
-
 		const stages = await ctx.step.run("fetch-plan-stages", async () =>
 			ctx.db
 				.select()
@@ -44,7 +40,6 @@ export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 		if (!stage) {
 			throw new Error("Plan stage not found; check the stage index");
 		}
-
 		if (parsed.milestone === "loading") {
 			const healing = await ctx.step.run("check-healing-note", async () =>
 				ctx.db
@@ -60,7 +55,6 @@ export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 				throw new Error("Loading blocked: record the healing milestone note first");
 			}
 		}
-
 		const milestonePayload: ImplantMilestonePayload = {
 			implantMilestone: parsed.milestone,
 		};
@@ -79,7 +73,6 @@ export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 		if (!row) {
 			throw new Error("Failed to record the implant milestone.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -99,7 +92,6 @@ export const implantMilestone = Workflow.name("emr.dental.implant-milestone")
 				id: parsed.planId,
 			});
 		});
-
 		return {
 			id: parsed.planId,
 			milestone: parsed.milestone,

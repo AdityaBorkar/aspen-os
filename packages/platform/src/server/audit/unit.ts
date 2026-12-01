@@ -13,7 +13,7 @@ export class AuditUnit {
 	private readonly queryService: AuditQueryService;
 
 	constructor({ db }: { db: DatabaseUnit<any> }) {
-		// SAFETY: the DatabaseUnit db is a valid postgres-js drizzle instance.
+		// SAFETY: the DatabaseUnit db is a valid built-in Postgres drizzle instance.
 		this.db = db.db;
 		this.queryService = new AuditQueryService(this.db);
 	}

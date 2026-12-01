@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingPurchaseOrder, accountingPurchaseOrderItem } from "#/db-schemas/purchase";
 import { PURCHASE_ORDER_EVENTS } from "#/pubsub";
@@ -8,13 +8,11 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreatePurchaseOrderSchema });
-
+const InputSchema = z.object({ input: CreatePurchaseOrderSchema });
 export const createPurchaseOrder = Workflow.name("accounting.purchase-order.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePurchaseOrderSchema, input);
-
+		const parsed = z.parse(CreatePurchaseOrderSchema, input);
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -26,7 +24,6 @@ export const createPurchaseOrder = Workflow.name("accounting.purchase-order.crea
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const [order] = await ctx.db
 			.insert(accountingPurchaseOrder)
 			.values({
@@ -47,11 +44,9 @@ export const createPurchaseOrder = Workflow.name("accounting.purchase-order.crea
 				terms_text: parsed.termsText ?? null,
 			})
 			.returning();
-
 		if (!order) {
 			throw new Error("Failed to create purchase order.");
 		}
-
 		await ctx.db.insert(accountingPurchaseOrderItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item))),
@@ -72,7 +67,6 @@ export const createPurchaseOrder = Workflow.name("accounting.purchase-order.crea
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -83,6 +77,5 @@ export const createPurchaseOrder = Workflow.name("accounting.purchase-order.crea
 			});
 			await ctx.pubsub.publish(PURCHASE_ORDER_EVENTS.CREATED, { purchaseOrderId: order.id });
 		});
-
 		return order;
 	});

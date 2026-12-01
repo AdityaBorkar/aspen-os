@@ -1,4 +1,4 @@
-import { picklist } from "valibot";
+import { z } from "zod";
 
 import {
 	ATTENDEE_STATUS,
@@ -13,22 +13,13 @@ import {
 	WEEKDAY,
 } from "#/utils/constants";
 
-export const CalendarAudienceTypeSchema = picklist(Object.values(CALENDAR_AUDIENCE));
-
-export const EventStatusSchema = picklist(Object.values(EVENT_STATUS));
-
-export const RecurrenceFrequencySchema = picklist(Object.values(RECURRENCE_FREQUENCY));
-
-export const ReminderTargetSchema = picklist(Object.values(REMINDER_TARGET));
-
-export const ReminderTypeSchema = picklist(Object.values(REMINDER_TYPE));
-
-export const ReminderChannelSchema = picklist(Object.values(REMINDER_CHANNEL));
-
-export const ReminderIntervalSchema = picklist(Object.values(REMINDER_INTERVAL));
-
-export const AttendeeTypeSchema = picklist(Object.values(ATTENDEE_TYPE));
-
-export const AttendeeStatusSchema = picklist(Object.values(ATTENDEE_STATUS));
-
-export const WeekdaySchema = picklist(Object.values(WEEKDAY));
+export const CalendarAudienceTypeSchema = z.enum(Object.values(CALENDAR_AUDIENCE));
+export const EventStatusSchema = z.enum(Object.values(EVENT_STATUS));
+export const RecurrenceFrequencySchema = z.enum(Object.values(RECURRENCE_FREQUENCY));
+export const ReminderTargetSchema = z.enum(Object.values(REMINDER_TARGET));
+export const ReminderTypeSchema = z.enum(Object.values(REMINDER_TYPE));
+export const ReminderChannelSchema = z.enum(Object.values(REMINDER_CHANNEL));
+export const ReminderIntervalSchema = z.enum(Object.values(REMINDER_INTERVAL));
+export const AttendeeTypeSchema = z.enum(Object.values(ATTENDEE_TYPE));
+export const AttendeeStatusSchema = z.enum(Object.values(ATTENDEE_STATUS));
+export const WeekdaySchema = z.enum(Object.values(WEEKDAY));

@@ -1,22 +1,20 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAyushCaseSheet, healthcareRepertorization } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { CreateRepertorizationSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RepertorizeInputSchema = object({ input: CreateRepertorizationSchema });
-
+const RepertorizeInputSchema = z.object({ input: CreateRepertorizationSchema });
 export const repertorize = Workflow.name("emr.ayush.repertorize")
 	.input(RepertorizeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateRepertorizationSchema, input);
+		const parsed = z.parse(CreateRepertorizationSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const kase = await ctx.step.run("fetch-case-sheet", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -31,7 +29,6 @@ export const repertorize = Workflow.name("emr.ayush.repertorize")
 		if (kase.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the case sheet; check the selected patient");
 		}
-
 		const repertorizePayload: Record<string, JsonValue> = {};
 		if (parsed.miasm) {
 			repertorizePayload.miasm = parsed.miasm;
@@ -57,7 +54,6 @@ export const repertorize = Workflow.name("emr.ayush.repertorize")
 		if (!row) {
 			throw new Error("Failed to save the repertorization.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -78,7 +74,6 @@ export const repertorize = Workflow.name("emr.ayush.repertorize")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			caseId: row.case_id,

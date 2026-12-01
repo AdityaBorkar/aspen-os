@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsFile, dmsFileVersion } from "#/db-schemas";
 import { getDmsConfig } from "#/runtime";
@@ -11,7 +11,7 @@ import {
 } from "#/services/storage-bridge";
 import type { DmsFile, DmsFileVersion } from "#/types";
 
-type DB = PostgresJsDatabase;
+type DB = PostgresDatabase;
 
 export interface AppendVersionInput {
 	actorId: string;

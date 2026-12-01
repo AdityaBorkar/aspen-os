@@ -1,4 +1,4 @@
-import type { InferOutput } from "valibot";
+import type { z } from "zod";
 
 import type {
 	EmployeeStatusSchema,
@@ -8,12 +8,11 @@ import type {
 	TransferStatusSchema,
 } from "#/schemas";
 
-export type EmployeeStatus = InferOutput<typeof EmployeeStatusSchema>;
-export type OnboardingStatus = InferOutput<typeof OnboardingStatusSchema>;
-export type PromotionStatus = InferOutput<typeof PromotionStatusSchema>;
-export type SeparationStatus = InferOutput<typeof SeparationStatusSchema>;
-export type TransferStatus = InferOutput<typeof TransferStatusSchema>;
-
+export type EmployeeStatus = z.infer<typeof EmployeeStatusSchema>;
+export type OnboardingStatus = z.infer<typeof OnboardingStatusSchema>;
+export type PromotionStatus = z.infer<typeof PromotionStatusSchema>;
+export type SeparationStatus = z.infer<typeof SeparationStatusSchema>;
+export type TransferStatus = z.infer<typeof TransferStatusSchema>;
 export {
 	EmployeeStatusSchema,
 	OnboardingStatusSchema,
@@ -21,7 +20,6 @@ export {
 	SeparationStatusSchema,
 	TransferStatusSchema,
 } from "#/schemas";
-
 export type {
 	AddGroupMemberInput,
 	AssignPermissionInput,
@@ -110,14 +108,12 @@ export {
 	UpdateSkillMapSchema,
 	UpdateTransferSchema,
 } from "#/schemas";
-
 export interface EmployeeTreeNode {
 	children: EmployeeTreeNode[];
 	id: string;
 	image: string | null;
 	name: string;
 }
-
 export interface OrgTreeNode {
 	children: OrgTreeNode[];
 	department: string;
@@ -125,7 +121,6 @@ export interface OrgTreeNode {
 	image: string | null;
 	name: string;
 }
-
 export interface DepartmentTreeNode {
 	children: DepartmentTreeNode[];
 	code: string;
@@ -134,7 +129,6 @@ export interface DepartmentTreeNode {
 	id: string;
 	name: string;
 }
-
 export interface ResolvedPermission {
 	action: string;
 	module: string;

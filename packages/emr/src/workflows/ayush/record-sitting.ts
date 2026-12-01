@@ -1,26 +1,23 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTherapyPackage, healthcareTherapySitting } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { CreateTherapySittingSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const RecordSittingInputSchema = object({ input: CreateTherapySittingSchema });
-
+const RecordSittingInputSchema = z.object({ input: CreateTherapySittingSchema });
 export const recordSitting = Workflow.name("emr.ayush.record-sitting")
 	.input(RecordSittingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTherapySittingSchema, input);
+		const parsed = z.parse(CreateTherapySittingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (!parsed.preVitals || !parsed.postVitals) {
 			throw new Error("Sitting needs both pre- and post-therapy vitals; record both sets");
 		}
-
 		const pkg = await ctx.step.run("fetch-therapy-package", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -35,7 +32,6 @@ export const recordSitting = Workflow.name("emr.ayush.record-sitting")
 		if (pkg.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the therapy package; check the selected patient");
 		}
-
 		const sittingPayload: Record<string, JsonValue> = {};
 		if (parsed.consumables) {
 			sittingPayload.consumables = parsed.consumables;
@@ -76,7 +72,6 @@ export const recordSitting = Workflow.name("emr.ayush.record-sitting")
 		if (!row) {
 			throw new Error("Failed to record the therapy sitting.");
 		}
-
 		if (parsed.status === "Attended") {
 			await ctx.step.run("bump-package-usage", async () => {
 				const used = pkg.used_sittings + 1;
@@ -89,7 +84,6 @@ export const recordSitting = Workflow.name("emr.ayush.record-sitting")
 					.where(eq(healthcareTherapyPackage.id, parsed.packageId));
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -110,7 +104,6 @@ export const recordSitting = Workflow.name("emr.ayush.record-sitting")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

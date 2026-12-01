@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, number, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesInvoice } from "#/db-schemas/sales";
 import { SALES_INVOICE_EVENTS } from "#/pubsub";
@@ -12,12 +12,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { GL_TOLERANCE, parseMoney, roundMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({
-	amount: number(),
-	id: string(),
-	writeOffAccount: pipe(string(), minLength(1, "writeOffAccount is required")),
+const InputSchema = z.object({
+	amount: z.number(),
+	id: z.string(),
+	writeOffAccount: z.string().min(1, "writeOffAccount is required"),
 });
-
 export const writeOffSalesInvoice = Workflow.name("accounting.sales-invoice.write-off")
 	.input(InputSchema)
 	.handler(async ({ amount, id, writeOffAccount }, ctx) => {
@@ -37,10 +36,8 @@ export const writeOffSalesInvoice = Workflow.name("accounting.sales-invoice.writ
 			throw new Error("Write-off amount cannot exceed outstanding.");
 		}
 		await assertLedgerAccount(ctx.db, writeOffAccount, "write-off");
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: invoice.posting_date });
 		const receivableAccount = await resolveReceivableAccount(ctx.db);
-
 		await ctx.db.transaction(async (tx) => {
 			await postGlEntries({
 				db: tx,
@@ -72,14 +69,12 @@ export const writeOffSalesInvoice = Workflow.name("accounting.sales-invoice.writ
 				})
 				.where(eq(accountingSalesInvoice.id, id));
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingSalesInvoice)
 			.where(eq(accountingSalesInvoice.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Sales invoice "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -92,6 +87,5 @@ export const writeOffSalesInvoice = Workflow.name("accounting.sales-invoice.writ
 				await ctx.pubsub.publish(SALES_INVOICE_EVENTS.PAID, { salesInvoiceId: id });
 			}
 		});
-
 		return row;
 	});

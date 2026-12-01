@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePsychAssessment } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreatePsychAssessmentSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const AssessInputSchema = object({ input: CreatePsychAssessmentSchema });
-
+const AssessInputSchema = z.object({ input: CreatePsychAssessmentSchema });
 export const assess = Workflow.name("emr.psych.assess")
 	.input(AssessInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePsychAssessmentSchema, input);
+		const parsed = z.parse(CreatePsychAssessmentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-psych-assessment", async () =>
 			ctx.db
 				.insert(healthcarePsychAssessment)
@@ -40,7 +37,6 @@ export const assess = Workflow.name("emr.psych.assess")
 		if (!row) {
 			throw new Error("Failed to record the psych assessment.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -61,7 +57,6 @@ export const assess = Workflow.name("emr.psych.assess")
 				id: row.id,
 			});
 		});
-
 		// Masked: clinical content never leaves the write path.
 		return {
 			branchId: row.branch_id,

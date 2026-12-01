@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { OnboardEmployeeSchema } from "#/types";
 import { createOnboarding } from "#/workflows/transition/onboarding/create";
 import { create as createEmployee } from "./create";
 import { createSkillMap } from "./skill-map/create";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: OnboardEmployeeSchema,
 });
-
 /**
  * Single-submit employee onboarding.
  *
@@ -27,7 +26,6 @@ export const onboard = Workflow.name("hr.employee.onboard")
 		if (!created) {
 			throw new Error("Employee creation returned no record.");
 		}
-
 		const skills = input.skills ?? [];
 		const skillResults = await Promise.allSettled(
 			skills.map((skill) =>
@@ -41,7 +39,6 @@ export const onboard = Workflow.name("hr.employee.onboard")
 		const failedSkills = skills
 			.filter((skill, index) => skillResults[index]?.status === "rejected")
 			.map((skill) => skill.skill);
-
 		const onboarding = await createOnboarding.run({
 			input: {
 				employeeId: created.id,
@@ -51,6 +48,5 @@ export const onboard = Workflow.name("hr.employee.onboard")
 		if (!onboarding) {
 			throw new Error("Onboarding creation returned no record.");
 		}
-
 		return { employee: created, failedSkills, onboarding };
 	});

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 import { sendNotification, WebPushError } from "web-push";
 
 import { commsPushSubscription } from "#/server/comms/db-schemas";
@@ -46,7 +46,7 @@ interface PushLogger {
 const GONE_STATUS_CODES = new Set([404, 410]);
 
 export async function listPushSubscriptions(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	userId: string,
 ): Promise<CommsPushSubscription[]> {
 	return db.select().from(commsPushSubscription).where(eq(commsPushSubscription.user_id, userId));
@@ -54,7 +54,7 @@ export async function listPushSubscriptions(
 
 export interface SendPushInput {
 	config: CommsPushConfig | undefined;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	log?: PushLogger;
 	payload: PushPayload;
 	userId: string;

@@ -6,7 +6,7 @@ icon: IconListCheck
 
 Workflow group `notes` via `p.notes`.
 
-Scoped notes use `scopeType` + `scopeId` (both required together); create takes Valibot `{ input }`, update takes `{ id, input }`, and every mutation audit-logs and publishes a `notes.note_*` event.
+Scoped notes use `scopeType` + `scopeId` (both required together); create takes Zod `{ input }`, update takes `{ id, input }`, and every mutation audit-logs and publishes a `notes.note_*` event.
 
 ## Features
 

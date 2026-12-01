@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingPurchaseInvoice,
@@ -26,8 +26,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { GL_TOLERANCE, parseMoney, roundMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.submit")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -42,14 +41,11 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 		if (invoice.status !== "draft") {
 			throw new Error("Only draft purchase invoices can be submitted.");
 		}
-
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: invoice.posting_date });
-
 		const items = await ctx.db
 			.select()
 			.from(accountingPurchaseInvoiceItem)
 			.where(eq(accountingPurchaseInvoiceItem.purchase_invoice_id, id));
-
 		const payableAccount = invoice.credit_to ?? (await resolvePayableAccount(ctx.db));
 		const defaultExpense = await resolveExpenseAccount(ctx.db);
 		const stockAccount = invoice.receipt_id
@@ -57,7 +53,6 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 					() => defaultExpense,
 				)
 			: defaultExpense;
-
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: items.map((item) => ({
@@ -69,9 +64,7 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 			})),
 			taxTemplateId: invoice.tax_template_id,
 		});
-
 		const grandTotal = parseMoney(invoice.grand_total);
-
 		await ctx.db.transaction(async (tx) => {
 			const rows: {
 				accountId: string;
@@ -117,7 +110,6 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 					rows.push({ accountId: tax.accountHead, debit: tax.amount });
 				}
 			}
-
 			await postGlEntries({
 				db: tx,
 				fiscalYear: year.name,
@@ -126,12 +118,10 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				voucherId: id,
 				voucherType: "Purchase Invoice",
 			});
-
 			await tx
 				.update(accountingPurchaseInvoice)
 				.set({ outstanding_amount: invoice.grand_total, status: "unpaid", updated_at: new Date() })
 				.where(eq(accountingPurchaseInvoice.id, id));
-
 			if (invoice.is_return && invoice.return_against) {
 				const [original] = await tx
 					.select()
@@ -161,7 +151,6 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 						.where(eq(accountingPurchaseInvoice.id, id));
 				}
 			}
-
 			if (invoice.purchase_order_id) {
 				const orderItems = await tx
 					.select()
@@ -204,14 +193,12 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 				}
 			}
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPurchaseInvoice)
 			.where(eq(accountingPurchaseInvoice.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Purchase invoice "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SUBMITTED,
@@ -227,6 +214,5 @@ export const submitPurchaseInvoice = Workflow.name("accounting.purchase-invoice.
 					})
 				: ctx.pubsub.publish(PURCHASE_INVOICE_EVENTS.CREATED, { purchaseInvoiceId: id }));
 		});
-
 		return row;
 	});

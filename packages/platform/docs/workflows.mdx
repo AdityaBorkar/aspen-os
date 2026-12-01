@@ -8,13 +8,13 @@ The platform provides a `Workflow` builder for durable, step-based workflows on 
 
 ## Defining Workflows
 
-Register a workflow with `Workflow.name()` — optionally with Valibot `input` validation — then `handler(input, ctx)`.
+Register a workflow with `Workflow.name()` — optionally with Zod `input` validation — then `handler(input, ctx)`.
 
 ```ts
 import { Workflow, WorkflowStep } from "@aspen-os/platform/server";
-import { object, string } from "valibot";
+import { z } from "zod";
 
-const MyInput = object({ id: string() });
+const MyInput = z.object({ id: z.string() });
 
 const myWorkflow = Workflow.name("my-workflow")
 	.input(MyInput)
@@ -36,7 +36,7 @@ Create `WorkflowStep` once, reuse across workflows. Steps handle input validatio
 
 ```ts
 const fetchStep = WorkflowStep.name("fetch")
-	.input(object({ id: string() }))
+	.input(z.object({ id: z.string() }))
 	.handler(async (input, ctx) => {
 		return ctx.db.select().from(table).limit(1);
 	});

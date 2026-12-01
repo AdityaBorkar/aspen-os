@@ -1,62 +1,54 @@
-import { date, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { EntityStatusSchema, EntityTypeSchema } from "#/schemas/enums";
 import { EmailSchema, IdSchema, MetadataSchema, NameSchema } from "#/schemas/utils";
 
-export const CreateEntitySchema = object({
-	code: optional(nullable(string())),
-	email: optional(nullable(EmailSchema)),
-	foundedDate: optional(nullable(date())),
-	industry: optional(nullable(string())),
-	locale: optional(nullable(string())),
-	metadata: optional(nullable(MetadataSchema)),
+export const CreateEntitySchema = z.object({
+	code: z.optional(z.nullable(z.string())),
+	email: z.optional(z.nullable(EmailSchema)),
+	foundedDate: z.optional(z.nullable(z.date())),
+	industry: z.optional(z.nullable(z.string())),
+	locale: z.optional(z.nullable(z.string())),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	name: NameSchema,
-	organizationId: optional(nullable(IdSchema)),
-	phone: optional(nullable(string())),
-	registrationNumber: optional(nullable(string())),
-	status: optional(EntityStatusSchema, "active"),
-	taxId: optional(nullable(string())),
-	timezone: optional(nullable(string())),
+	organizationId: z.optional(z.nullable(IdSchema)),
+	phone: z.optional(z.nullable(z.string())),
+	registrationNumber: z.optional(z.nullable(z.string())),
+	status: z.optional(EntityStatusSchema).default("active"),
+	taxId: z.optional(z.nullable(z.string())),
+	timezone: z.optional(z.nullable(z.string())),
 	type: EntityTypeSchema,
-	website: optional(nullable(string())),
+	website: z.optional(z.nullable(z.string())),
 });
-
-export type CreateEntityInput = InferOutput<typeof CreateEntitySchema>;
-
-export const UpdateEntitySchema = object({
-	code: optional(string()),
-	email: optional(EmailSchema),
-	foundedDate: optional(date()),
-	industry: optional(string()),
-	locale: optional(string()),
-	metadata: optional(nullable(MetadataSchema)),
-	name: optional(NameSchema),
-	organizationId: optional(IdSchema),
-	phone: optional(string()),
-	registrationNumber: optional(string()),
-	status: optional(EntityStatusSchema),
-	taxId: optional(string()),
-	timezone: optional(string()),
-	type: optional(EntityTypeSchema),
-	website: optional(string()),
+export type CreateEntityInput = z.infer<typeof CreateEntitySchema>;
+export const UpdateEntitySchema = z.object({
+	code: z.optional(z.string()),
+	email: z.optional(EmailSchema),
+	foundedDate: z.optional(z.date()),
+	industry: z.optional(z.string()),
+	locale: z.optional(z.string()),
+	metadata: z.optional(z.nullable(MetadataSchema)),
+	name: z.optional(NameSchema),
+	organizationId: z.optional(IdSchema),
+	phone: z.optional(z.string()),
+	registrationNumber: z.optional(z.string()),
+	status: z.optional(EntityStatusSchema),
+	taxId: z.optional(z.string()),
+	timezone: z.optional(z.string()),
+	type: z.optional(EntityTypeSchema),
+	website: z.optional(z.string()),
 });
-
-export type UpdateEntityInput = InferOutput<typeof UpdateEntitySchema>;
-
-export const EntityFiltersSchema = object({
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	organizationId: optional(IdSchema),
-	search: optional(string()),
-	status: optional(EntityStatusSchema),
-	type: optional(EntityTypeSchema),
+export type UpdateEntityInput = z.infer<typeof UpdateEntitySchema>;
+export const EntityFiltersSchema = z.object({
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	organizationId: z.optional(IdSchema),
+	search: z.optional(z.string()),
+	status: z.optional(EntityStatusSchema),
+	type: z.optional(EntityTypeSchema),
 });
-
-export type EntityFilters = InferOutput<typeof EntityFiltersSchema>;
-
-export const ListEntitiesSchema = object({
-	filters: optional(EntityFiltersSchema),
+export type EntityFilters = z.infer<typeof EntityFiltersSchema>;
+export const ListEntitiesSchema = z.object({
+	filters: z.optional(EntityFiltersSchema),
 });
-
-export type ListEntitiesInput = InferOutput<typeof ListEntitiesSchema>;
+export type ListEntitiesInput = z.infer<typeof ListEntitiesSchema>;

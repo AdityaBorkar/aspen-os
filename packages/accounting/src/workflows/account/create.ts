@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingAccount } from "#/db-schemas/chart";
 import { CreateAccountSchema } from "#/schemas/chart";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const InputSchema = object({ input: CreateAccountSchema });
-
+const InputSchema = z.object({ input: CreateAccountSchema });
 export const createAccount = Workflow.name("accounting.account.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAccountSchema, input);
-
+		const parsed = z.parse(CreateAccountSchema, input);
 		await ctx.step.run("validate", async () => {
 			if (parsed.parentId) {
 				const [parent] = await ctx.db
@@ -48,7 +46,6 @@ export const createAccount = Workflow.name("accounting.account.create")
 				}
 			}
 		});
-
 		const [row] = await ctx.db
 			.insert(accountingAccount)
 			.values({
@@ -60,11 +57,9 @@ export const createAccount = Workflow.name("accounting.account.create")
 				root_type: parsed.rootType,
 			})
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create account.");
 		}
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -74,6 +69,5 @@ export const createAccount = Workflow.name("accounting.account.create")
 				newState: { accountType: row.account_type, name: row.name, rootType: row.root_type },
 			});
 		});
-
 		return row;
 	});

@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { runAutoPurge } from "#/services/purge-service";
 import type { PurgeDeps } from "#/services/purge-service";
 
-const PurgeInputSchema = object({});
-
+const PurgeInputSchema = z.object({});
 export const purgeExpiredTrash = Workflow.name("dms.trash.purge-expired")
 	.input(PurgeInputSchema)
 	.handler(async (_input, ctx) => {

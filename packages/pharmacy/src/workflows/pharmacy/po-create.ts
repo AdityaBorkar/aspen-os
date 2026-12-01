@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePurchaseOrder } from "#/db-schemas/pharmacy";
 import { PHARMACY_EVENTS } from "#/pubsub";
@@ -7,8 +7,7 @@ import { PoCreateSchema } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const PoCreateInputSchema = object({ input: PoCreateSchema });
-
+const PoCreateInputSchema = z.object({ input: PoCreateSchema });
 interface PoLine {
 	[key: string]: string | number;
 	itemId: string;
@@ -17,13 +16,11 @@ interface PoLine {
 export const poCreate = Workflow.name("pharmacy.po-create")
 	.input(PoCreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PoCreateSchema, input);
+		const parsed = z.parse(PoCreateSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (parsed.items.length === 0) {
 			throw new Error("Purchase order needs at least one line item.");
 		}
-
 		const poNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "po" } });
 		const poItems: PoLine[] = parsed.items.map((line) => ({ itemId: line.itemId, qty: line.qty }));
 		const created = await ctx.step.run("create-po", async () => {
@@ -43,7 +40,6 @@ export const poCreate = Workflow.name("pharmacy.po-create")
 			}
 			return row;
 		});
-
 		const dto = {
 			createdAt: created.created_at.toISOString(),
 			id: created.id,

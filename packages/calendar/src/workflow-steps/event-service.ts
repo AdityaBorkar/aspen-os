@@ -1,6 +1,6 @@
 import type { WorkflowContext } from "@aspen-os/platform/server";
 import { and, asc, eq, gte, ilike, isNotNull, lte, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { calendarEvent, calendarReminder } from "#/db-schemas";
 import type { EventFilters } from "#/schemas";
@@ -88,7 +88,7 @@ export async function queryEvents(
  * rows without an offset are left untouched.
  */
 export async function rescheduleOffsetReminders(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	eventId: string,
 	nextStartsAt: Date,
 ): Promise<void> {

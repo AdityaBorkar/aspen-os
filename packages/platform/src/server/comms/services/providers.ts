@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { commsProvider } from "#/server/comms/db-schemas";
 import type { ProviderKind } from "#/server/comms/utils/constants";
@@ -10,7 +10,7 @@ import type { ProviderKind } from "#/server/comms/utils/constants";
  * PROVIDER_KINDS_BY_CHANNEL_TYPE map, never hand-relisted strings.
  */
 export async function findFirstActiveProvider(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	kinds: readonly ProviderKind[],
 ) {
 	const [provider] = await db

@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsClassField } from "#/db-schemas";
 import { toText } from "#/utils/to-text";
@@ -13,7 +13,7 @@ export interface FieldValidationResult {
 }
 
 export async function getActiveFields(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	classId: string,
 ): Promise<ClassFieldRow[]> {
 	const rows = await db

@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingFiscalYear } from "#/db-schemas/chart";
 import { FISCAL_YEAR_EVENTS } from "#/pubsub";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const closeFiscalYear = Workflow.name("accounting.fiscal-year.close")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -23,15 +22,12 @@ export const closeFiscalYear = Workflow.name("accounting.fiscal-year.close")
 		if (existing.status === "closed") {
 			return existing;
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingFiscalYear)
 			.set({ status: "closed", updated_at: new Date() })
 			.where(eq(accountingFiscalYear.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Fiscal year "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CLOSED,
@@ -42,6 +38,5 @@ export const closeFiscalYear = Workflow.name("accounting.fiscal-year.close")
 			});
 			await ctx.pubsub.publish(FISCAL_YEAR_EVENTS.CLOSED, { fiscalYearId: id });
 		});
-
 		return row;
 	});

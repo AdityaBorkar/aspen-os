@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareComplianceEvidence } from "#/db-schemas/operations";
 import { ComplianceFiltersSchema } from "#/schemas/operations";
 
-const ComplianceListInputSchema = object({ input: ComplianceFiltersSchema });
-
+const ComplianceListInputSchema = z.object({ input: ComplianceFiltersSchema });
 export const complianceList = Workflow.name("healthcare.operations.compliance-list")
 	.input(ComplianceListInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ComplianceFiltersSchema, input);
+		const parsed = z.parse(ComplianceFiltersSchema, input);
 		const filters = [eq(healthcareComplianceEvidence.branch_id, parsed.branchId ?? "main")];
 		if (parsed.framework) {
 			filters.push(eq(healthcareComplianceEvidence.framework, parsed.framework));

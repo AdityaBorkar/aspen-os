@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument, healthcareDischargeSummary } from "#/db-schemas/records";
 import { FamilySummaryMultiSchema } from "#/schemas/records";
 
-const FamilySummaryMultiInputSchema = object({ input: FamilySummaryMultiSchema });
-
+const FamilySummaryMultiInputSchema = z.object({ input: FamilySummaryMultiSchema });
 export const familySummaryMulti = Workflow.name("healthcare.records.family-summary-multi")
 	.input(FamilySummaryMultiInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FamilySummaryMultiSchema, input);
+		const parsed = z.parse(FamilySummaryMultiSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const summaries = await ctx.step.run("load-summaries", async () =>
 			Promise.all(
 				parsed.patientIds.map(async (patientId) => {
@@ -43,6 +41,5 @@ export const familySummaryMulti = Workflow.name("healthcare.records.family-summa
 				}),
 			),
 		);
-
 		return { count: summaries.length, summaries };
 	});

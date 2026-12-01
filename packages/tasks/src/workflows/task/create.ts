@@ -1,15 +1,14 @@
 import { getContext, Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { task } from "#/db-schemas/task";
 import { TASK_EVENTS } from "#/pubsub";
 import { CreateTaskSchema } from "#/types";
 import { addActivity, generateTaskNumber, validateParentTask } from "#/workflows/utils";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateTaskSchema,
 });
-
 export const createTask = Workflow.name("task.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -20,12 +19,10 @@ export const createTask = Workflow.name("task.create")
 				projectId: input.projectId,
 			});
 		}
-
 		const { displayNumber, taskSeq } =
 			input.taskNumber != null && input.number != null
 				? { displayNumber: input.number, taskSeq: input.taskNumber }
 				: await generateTaskNumber(ctx.db, input.projectId);
-
 		const [result] = await ctx.db
 			.insert(task)
 			.values({
@@ -45,11 +42,9 @@ export const createTask = Workflow.name("task.create")
 				type_id: input.typeId ?? null,
 			})
 			.returning();
-
 		if (!result) {
 			throw new Error("Failed to create task.");
 		}
-
 		await addActivity(ctx.db, {
 			action: "task_created",
 			newValue: {
@@ -60,7 +55,6 @@ export const createTask = Workflow.name("task.create")
 			taskId: result.id,
 			userId: result.reporter_id,
 		});
-
 		await ctx.step.run("notify", async () => {
 			// Tenant routing for isolated deployments: the calendar task bridge
 			// re-enters this database to materialize due-date reminders.
@@ -76,7 +70,6 @@ export const createTask = Workflow.name("task.create")
 					},
 				}),
 			];
-
 			if (result.due_date) {
 				notifications.push(
 					ctx.pubsub.publish(TASK_EVENTS.DUE_DATE_CHANGED, {
@@ -89,9 +82,7 @@ export const createTask = Workflow.name("task.create")
 					}),
 				);
 			}
-
 			await Promise.all(notifications);
 		});
-
 		return result;
 	});

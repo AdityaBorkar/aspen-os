@@ -1,4 +1,4 @@
-import { object, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import { requireCredential } from "#/server/comms/services/adapters/shared";
 import type {
@@ -8,8 +8,7 @@ import type {
 } from "#/server/comms/services/adapters/shared";
 import { PROVIDER_KIND, VERIFICATION_MESSAGE_BODY } from "#/server/comms/utils/constants";
 
-const TwilioResponseSchema = object({ sid: string() });
-
+const TwilioResponseSchema = z.object({ sid: z.string() });
 export function createSmsAdapter(): DeliveryAdapter {
 	return {
 		send: sendSms,
@@ -29,13 +28,9 @@ export function createSmsAdapter(): DeliveryAdapter {
 		},
 	};
 }
-
-async function sendSms({
-	channel,
-	credential,
-	kind,
-	message,
-}: SendInput): Promise<{ providerMessageId: string }> {
+async function sendSms({ channel, credential, kind, message }: SendInput): Promise<{
+	providerMessageId: string;
+}> {
 	if (kind !== PROVIDER_KIND.TWILIO) {
 		throw new Error(`SMS delivery requires provider kind "twilio", got "${kind}".`);
 	}
@@ -62,9 +57,9 @@ async function sendSms({
 	}
 	// SAFETY: Twilio returns JSON; the schema below validates the sid field.
 	const data: unknown = await response.json();
-	const parsed = safeParse(TwilioResponseSchema, data);
+	const parsed = z.safeParse(TwilioResponseSchema, data);
 	if (!parsed.success) {
 		throw new Error("Twilio send succeeded but returned no sid; refusing to invent one.");
 	}
-	return { providerMessageId: parsed.output.sid };
+	return { providerMessageId: parsed.data.sid };
 }

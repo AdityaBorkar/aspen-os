@@ -1,12 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { accountingBankStatementLine } from "#/db-schemas/payment";
 
-const InputSchema = object({ bankAccount: optional(string()), matchStatus: optional(string()) });
-
+const InputSchema = z.object({
+	bankAccount: z.optional(z.string()),
+	matchStatus: z.optional(z.string()),
+});
 export const listBankStatementLines = Workflow.name("accounting.reconciliation.bank-lines")
 	.input(InputSchema)
 	.handler(async (input, ctx) =>

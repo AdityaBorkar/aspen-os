@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { timeEntry } from "#/db-schemas/time-entry";
 import { CreateTimeEntrySchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateTimeEntrySchema,
 });
-
 export const createTimeEntry = Workflow.name("time-entry.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -22,6 +21,5 @@ export const createTimeEntry = Workflow.name("time-entry.create")
 				user_id: input.userId,
 			})
 			.returning();
-
 		return result;
 	});

@@ -1,18 +1,16 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { PharmacyIdSchema } from "#/schemas/pharmacy";
 import { fetchPharmacySaleStep } from "#/workflow-steps/fetch-pharmacy";
 
-const PharmacyIdInputSchema = object({ input: PharmacyIdSchema });
-
+const PharmacyIdInputSchema = z.object({ input: PharmacyIdSchema });
 export const getSale = Workflow.name("pharmacy.get-sale")
 	.input(PharmacyIdInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PharmacyIdSchema, input);
+		const parsed = z.parse(PharmacyIdSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const sale = await ctx.step.run(fetchPharmacySaleStep, { id: parsed.id });
 		if (sale.branch_id !== branchId) {
 			throw new Error("Sale belongs to a different branch; verify the sale and retry.");

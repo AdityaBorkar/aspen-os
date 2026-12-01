@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { nullable, number, object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { productsItemUom } from "#/db-schemas";
 import { IdSchema } from "#/schemas";
@@ -8,12 +8,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchItemUomStep } from "#/workflow-steps/fetch";
 import { runAuditStep } from "#/workflows/audit";
 
-const RecalculateInputSchema = object({
-	conversionFactor: number(),
+const RecalculateInputSchema = z.object({
+	conversionFactor: z.number(),
 	id: IdSchema,
-	reason: optional(nullable(string())),
+	reason: z.optional(z.nullable(z.string())),
 });
-
 export const recalculateItemUom = Workflow.name("products.item-uom.recalculate")
 	.input(RecalculateInputSchema)
 	.handler(async (input, ctx) => {

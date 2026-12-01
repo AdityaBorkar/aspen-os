@@ -49,7 +49,9 @@ export function resolveActorId(actorId: string | undefined, explicit?: string): 
 export async function isTenantAdmin(actorId: string): Promise<boolean> {
 	const { db } = getContext();
 	try {
-		const [row] = await db.execute<{ role: string | null }>(
+		const {
+			rows: [row],
+		} = await db.execute<{ role: string | null }>(
 			sql`SELECT role FROM "user" WHERE id = ${actorId}`,
 		);
 		return row?.role === ADMIN_ROLE;

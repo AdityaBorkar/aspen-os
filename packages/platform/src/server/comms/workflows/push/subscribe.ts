@@ -1,11 +1,10 @@
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsPushSubscription } from "#/server/comms/db-schemas";
 import { SubscribeSchema } from "#/server/comms/schemas/push";
 import { Workflow } from "#/server/workflows";
 
-const SubscribeInputSchema = object({ input: SubscribeSchema });
-
+const SubscribeInputSchema = z.object({ input: SubscribeSchema });
 /**
  * Upserts a browser push subscription for the acting user. Runs in the
  * `$global` scope: subscriptions live on the control plane so one device is
@@ -18,7 +17,6 @@ export const subscribe = Workflow.name("comms.push.subscribe")
 		if (!ctx.actorId) {
 			throw new Error("Push subscribe requires an authenticated actor.");
 		}
-
 		const now = new Date();
 		const [row] = await ctx.db
 			.insert(commsPushSubscription)
@@ -47,7 +45,6 @@ export const subscribe = Workflow.name("comms.push.subscribe")
 				id: commsPushSubscription.id,
 				updated_at: commsPushSubscription.updated_at,
 			});
-
 		if (!row) {
 			throw new Error("Failed to store push subscription.");
 		}

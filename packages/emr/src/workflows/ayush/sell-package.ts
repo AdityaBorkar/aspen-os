@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTherapyPackage } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
@@ -12,15 +12,13 @@ import {
 	remainingSessions,
 } from "#/workflows/shared/package-lifecycle";
 
-const SellPackageInputSchema = object({ input: CreateTherapyPackageSchema });
-
+const SellPackageInputSchema = z.object({ input: CreateTherapyPackageSchema });
 export const sellPackage = Workflow.name("emr.ayush.sell-package")
 	.input(SellPackageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTherapyPackageSchema, input);
+		const parsed = z.parse(CreateTherapyPackageSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const validDays = parsed.validDays ?? AYUSH_PACKAGE_DEFAULT_VALIDITY_DAYS;
 		const packagePayload: Record<string, JsonValue> = {};
 		if (parsed.procedures) {
@@ -49,7 +47,6 @@ export const sellPackage = Workflow.name("emr.ayush.sell-package")
 		if (!row) {
 			throw new Error("Failed to sell the therapy package.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -71,7 +68,6 @@ export const sellPackage = Workflow.name("emr.ayush.sell-package")
 				id: row.id,
 			});
 		});
-
 		const sellSpec: Record<string, JsonValue> = row.payload;
 		const attended = row.used_sittings ?? 0;
 		const remaining = remainingSessions(row.total_sittings, attended);

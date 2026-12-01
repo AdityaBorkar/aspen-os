@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { masterEntity } from "#/db-schemas";
 import { ENTITY_EVENTS } from "#/pubsub";
@@ -8,20 +8,17 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toDateOnly } from "#/utils/dates";
 import { assertCodeUnique } from "#/workflows/utils";
 
-const CreateInputSchema = object({ input: CreateEntitySchema });
-
+const CreateInputSchema = z.object({ input: CreateEntitySchema });
 export const createEntity = Workflow.name("masters.entity.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateEntitySchema, input);
-
+		const parsed = z.parse(CreateEntitySchema, input);
 		const { code } = parsed;
 		if (code) {
 			await ctx.step.run("assert-code-unique", () =>
 				assertCodeUnique({ code, db: ctx.db, label: "Entity", table: masterEntity }),
 			);
 		}
-
 		const [entity] = await ctx.db
 			.insert(masterEntity)
 			.values({
@@ -42,11 +39,9 @@ export const createEntity = Workflow.name("masters.entity.create")
 				website: parsed.website ?? null,
 			})
 			.returning();
-
 		if (!entity) {
 			throw new Error("Failed to create entity.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -60,11 +55,9 @@ export const createEntity = Workflow.name("masters.entity.create")
 					type: entity.type,
 				},
 			});
-
 			await ctx.pubsub.publish(ENTITY_EVENTS.CREATED, {
 				entity: { id: entity.id, name: entity.name, type: entity.type },
 			});
 		});
-
 		return entity;
 	});

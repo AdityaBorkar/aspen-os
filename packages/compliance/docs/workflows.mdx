@@ -6,14 +6,14 @@ icon: IconListCheck
 
 The Compliance module exposes workflow groups via `p.compliance`: `documents`, `obligations`, `verification`, `audit`, `summary`.
 
-Workflows are tenant-scoped; create takes Valibot input, update takes `{ id, patch }`. Every mutation writes an audit entry and publishes a domain event.
+Workflows are tenant-scoped; create takes Zod input, update takes `{ id, patch }`. Every mutation writes an audit entry and publishes a domain event.
 
 ## Features
 
 ### Documents
 
 ```ts
-// create: input validated by Valibot, publishes document_created
+// create: input validated by Zod, publishes document_created
 const doc = await p.compliance.documents.create({
 	name: "GST Registration Certificate",
 	category: "tax",

@@ -5,8 +5,8 @@ import type {
 	StandardSchema,
 } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { array, boolean, nullable, object, optional, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { calendarReminder } from "#/db-schemas";
 import {
@@ -16,50 +16,42 @@ import {
 	REMINDER_TYPE,
 } from "#/utils/constants";
 
-type Db = PostgresJsDatabase | Parameters<Parameters<PostgresJsDatabase["transaction"]>[0]>[0];
-
+type Db = PostgresDatabase | Parameters<Parameters<PostgresDatabase["transaction"]>[0]>[0];
 export interface TaskBridgeDeps {
 	db: Db;
 	/** Isolated-tenancy routing: resolves the event's tenant database. */
 	dbUnit?: DatabaseUnit;
 	pubsub: PubSubUnit;
 }
-
 export interface TaskBridgeOptions {
 	enabled?: boolean;
 }
-
-const TaskDueDateChangedEventSchema = object({
-	dueDate: nullable(string()),
-	taskId: string(),
-	tenantId: optional(string()),
-	userIds: array(string()),
+const TaskDueDateChangedEventSchema = z.object({
+	dueDate: z.nullable(z.string()),
+	taskId: z.string(),
+	tenantId: z.optional(z.string()),
+	userIds: z.array(z.string()),
 });
-
-const TaskDeletedEventSchema = object({
-	taskId: string(),
-	tenantId: optional(string()),
+const TaskDeletedEventSchema = z.object({
+	taskId: z.string(),
+	tenantId: z.optional(z.string()),
 });
-
-const TaskStatusChangedEventSchema = object({
-	fromStatus: string(),
-	isTerminal: optional(boolean()),
-	task: object({
-		id: string(),
-		title: string(),
+const TaskStatusChangedEventSchema = z.object({
+	fromStatus: z.string(),
+	isTerminal: z.optional(z.boolean()),
+	task: z.object({
+		id: z.string(),
+		title: z.string(),
 	}),
-	tenantId: optional(string()),
-	toStatus: string(),
-	toStatusCategory: optional(string()),
+	tenantId: z.optional(z.string()),
+	toStatus: z.string(),
+	toStatusCategory: z.optional(z.string()),
 });
-
 /** Mirrors tasks `STATUS_CATEGORY` terminal values (`completed`, `cancelled`). */
 const TERMINAL_TASK_STATUS_CATEGORIES: ReadonlySet<string> = new Set(["cancelled", "completed"]);
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DUE_DATE_OFFSETS_MS = [DAY_MS, HOUR_MS, 0];
-
 async function deletePendingTaskReminders(db: Db, taskId: string): Promise<void> {
 	await db
 		.delete(calendarReminder)
@@ -71,7 +63,6 @@ async function deletePendingTaskReminders(db: Db, taskId: string): Promise<void>
 			),
 		);
 }
-
 async function resolveTenantDb(deps: TaskBridgeDeps, tenantId: string | undefined): Promise<Db> {
 	if (tenantId && deps.dbUnit) {
 		try {
@@ -82,20 +73,22 @@ async function resolveTenantDb(deps: TaskBridgeDeps, tenantId: string | undefine
 	}
 	return deps.db;
 }
-
 async function handleDueDateChanged(
-	event: { dueDate: string | null; taskId: string; tenantId?: string; userIds: string[] },
+	event: {
+		dueDate: string | null;
+		taskId: string;
+		tenantId?: string;
+		userIds: string[];
+	},
 	deps: TaskBridgeDeps,
 ): Promise<void> {
 	const db = await resolveTenantDb(deps, event.tenantId);
 	const userIds = [...new Set(event.userIds)];
 	const dueDate = event.dueDate ? new Date(event.dueDate) : null;
-
 	if (!dueDate || Number.isNaN(dueDate.getTime()) || userIds.length === 0) {
 		await deletePendingTaskReminders(db, event.taskId);
 		return;
 	}
-
 	const rows = userIds.flatMap((userId) =>
 		DUE_DATE_OFFSETS_MS.map((offset) => ({
 			audience_id: userId,
@@ -108,15 +101,16 @@ async function handleDueDateChanged(
 			type: REMINDER_TYPE.DUE_DATE,
 		})),
 	);
-
 	await db.transaction(async (tx) => {
 		await deletePendingTaskReminders(tx, event.taskId);
 		await tx.insert(calendarReminder).values(rows);
 	});
 }
-
 async function handleTaskDeleted(
-	event: { taskId: string; tenantId?: string },
+	event: {
+		taskId: string;
+		tenantId?: string;
+	},
 	deps: TaskBridgeDeps,
 ): Promise<void> {
 	const db = await resolveTenantDb(deps, event.tenantId);
@@ -129,11 +123,12 @@ async function handleTaskDeleted(
 			),
 		);
 }
-
 async function handleTaskStatusChanged(
 	event: {
 		isTerminal?: boolean;
-		task: { id: string };
+		task: {
+			id: string;
+		};
 		tenantId?: string;
 		toStatus: string;
 		toStatusCategory?: string;
@@ -159,7 +154,6 @@ async function handleTaskStatusChanged(
 		// let the next event with terminal fields drive cleanup.
 	}
 }
-
 export async function registerTaskBridge(
 	deps: TaskBridgeDeps,
 	options?: TaskBridgeOptions,
@@ -167,7 +161,6 @@ export async function registerTaskBridge(
 	if (options?.enabled === false) {
 		return [];
 	}
-
 	async function subscribe<TSchema extends StandardSchema>(
 		topic: string,
 		schema: TSchema,
@@ -180,7 +173,6 @@ export async function registerTaskBridge(
 			}
 		});
 	}
-
 	await subscribe("task.due_date_changed", TaskDueDateChangedEventSchema, (data) =>
 		handleDueDateChanged(data, deps),
 	);
@@ -188,13 +180,15 @@ export async function registerTaskBridge(
 	await subscribe("task.status_changed", TaskStatusChangedEventSchema, (data) =>
 		handleTaskStatusChanged(data, deps),
 	);
-
 	return ["task.due_date_changed", "task.deleted", "task.status_changed"];
 }
-
 export async function unregisterTaskBridge(
 	topics: string[],
-	{ pubsub }: { pubsub: PubSubUnit },
+	{
+		pubsub,
+	}: {
+		pubsub: PubSubUnit;
+	},
 ): Promise<void> {
 	await Promise.all(
 		topics.map(async (topic) => {

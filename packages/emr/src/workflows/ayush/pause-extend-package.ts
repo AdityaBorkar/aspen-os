@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTherapyPackage } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
@@ -9,20 +9,17 @@ import { PauseExtendPackageSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { packageExpiryAt } from "#/workflows/shared/package-lifecycle";
 
-const PauseExtendInputSchema = object({ input: PauseExtendPackageSchema });
-
+const PauseExtendInputSchema = z.object({ input: PauseExtendPackageSchema });
 interface TherapyPackagePatch {
 	status?: string;
 	used_sittings?: number;
 	valid_till?: Date | null;
 }
-
 export const pauseExtendPackage = Workflow.name("emr.ayush.pause-extend-package")
 	.input(PauseExtendInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PauseExtendPackageSchema, input);
+		const parsed = z.parse(PauseExtendPackageSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const pkg = await ctx.step.run("fetch-therapy-package", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -34,7 +31,6 @@ export const pauseExtendPackage = Workflow.name("emr.ayush.pause-extend-package"
 			}
 			return row;
 		});
-
 		const patch: TherapyPackagePatch = {};
 		if (parsed.action === "pause") {
 			patch.status = "Paused";
@@ -56,7 +52,6 @@ export const pauseExtendPackage = Workflow.name("emr.ayush.pause-extend-package"
 			patch.valid_till = packageExpiryAt(parsed.extendDays, current);
 			patch.status = "Active";
 		}
-
 		const packagePayload = { ...pkg.payload } satisfies Record<string, JsonValue>;
 		if (parsed.reason) {
 			packagePayload.lastNote = parsed.reason;
@@ -77,7 +72,6 @@ export const pauseExtendPackage = Workflow.name("emr.ayush.pause-extend-package"
 		if (!row) {
 			throw new Error("Failed to update the therapy package.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -97,7 +91,6 @@ export const pauseExtendPackage = Workflow.name("emr.ayush.pause-extend-package"
 				id: row.id,
 			});
 		});
-
 		return {
 			action: parsed.action,
 			id: row.id,

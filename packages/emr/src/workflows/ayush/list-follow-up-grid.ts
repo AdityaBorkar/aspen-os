@@ -1,13 +1,12 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, number, object, optional, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareAyushCaseSheet } from "#/db-schemas/ayush";
 import { FollowUpGridListSchema } from "#/schemas/ayush";
 
-const ListGridInputSchema = object({ input: FollowUpGridListSchema });
-
+const ListGridInputSchema = z.object({ input: FollowUpGridListSchema });
 interface FollowUpGridEntry {
 	[key: string]: string | number | undefined;
 	at?: string;
@@ -15,25 +14,22 @@ interface FollowUpGridEntry {
 	notes?: string;
 	visitNo?: number;
 }
-
-const FollowUpGridEntrySchema = object({
-	at: optional(string()),
-	improvement: optional(string()),
-	notes: optional(string()),
-	visitNo: optional(number()),
+const FollowUpGridEntrySchema = z.object({
+	at: z.optional(z.string()),
+	improvement: z.optional(z.string()),
+	notes: z.optional(z.string()),
+	visitNo: z.optional(z.number()),
 });
-
 function isFollowUpGridEntry(value: JsonValue): value is FollowUpGridEntry {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(FollowUpGridEntrySchema, value);
+	return z.safeParse(FollowUpGridEntrySchema, value).success;
 }
-
 export const listFollowUpGrid = Workflow.name("emr.ayush.list-follow-up-grid")
 	.input(ListGridInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FollowUpGridListSchema, input);
+		const parsed = z.parse(FollowUpGridListSchema, input);
 		const row = await ctx.step.run("fetch-case-sheet", async () => {
 			const [kase] = await ctx.db
 				.select()
@@ -50,11 +46,11 @@ export const listFollowUpGrid = Workflow.name("emr.ayush.list-follow-up-grid")
 		return gridRows.map((entry, index) => {
 			const gridEntry: FollowUpGridEntry = isFollowUpGridEntry(entry) ? entry : {};
 			return {
-				at: is(string(), gridEntry.at) ? gridEntry.at : null,
-				improvement: is(string(), gridEntry.improvement) ? gridEntry.improvement : "same",
+				at: z.safeParse(z.string(), gridEntry.at).data ?? null,
+				improvement: z.safeParse(z.string(), gridEntry.improvement).data ?? "same",
 				index,
-				notes: is(string(), gridEntry.notes) ? gridEntry.notes : "",
-				visitNo: is(number(), gridEntry.visitNo) ? gridEntry.visitNo : index + 1,
+				notes: z.safeParse(z.string(), gridEntry.notes).data ?? "",
+				visitNo: z.safeParse(z.number(), gridEntry.visitNo).data ?? index + 1,
 			};
 		});
 	});

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { productsItemPrice } from "#/db-schemas";
 import type { NewProductsItemPrice } from "#/db-schemas/item-price";
@@ -8,12 +8,11 @@ import { AssignItemPriceToPartiesSchema } from "#/schemas";
 import { validateItemPriceValues } from "#/services/pricing-validation";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const AssignInputSchema = object({ input: AssignItemPriceToPartiesSchema });
-
+const AssignInputSchema = z.object({ input: AssignItemPriceToPartiesSchema });
 export const assignItemPriceToParties = Workflow.name("products.item-price.assign-to-parties")
 	.input(AssignInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AssignItemPriceToPartiesSchema, input);
+		const parsed = z.parse(AssignItemPriceToPartiesSchema, input);
 		const customers = parsed.customerIds ?? [];
 		const suppliers = parsed.supplierIds ?? [];
 		if (customers.length === 0 && suppliers.length === 0) {
@@ -26,7 +25,6 @@ export const assignItemPriceToParties = Workflow.name("products.item-price.assig
 			...customers.map((customerId) => ({ customerId, supplierId: null })),
 			...suppliers.map((supplierId) => ({ customerId: null, supplierId })),
 		];
-
 		const common = {
 			batchNo: null,
 			itemId: parsed.itemId,
@@ -45,7 +43,6 @@ export const assignItemPriceToParties = Workflow.name("products.item-price.assig
 		for (const party of parties) {
 			drafts.push({ ...common, ...party });
 		}
-
 		// Validate everything before writing anything; the insert below is atomic.
 		const validated: NewProductsItemPrice[] = await Promise.all(
 			drafts.map(async (draft) => validateItemPriceValues(ctx.db, draft)),

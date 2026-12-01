@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareOutcomeScore,
@@ -14,15 +14,13 @@ import { CreateDischargeSummarySchema } from "#/schemas/rehab";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 
-const DischargeInputSchema = object({ input: CreateDischargeSummarySchema });
-
+const DischargeInputSchema = z.object({ input: CreateDischargeSummarySchema });
 export const discharge = Workflow.name("emr.rehab.discharge")
 	.input(DischargeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDischargeSummarySchema, input);
+		const parsed = z.parse(CreateDischargeSummarySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -32,7 +30,6 @@ export const discharge = Workflow.name("emr.rehab.discharge")
 		if (episode.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		const coverage = await ctx.step.run("check-pre-post-coverage", async () => {
 			const [pre] = await ctx.db
 				.select({ id: healthcareRehabAssessment.id })
@@ -56,7 +53,6 @@ export const discharge = Workflow.name("emr.rehab.discharge")
 				"Discharge needs both a pre assessment and a post outcome score; record them first",
 			);
 		}
-
 		const [row] = await ctx.step.run("insert-rehab-discharge", async () =>
 			ctx.db
 				.insert(healthcareRehabDischarge)
@@ -74,14 +70,12 @@ export const discharge = Workflow.name("emr.rehab.discharge")
 		if (!row) {
 			throw new Error("Failed to record the rehab discharge.");
 		}
-
 		await ctx.step.run("close-rehab-episode", async () => {
 			await ctx.db
 				.update(healthcareRehabEpisode)
 				.set({ status: "Discharged" })
 				.where(eq(healthcareRehabEpisode.id, parsed.episodeId));
 		});
-
 		const attendance = await ctx.step.run("count-attendance", async () => {
 			const sittings = await ctx.db
 				.select({ status: healthcareRehabSitting.status })
@@ -95,7 +89,6 @@ export const discharge = Workflow.name("emr.rehab.discharge")
 				).length,
 			};
 		});
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -116,7 +109,6 @@ export const discharge = Workflow.name("emr.rehab.discharge")
 				id: row.id,
 			});
 		});
-
 		return {
 			attended: attendance.attended,
 			branchId: row.branch_id,

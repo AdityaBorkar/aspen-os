@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryWarehouse } from "#/db-schemas/warehouse";
 import { WAREHOUSE_EVENTS } from "#/pubsub";
@@ -14,13 +14,11 @@ import { assertReturned, paginationOf, whereFrom } from "#/workflows/utils";
 export const getWarehouse = Workflow.name("inventory.warehouse.get")
 	.input(WithIdSchema)
 	.handler(async (input, ctx) => ctx.step.run(fetchWarehouseStep, { id: input.id }));
-
-const ListInputSchema = object({ filters: WarehouseFiltersSchema });
-
+const ListInputSchema = z.object({ filters: WarehouseFiltersSchema });
 export const listWarehouses = Workflow.name("inventory.warehouse.list")
 	.input(ListInputSchema)
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(WarehouseFiltersSchema, filters);
+		const parsed = z.parse(WarehouseFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (!parsed.includeDisabled) {
 			conditions.push(eq(inventoryWarehouse.is_disabled, false));
@@ -47,15 +45,12 @@ export const listWarehouses = Workflow.name("inventory.warehouse.list")
 			.offset(offset);
 		return rows;
 	});
-
-const UpdateInputSchema = object({ id: IdSchema, patch: UpdateWarehouseSchema });
-
+const UpdateInputSchema = z.object({ id: IdSchema, patch: UpdateWarehouseSchema });
 export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, patch }, ctx) => {
-		const parsed = parse(UpdateWarehouseSchema, patch);
+		const parsed = z.parse(UpdateWarehouseSchema, patch);
 		const current = await ctx.step.run(fetchWarehouseStep, { id });
-
 		if (parsed.isGroup !== undefined && parsed.isGroup !== current.is_group) {
 			if (await hasChildren(ctx.db, id)) {
 				throw new Error("Cannot flip group/leaf on a warehouse with children.");
@@ -64,7 +59,6 @@ export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 				throw new Error("Cannot flip group/leaf on a warehouse with stock history.");
 			}
 		}
-
 		if (parsed.parentId !== undefined && parsed.parentId !== current.parent_id) {
 			if (parsed.parentId === id) {
 				throw new Error("A warehouse cannot be its own parent.");
@@ -76,7 +70,6 @@ export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 				throw new Error("Cannot move a warehouse with stock history.");
 			}
 		}
-
 		const values: Partial<typeof inventoryWarehouse.$inferInsert> = {};
 		if (parsed.accountHead !== undefined) {
 			values.account_head = parsed.accountHead;
@@ -99,15 +92,12 @@ export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 		if (parsed.warehouseType !== undefined) {
 			values.warehouse_type = parsed.warehouseType;
 		}
-
 		const [updated] = await ctx.db
 			.update(inventoryWarehouse)
 			.set({ ...values, updated_at: new Date() })
 			.where(eq(inventoryWarehouse.id, id))
 			.returning();
-
 		const next = assertReturned(updated, "Failed to update warehouse.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",
@@ -116,7 +106,6 @@ export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 			newState: { id: next.id, name: next.name },
 			previousState: { id: current.id, name: current.name },
 		});
-
 		await ctx.pubsub.publish(WAREHOUSE_EVENTS.UPDATED, {
 			accountHead: next.account_head ?? undefined,
 			addressId: next.address_id ?? undefined,
@@ -127,10 +116,8 @@ export const updateWarehouse = Workflow.name("inventory.warehouse.update")
 			warehouseId: id,
 			warehouseType: next.warehouse_type,
 		});
-
 		return next;
 	});
-
 export const disableWarehouse = Workflow.name("inventory.warehouse.disable")
 	.input(WithIdSchema)
 	.handler(async (input, ctx) => {
@@ -138,15 +125,12 @@ export const disableWarehouse = Workflow.name("inventory.warehouse.disable")
 		if (current.is_disabled) {
 			return current;
 		}
-
 		const [updated] = await ctx.db
 			.update(inventoryWarehouse)
 			.set({ is_disabled: true, updated_at: new Date() })
 			.where(eq(inventoryWarehouse.id, input.id))
 			.returning();
-
 		const next = assertReturned(updated, "Failed to disable warehouse.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.DISABLED,
 			crudAction: "update",
@@ -154,8 +138,6 @@ export const disableWarehouse = Workflow.name("inventory.warehouse.disable")
 			entityType: AUDIT_ENTITY_TYPE.WAREHOUSE,
 			newState: { id: next.id, is_disabled: true },
 		});
-
 		await ctx.pubsub.publish(WAREHOUSE_EVENTS.DISABLED, { warehouseId: input.id });
-
 		return next;
 	});

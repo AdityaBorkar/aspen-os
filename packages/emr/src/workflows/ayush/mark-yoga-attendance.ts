@@ -1,15 +1,14 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { boolean, is, object, optional, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareYogaBatch, healthcareYogaEnrollment } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { YogaAttendanceSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const YogaAttendanceInputSchema = object({ input: YogaAttendanceSchema });
-
+const YogaAttendanceInputSchema = z.object({ input: YogaAttendanceSchema });
 interface YogaAttendanceRecord {
 	[key: string]: string | boolean | undefined;
 	at?: string;
@@ -17,28 +16,24 @@ interface YogaAttendanceRecord {
 	date?: string;
 	markedBy?: string;
 }
-
-const YogaAttendanceRecordSchema = object({
-	at: optional(string()),
-	attended: optional(boolean()),
-	date: optional(string()),
-	markedBy: optional(string()),
+const YogaAttendanceRecordSchema = z.object({
+	at: z.optional(z.string()),
+	attended: z.optional(z.boolean()),
+	date: z.optional(z.string()),
+	markedBy: z.optional(z.string()),
 });
-
 function isYogaAttendanceRecord(value: JsonValue): value is YogaAttendanceRecord {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(YogaAttendanceRecordSchema, value);
+	return z.safeParse(YogaAttendanceRecordSchema, value).success;
 }
-
 export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance")
 	.input(YogaAttendanceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(YogaAttendanceSchema, input);
+		const parsed = z.parse(YogaAttendanceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const enrollment = await ctx.step.run("fetch-enrollment", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -55,7 +50,6 @@ export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance"
 			}
 			return row;
 		});
-
 		const entry = {
 			at: new Date().toISOString(),
 			attended: parsed.attended,
@@ -64,7 +58,6 @@ export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance"
 		} satisfies Record<string, JsonValue>;
 		const prior = enrollment.payload.attendance;
 		const attendance: JsonValue[] = [...(Array.isArray(prior) ? prior : []), entry];
-
 		const [row] = await ctx.step.run("record-attendance", async () =>
 			ctx.db
 				.update(healthcareYogaEnrollment)
@@ -75,7 +68,6 @@ export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance"
 		if (!row) {
 			throw new Error("Failed to record yoga attendance.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -96,7 +88,6 @@ export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance"
 				id: row.id,
 			});
 		});
-
 		const batch = await ctx.step.run("fetch-batch", async () => {
 			const [batchRow] = await ctx.db
 				.select()
@@ -105,7 +96,6 @@ export const markYogaAttendance = Workflow.name("emr.ayush.mark-yoga-attendance"
 				.limit(1);
 			return batchRow ?? null;
 		});
-
 		return {
 			attended: parsed.attended,
 			batchId: parsed.batchId,

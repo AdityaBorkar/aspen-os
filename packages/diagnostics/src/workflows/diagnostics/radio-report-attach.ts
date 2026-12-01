@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRadioBooking, healthcareRadioReport } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,24 +8,21 @@ import { RadioReportAttachSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRadioBookingStep } from "#/workflow-steps/fetch-diagnostics";
 
-const RadioReportAttachInputSchema = object({ input: RadioReportAttachSchema });
-
+const RadioReportAttachInputSchema = z.object({ input: RadioReportAttachSchema });
 export const radioReportAttach = Workflow.name("diagnostics.radio-report-attach")
 	.input(RadioReportAttachInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RadioReportAttachSchema, input);
+		const parsed = z.parse(RadioReportAttachSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const booking = await ctx.step.run(fetchRadioBookingStep, { id: parsed.bookingId });
 		if (booking.branch_id !== branchId) {
 			throw new Error("Booking belongs to a different branch; verify the booking and retry.");
 		}
 		const rawDetail = booking.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "booked";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "booked";
 		if (detail === "cancelled") {
 			throw new Error("Booking is cancelled; reports cannot be attached to it.");
 		}
-
 		const version = await ctx.step.run("next-version", async () => {
 			const rows = await ctx.db
 				.select({ version: healthcareRadioReport.version })
@@ -38,7 +35,6 @@ export const radioReportAttach = Workflow.name("diagnostics.radio-report-attach"
 				);
 			return rows.reduce((max, row) => Math.max(max, row.version), 0) + 1;
 		});
-
 		await ctx.step.run("attach-report", async () => {
 			await ctx.db.insert(healthcareRadioReport).values({
 				booking_id: parsed.bookingId,
@@ -56,7 +52,6 @@ export const radioReportAttach = Workflow.name("diagnostics.radio-report-attach"
 				})
 				.where(eq(healthcareRadioBooking.id, booking.id));
 		});
-
 		const dto = {
 			bookingId: booking.id,
 			dmsFileId: parsed.dmsFileId,

@@ -1,18 +1,4 @@
-import {
-	array,
-	boolean,
-	check,
-	maxLength,
-	minLength,
-	nullable,
-	nullish,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { DocStatusSchema, StockEntryPurposeSchema, ValuationMethodSchema } from "#/schemas/enums";
 import {
@@ -24,116 +10,94 @@ import {
 	SerialNosSchema,
 } from "#/schemas/utils";
 
-export const StockEntryItemSchema = object({
-	allowNegativeStock: optional(nullable(boolean())),
-	basicRate: optional(nullable(number())),
-	batchNo: optional(nullable(string())),
-	conversionFactor: optional(
-		pipe(
-			number(),
-			check((value) => Number.isFinite(value) && value > 0, "Must be greater than zero"),
-		),
-		1,
-	),
+export const StockEntryItemSchema = z.object({
+	allowNegativeStock: z.optional(z.nullable(z.boolean())),
+	basicRate: z.optional(z.nullable(z.number())),
+	batchNo: z.optional(z.nullable(z.string())),
+	conversionFactor: z
+		.optional(
+			z
+				.number()
+				.refine((value) => Number.isFinite(value) && value > 0, "Must be greater than zero"),
+		)
+		.default(1),
 	itemId: IdSchema,
 	qty: PositiveQuantitySchema,
-	requiresBatch: optional(nullable(boolean())),
-	requiresSerial: optional(nullable(boolean())),
-	salesOrderId: optional(nullable(IdSchema)),
-	salesOrderItemId: optional(nullable(IdSchema)),
-	sampleQty: optional(
-		pipe(
-			number(),
-			check((value) => Number.isFinite(value) && value >= 0, "Must be zero or greater"),
-		),
-		0,
-	),
+	requiresBatch: z.optional(z.nullable(z.boolean())),
+	requiresSerial: z.optional(z.nullable(z.boolean())),
+	salesOrderId: z.optional(z.nullable(IdSchema)),
+	salesOrderItemId: z.optional(z.nullable(IdSchema)),
+	sampleQty: z
+		.optional(
+			z.number().refine((value) => Number.isFinite(value) && value >= 0, "Must be zero or greater"),
+		)
+		.default(0),
 	serialNos: SerialNosSchema,
-	sourceWarehouseId: optional(nullable(IdSchema)),
-	targetWarehouseId: optional(nullable(IdSchema)),
-	uom: pipe(
-		string(),
-		minLength(1, "UOM is required"),
-		maxLength(64, "Must be at most 64 characters"),
-	),
-	valuationMethod: optional(nullable(ValuationMethodSchema)),
+	sourceWarehouseId: z.optional(z.nullable(IdSchema)),
+	targetWarehouseId: z.optional(z.nullable(IdSchema)),
+	uom: z.string().min(1, "UOM is required").max(64, "Must be at most 64 characters"),
+	valuationMethod: z.optional(z.nullable(ValuationMethodSchema)),
 });
-
-export type StockEntryItemInput = InferOutput<typeof StockEntryItemSchema>;
-
-export const AdditionalCostSchema = object({
-	amount: pipe(
-		number(),
-		check((value) => Number.isFinite(value) && value >= 0, "Must be zero or greater"),
-	),
-	description: optional(nullable(string())),
-	expenseAccount: pipe(string(), minLength(1, "Expense account is required")),
+export type StockEntryItemInput = z.infer<typeof StockEntryItemSchema>;
+export const AdditionalCostSchema = z.object({
+	amount: z
+		.number()
+		.refine((value) => Number.isFinite(value) && value >= 0, "Must be zero or greater"),
+	description: z.optional(z.nullable(z.string())),
+	expenseAccount: z.string().min(1, "Expense account is required"),
 });
-
-export type AdditionalCostInput = InferOutput<typeof AdditionalCostSchema>;
-
-export const CreateStockEntrySchema = object({
-	addToTransit: optional(boolean(), false),
-	additionalCosts: optional(array(AdditionalCostSchema), []),
-	allowZeroValuation: optional(boolean(), false),
-	applyPutawayRule: optional(boolean(), false),
-	inspectionRequired: optional(boolean(), false),
-	isOpening: optional(boolean(), false),
-	items: pipe(array(StockEntryItemSchema), minLength(1, "At least one item is required")),
-	partyId: optional(nullable(string())),
+export type AdditionalCostInput = z.infer<typeof AdditionalCostSchema>;
+export const CreateStockEntrySchema = z.object({
+	addToTransit: z.optional(z.boolean()).default(false),
+	additionalCosts: z.optional(z.array(AdditionalCostSchema)).default([]),
+	allowZeroValuation: z.optional(z.boolean()).default(false),
+	applyPutawayRule: z.optional(z.boolean()).default(false),
+	inspectionRequired: z.optional(z.boolean()).default(false),
+	isOpening: z.optional(z.boolean()).default(false),
+	items: z.array(StockEntryItemSchema).min(1, "At least one item is required"),
+	partyId: z.optional(z.nullable(z.string())),
 	postingDate: DateStringSchema,
-	postingTime: optional(nullable(string())),
+	postingTime: z.optional(z.nullable(z.string())),
 	purpose: StockEntryPurposeSchema,
-	sourceWarehouseId: optional(nullable(IdSchema)),
-	targetWarehouseId: optional(nullable(IdSchema)),
-	workOrderId: optional(nullable(string())),
+	sourceWarehouseId: z.optional(z.nullable(IdSchema)),
+	targetWarehouseId: z.optional(z.nullable(IdSchema)),
+	workOrderId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateStockEntryInput = InferOutput<typeof CreateStockEntrySchema>;
-
-export const UpdateStockEntrySchema = object({
-	addToTransit: optional(boolean()),
-	additionalCosts: optional(array(AdditionalCostSchema)),
-	allowZeroValuation: optional(boolean()),
-	applyPutawayRule: optional(boolean()),
-	inspectionRequired: optional(boolean()),
-	isOpening: optional(boolean()),
-	items: optional(array(StockEntryItemSchema)),
-	partyId: optional(nullable(string())),
-	postingDate: optional(DateStringSchema),
-	postingTime: optional(nullable(string())),
-	sourceWarehouseId: nullish(IdSchema),
-	targetWarehouseId: nullish(IdSchema),
-	workOrderId: optional(nullable(string())),
+export type CreateStockEntryInput = z.infer<typeof CreateStockEntrySchema>;
+export const UpdateStockEntrySchema = z.object({
+	addToTransit: z.optional(z.boolean()),
+	additionalCosts: z.optional(z.array(AdditionalCostSchema)),
+	allowZeroValuation: z.optional(z.boolean()),
+	applyPutawayRule: z.optional(z.boolean()),
+	inspectionRequired: z.optional(z.boolean()),
+	isOpening: z.optional(z.boolean()),
+	items: z.optional(z.array(StockEntryItemSchema)),
+	partyId: z.optional(z.nullable(z.string())),
+	postingDate: z.optional(DateStringSchema),
+	postingTime: z.optional(z.nullable(z.string())),
+	sourceWarehouseId: z.nullish(IdSchema),
+	targetWarehouseId: z.nullish(IdSchema),
+	workOrderId: z.optional(z.nullable(z.string())),
 });
-
-export type UpdateStockEntryInput = InferOutput<typeof UpdateStockEntrySchema>;
-
+export type UpdateStockEntryInput = z.infer<typeof UpdateStockEntrySchema>;
 export const SubmitStockEntrySchema = DocActionSchema;
-
-export type SubmitStockEntryInput = InferOutput<typeof SubmitStockEntrySchema>;
-
+export type SubmitStockEntryInput = z.infer<typeof SubmitStockEntrySchema>;
 export const CancelStockEntrySchema = DocActionSchema;
-
-export type CancelStockEntryInput = InferOutput<typeof CancelStockEntrySchema>;
-
-export const StockEntryFiltersSchema = object({
-	...PaginationSchema.entries,
-	itemId: optional(nullable(IdSchema)),
-	purpose: optional(StockEntryPurposeSchema),
-	status: optional(DocStatusSchema),
-	warehouseId: optional(nullable(IdSchema)),
+export type CancelStockEntryInput = z.infer<typeof CancelStockEntrySchema>;
+export const StockEntryFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	itemId: z.optional(z.nullable(IdSchema)),
+	purpose: z.optional(StockEntryPurposeSchema),
+	status: z.optional(DocStatusSchema),
+	warehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type StockEntryFiltersInput = InferOutput<typeof StockEntryFiltersSchema>;
-
-export const StockLedgerFiltersSchema = object({
-	...PaginationSchema.entries,
-	batchNo: optional(nullable(string())),
-	itemId: optional(nullable(IdSchema)),
-	serialNo: optional(nullable(string())),
-	voucherId: optional(nullable(string())),
-	warehouseId: optional(nullable(IdSchema)),
+export type StockEntryFiltersInput = z.infer<typeof StockEntryFiltersSchema>;
+export const StockLedgerFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	batchNo: z.optional(z.nullable(z.string())),
+	itemId: z.optional(z.nullable(IdSchema)),
+	serialNo: z.optional(z.nullable(z.string())),
+	voucherId: z.optional(z.nullable(z.string())),
+	warehouseId: z.optional(z.nullable(IdSchema)),
 });
-
-export type StockLedgerFiltersInput = InferOutput<typeof StockLedgerFiltersSchema>;
+export type StockLedgerFiltersInput = z.infer<typeof StockLedgerFiltersSchema>;

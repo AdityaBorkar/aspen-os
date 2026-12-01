@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMergeLog } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
 import { MergeRecordsSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const MergeInputSchema = object({ input: MergeRecordsSchema });
-
+const MergeInputSchema = z.object({ input: MergeRecordsSchema });
 export const merge = Workflow.name("healthcare.records.merge")
 	.input(MergeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MergeRecordsSchema, input);
+		const parsed = z.parse(MergeRecordsSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (parsed.primaryId === parsed.duplicateId) {
 			throw new Error("Primary and duplicate ids differ; check both ids and retry");

@@ -1,21 +1,17 @@
-import { boolean, number, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
-export const ListTrashOptionsSchema = object({
-	classId: optional(string()),
-	deletedBy: optional(string()),
-	held: optional(boolean()),
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
-	ownerId: optional(string()),
-	search: optional(string()),
-	status: optional(string()),
+export const ListTrashOptionsSchema = z.object({
+	classId: z.optional(z.string()),
+	deletedBy: z.optional(z.string()),
+	held: z.optional(z.boolean()),
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
+	ownerId: z.optional(z.string()),
+	search: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export type ListTrashOptions = InferOutput<typeof ListTrashOptionsSchema>;
-
-export const EmptyTrashOptionsSchema = object({
-	ownerId: optional(string()),
+export type ListTrashOptions = z.infer<typeof ListTrashOptionsSchema>;
+export const EmptyTrashOptionsSchema = z.object({
+	ownerId: z.optional(z.string()),
 });
-
-export type EmptyTrashOptions = InferOutput<typeof EmptyTrashOptionsSchema>;
+export type EmptyTrashOptions = z.infer<typeof EmptyTrashOptionsSchema>;

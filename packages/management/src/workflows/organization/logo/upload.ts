@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, string } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { ORGANIZATION_EVENTS } from "#/pubsub";
@@ -9,7 +9,6 @@ import { computeLogoKey, uploadLogoObject } from "#/services/logo-storage";
 import { brandingWithLogo, readBrandingLogo } from "#/services/organization-branding";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOrganizationStep } from "#/workflow-steps/fetch-organization";
-
 /**
  * Upload a managed-organization logo through the Storage unit.
  *
@@ -21,29 +20,28 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 	.input(UploadLogoSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchOrganizationStep, { id: input.id });
-
 		const { body } = input;
-		if (!(body instanceof Buffer) && !(body instanceof ReadableStream) && !is(string(), body)) {
+		if (
+			!(body instanceof Buffer) &&
+			!(body instanceof ReadableStream) &&
+			!z.safeParse(z.string(), body).success
+		) {
 			throw new Error("Invalid logo body: expected a string, Buffer, or ReadableStream.");
 		}
-
 		const storageKey = computeLogoKey({
 			fileName: input.fileName,
 			ownerId: input.id,
 			ownerType: "organization",
 		});
-
 		const fileObject = await ctx.step.run("upload-storage", async () =>
 			uploadLogoObject({
-				body,
+				body: body as string | Buffer | ReadableStream,
 				contentType: input.contentType,
 				key: storageKey,
 				ownerId: input.id,
 			}),
 		);
-
 		const previous = readBrandingLogo(current.branding);
-
 		await ctx.step.run("store-reference", async () => {
 			const branding = brandingWithLogo(current.branding, storageKey);
 			const [updated] = await ctx.db
@@ -55,14 +53,12 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 				throw new Error(`Organization with id "${input.id}" not found.`);
 			}
 		});
-
 		if (previous && previous !== storageKey) {
 			await ctx.step.run("remove-previous", async () => {
 				const { removeLogoObject } = await import("#/services/logo-storage");
 				await removeLogoObject(previous).catch(() => undefined);
 			});
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.ORGANIZATION_LOGO_UPLOADED,
@@ -76,6 +72,5 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 				organization: { id: input.id, name: current.name },
 			});
 		});
-
 		return ctx.step.run(fetchOrganizationStep, { id: input.id });
 	});

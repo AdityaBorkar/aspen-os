@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { calendarEvent, calendarReminder } from "#/db-schemas";
 import { REMINDER_EVENTS } from "#/pubsub";
@@ -15,21 +15,18 @@ import {
 import { resolveActorId } from "#/workflow-steps/access-service";
 import { toReminderPayload } from "#/workflow-steps/payloads";
 
-const CreateInputSchema = object({ input: CreateReminderSchema });
-
+const CreateInputSchema = z.object({ input: CreateReminderSchema });
 export const createReminder = Workflow.name("calendar.reminder.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateReminderSchema, input);
+		const parsed = z.parse(CreateReminderSchema, input);
 		const actorId = resolveActorId(ctx.actorId);
-
 		if (TARGETS_REQUIRING_ID.has(parsed.targetType) && !parsed.targetId) {
 			throw new Error(`targetId is required for targetType "${parsed.targetType}"`);
 		}
 		if (parsed.audienceType !== CALENDAR_AUDIENCE.ORGANIZATION && !parsed.audienceId) {
 			throw new Error("audienceId is required for group or user audiences");
 		}
-
 		let remindAt: Date | null | undefined = parsed.remindAt;
 		if (parsed.type === REMINDER_TYPE.OFFSET) {
 			if (
@@ -42,11 +39,9 @@ export const createReminder = Workflow.name("calendar.reminder.create")
 					.from(calendarEvent)
 					.where(eq(calendarEvent.id, parsed.targetId))
 					.limit(1);
-
 				if (!event) {
 					throw new Error(`Event with id "${parsed.targetId}" not found.`);
 				}
-
 				remindAt = new Date(event.startsAt.getTime() - parsed.offsetMinutes * 60_000);
 			}
 			if (remindAt === undefined) {
@@ -55,7 +50,6 @@ export const createReminder = Workflow.name("calendar.reminder.create")
 				);
 			}
 		}
-
 		const [created] = await ctx.db
 			.insert(calendarReminder)
 			.values({
@@ -76,11 +70,9 @@ export const createReminder = Workflow.name("calendar.reminder.create")
 				type: parsed.type,
 			})
 			.returning();
-
 		if (!created) {
 			throw new Error("Failed to create reminder.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -94,11 +86,9 @@ export const createReminder = Workflow.name("calendar.reminder.create")
 					type: created.type,
 				},
 			});
-
 			await ctx.pubsub.publish(REMINDER_EVENTS.CREATED, {
 				reminder: toReminderPayload(created),
 			});
 		});
-
 		return created;
 	});

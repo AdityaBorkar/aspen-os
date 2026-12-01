@@ -1,17 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingBankStatementLine } from "#/db-schemas/payment";
 import { ImportBankStatementSchema } from "#/schemas/payment";
 import { toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: ImportBankStatementSchema });
-
+const InputSchema = z.object({ input: ImportBankStatementSchema });
 export const importBankStatement = Workflow.name("accounting.reconciliation.import-statement")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ImportBankStatementSchema, input);
-
+		const parsed = z.parse(ImportBankStatementSchema, input);
 		const rows = await ctx.db
 			.insert(accountingBankStatementLine)
 			.values(
@@ -26,6 +24,5 @@ export const importBankStatement = Workflow.name("accounting.reconciliation.impo
 				})),
 			)
 			.returning();
-
 		return rows;
 	});

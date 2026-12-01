@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabSample } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,19 +8,18 @@ import { SampleCollectSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const SampleCollectInputSchema = object({ input: SampleCollectSchema });
+const SampleCollectInputSchema = z.object({ input: SampleCollectSchema });
 export const collectSample = Workflow.name("diagnostics.collect-sample")
 	.input(SampleCollectInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SampleCollectSchema, input);
+		const parsed = z.parse(SampleCollectSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
 		}
 		const rawDetail = order.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "ordered";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "ordered";
 		if (detail === "cancelled") {
 			throw new Error("Lab order is cancelled; samples cannot be collected against it.");
 		}
@@ -29,7 +28,6 @@ export const collectSample = Workflow.name("diagnostics.collect-sample")
 				"Report is already authorized or beyond; a fresh order is required for re-collection.",
 			);
 		}
-
 		const clash = await ctx.step.run("check-barcode", async () => {
 			const [row] = await ctx.db
 				.select({ id: healthcareLabSample.id })
@@ -48,7 +46,6 @@ export const collectSample = Workflow.name("diagnostics.collect-sample")
 				`Barcode ${parsed.barcode} is already in the sample chain; use a fresh barcode.`,
 			);
 		}
-
 		const collectedAt = parsed.collectedAt ?? new Date().toISOString();
 		await ctx.step.run("collect", async () => {
 			await ctx.db.insert(healthcareLabSample).values({
@@ -73,7 +70,6 @@ export const collectSample = Workflow.name("diagnostics.collect-sample")
 				})
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = {
 			barcode: parsed.barcode,
 			collectedAt,

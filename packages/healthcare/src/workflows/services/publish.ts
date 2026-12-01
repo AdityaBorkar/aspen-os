@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareService, healthcareServicePrice } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { ServiceIdSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchServiceStep, toServiceDto } from "#/workflow-steps/fetch-service";
 
-const PublishServiceInputSchema = object({ input: ServiceIdSchema });
-
+const PublishServiceInputSchema = z.object({ input: ServiceIdSchema });
 export const publishService = Workflow.name("healthcare.services.publish")
 	.input(PublishServiceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ServiceIdSchema, input);
+		const parsed = z.parse(ServiceIdSchema, input);
 		const existing = await ctx.step.run(fetchServiceStep, { id: parsed.id });
 		if (existing.status === "retired") {
 			throw new Error(
@@ -23,7 +22,6 @@ export const publishService = Workflow.name("healthcare.services.publish")
 		if (existing.status === "published") {
 			throw new Error(`Service "${parsed.id}" is already published.`);
 		}
-
 		const blockers: string[] = [];
 		if (existing.facility_ids.length === 0 && !existing.tele_exempt) {
 			blockers.push("no facility mapping (map a facility or mark tele-exempt)");
@@ -44,7 +42,6 @@ export const publishService = Workflow.name("healthcare.services.publish")
 		if (blockers.length > 0) {
 			throw new Error(`Cannot publish "${existing.code}": ${blockers.join("; ")}.`);
 		}
-
 		const [row] = await ctx.step.run("publish-service", async () =>
 			ctx.db
 				.update(healthcareService)

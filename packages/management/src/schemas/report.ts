@@ -1,28 +1,22 @@
-import { date, integer, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
-export const TenantUsageFiltersSchema = object({
-	status: optional(string()),
+export const TenantUsageFiltersSchema = z.object({
+	status: z.optional(z.string()),
 });
-
-export type TenantUsageFilters = InferOutput<typeof TenantUsageFiltersSchema>;
-
-export const LifecycleReportFiltersSchema = object({
-	from: optional(date()),
-	status: optional(string()),
-	to: optional(date()),
+export type TenantUsageFilters = z.infer<typeof TenantUsageFiltersSchema>;
+export const LifecycleReportFiltersSchema = z.object({
+	from: z.optional(z.date()),
+	status: z.optional(z.string()),
+	to: z.optional(z.date()),
 });
-
-export type LifecycleReportFilters = InferOutput<typeof LifecycleReportFiltersSchema>;
-
-export const AuditReportFiltersSchema = object({
-	action: optional(string()),
-	actorId: optional(string()),
-	entityType: optional(string()),
-	from: optional(date()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	to: optional(date()),
+export type LifecycleReportFilters = z.infer<typeof LifecycleReportFiltersSchema>;
+export const AuditReportFiltersSchema = z.object({
+	action: z.optional(z.string()),
+	actorId: z.optional(z.string()),
+	entityType: z.optional(z.string()),
+	from: z.optional(z.date()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	to: z.optional(z.date()),
 });
-
-export type AuditReportFilters = InferOutput<typeof AuditReportFiltersSchema>;
+export type AuditReportFilters = z.infer<typeof AuditReportFiltersSchema>;

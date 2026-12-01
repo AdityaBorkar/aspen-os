@@ -1,22 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder } from "#/db-schemas/diagnostics";
 import { DiagnosticsIdSchema } from "#/schemas/diagnostics";
 import { boardBranchOf, boardLimitOf, diagnosticsPriorityOf } from "#/workflows/shared/board-query";
 
-const QueueInputSchema = object({ input: DiagnosticsIdSchema });
-
+const QueueInputSchema = z.object({ input: DiagnosticsIdSchema });
 export const queue = Workflow.name("diagnostics.queue")
 	.input(QueueInputSchema)
 	.handler(async ({ input }, ctx) => {
 		// Diagnostics queue is a clinical worklist read view; order fulfilment
 		// itself lives in tasks.task via the tasks.healthcare-bridge. This view
 		// keeps clinical triage ordering (literals in shared/board-query.ts).
-		const parsed = parse(DiagnosticsIdSchema, input);
+		const parsed = z.parse(DiagnosticsIdSchema, input);
 		const branchId = boardBranchOf(parsed.branchId);
-
 		const rows = await ctx.step.run("fetch-queue", async () =>
 			ctx.db
 				.select()
@@ -39,7 +37,7 @@ export const queue = Workflow.name("diagnostics.queue")
 					patientId: row.patient_id,
 					priority: row.priority,
 					status: row.status,
-					statusDetail: is(string(), rawDetail) ? rawDetail : "ordered",
+					statusDetail: z.safeParse(z.string(), rawDetail).data ?? "ordered",
 				};
 			});
 	});

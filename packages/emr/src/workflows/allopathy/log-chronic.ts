@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareChronicLog } from "#/db-schemas/allopathy";
 import { ALLOPATHY_EVENTS } from "#/pubsub";
@@ -8,22 +8,19 @@ import { CreateChronicLogSchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const LogChronicInputSchema = object({ input: CreateChronicLogSchema });
-
+const LogChronicInputSchema = z.object({ input: CreateChronicLogSchema });
 export const logChronic = Workflow.name("emr.allopathy.log-chronic")
 	.input(LogChronicInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateChronicLogSchema, input);
+		const parsed = z.parse(CreateChronicLogSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		const chronicPayload: Record<string, JsonValue> = {};
 		if (parsed.hba1c !== undefined) {
 			chronicPayload.hba1c = parsed.hba1c;
@@ -56,7 +53,6 @@ export const logChronic = Workflow.name("emr.allopathy.log-chronic")
 		if (!row) {
 			throw new Error("Failed to log the chronic parameter.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -77,7 +73,6 @@ export const logChronic = Workflow.name("emr.allopathy.log-chronic")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			condition: row.condition,

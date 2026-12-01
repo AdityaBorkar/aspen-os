@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsPublicLink } from "#/db-schemas";
 import { PUBLIC_LINK_EVENTS } from "#/pubsub";
 import { resolveEntity } from "#/services/entity-resolver";
 import { CreatePublicLinkSchema } from "#/types";
 
-const CreateInputSchema = object({ input: CreatePublicLinkSchema });
-
+const CreateInputSchema = z.object({ input: CreatePublicLinkSchema });
 export const createPublicLink = Workflow.name("dms.public-link.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreatePublicLinkSchema, input);
-
+		const parsed = z.parse(CreatePublicLinkSchema, input);
 		const entity = await resolveEntity(ctx.db, parsed.entityType, parsed.entityId);
 		if (!entity) {
 			throw new Error(
@@ -22,10 +20,8 @@ export const createPublicLink = Workflow.name("dms.public-link.create")
 		if (!entity.isSharable) {
 			throw new Error("Only active files and non-trashed folders can get public links.");
 		}
-
 		const token = generateToken();
 		const hashedPassword = parsed.password ? await Bun.password.hash(parsed.password) : null;
-
 		const [publicLink] = await ctx.db
 			.insert(dmsPublicLink)
 			.values({
@@ -39,11 +35,9 @@ export const createPublicLink = Workflow.name("dms.public-link.create")
 				token,
 			})
 			.returning();
-
 		if (!publicLink) {
 			throw new Error("Failed to create public link.");
 		}
-
 		await ctx.pubsub.publish(PUBLIC_LINK_EVENTS.CREATED, {
 			entityId: publicLink.entity_id,
 			entityType: publicLink.entity_type,
@@ -51,10 +45,8 @@ export const createPublicLink = Workflow.name("dms.public-link.create")
 			permission: publicLink.permission,
 			token: publicLink.token,
 		});
-
 		return publicLink;
 	});
-
 function generateToken(): string {
 	return crypto.randomUUID().replaceAll("-", "");
 }

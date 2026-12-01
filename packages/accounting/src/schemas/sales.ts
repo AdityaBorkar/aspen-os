@@ -1,138 +1,102 @@
-import {
-	array,
-	boolean,
-	gtValue,
-	maxValue,
-	minLength,
-	minValue,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { InvoiceStatusSchema, OrderStatusSchema, QuotationStatusSchema } from "#/schemas/enums";
 
-export const DocumentLineInputSchema = object({
-	discountAmount: optional(pipe(number(), minValue(0, "Discount cannot be negative")), 0),
-	discountPercent: optional(
-		pipe(
-			number(),
-			minValue(0, "Discount cannot be negative"),
-			maxValue(100, "Discount cannot exceed 100"),
-		),
-		0,
-	),
-	expenseAccount: optional(nullable(string())),
-	incomeAccount: optional(nullable(string())),
-	itemId: pipe(string(), minLength(1, "itemId is required")),
-	itemName: optional(nullable(string())),
-	itemTaxTemplateId: optional(nullable(string())),
-	qty: optional(pipe(number(), gtValue(0, "Quantity must be positive")), 1),
-	rate: optional(pipe(number(), minValue(0, "Rate cannot be negative")), 0),
-	uom: optional(nullable(string())),
-	uomFactor: optional(pipe(number(), gtValue(0, "UOM factor must be positive")), 1),
-	warehouseId: optional(nullable(string())),
+export const DocumentLineInputSchema = z.object({
+	discountAmount: z.optional(z.number().min(0, "Discount cannot be negative")).default(0),
+	discountPercent: z
+		.optional(
+			z.number().min(0, "Discount cannot be negative").max(100, "Discount cannot exceed 100"),
+		)
+		.default(0),
+	expenseAccount: z.optional(z.nullable(z.string())),
+	incomeAccount: z.optional(z.nullable(z.string())),
+	itemId: z.string().min(1, "itemId is required"),
+	itemName: z.optional(z.nullable(z.string())),
+	itemTaxTemplateId: z.optional(z.nullable(z.string())),
+	qty: z.optional(z.number().gt(0, "Quantity must be positive")).default(1),
+	rate: z.optional(z.number().min(0, "Rate cannot be negative")).default(0),
+	uom: z.optional(z.nullable(z.string())),
+	uomFactor: z.optional(z.number().gt(0, "UOM factor must be positive")).default(1),
+	warehouseId: z.optional(z.nullable(z.string())),
 });
-
-export type DocumentLineInput = InferOutput<typeof DocumentLineInputSchema>;
-
-export const CreateQuotationSchema = object({
-	fileId: optional(nullable(string())),
-	items: pipe(array(DocumentLineInputSchema), minLength(1, "At least one item is required")),
-	partyId: pipe(string(), minLength(1, "partyId is required")),
-	partyType: optional(string(), "customer"),
-	postingDate: pipe(string(), minLength(1, "postingDate is required")),
-	taxTemplateId: optional(nullable(string())),
-	termsText: optional(nullable(string())),
-	validUntil: optional(nullable(string())),
+export type DocumentLineInput = z.infer<typeof DocumentLineInputSchema>;
+export const CreateQuotationSchema = z.object({
+	fileId: z.optional(z.nullable(z.string())),
+	items: z.array(DocumentLineInputSchema).min(1, "At least one item is required"),
+	partyId: z.string().min(1, "partyId is required"),
+	partyType: z.optional(z.string()).default("customer"),
+	postingDate: z.string().min(1, "postingDate is required"),
+	taxTemplateId: z.optional(z.nullable(z.string())),
+	termsText: z.optional(z.nullable(z.string())),
+	validUntil: z.optional(z.nullable(z.string())),
 });
-
-export type CreateQuotationInput = InferOutput<typeof CreateQuotationSchema>;
-
-export const QuotationFiltersSchema = object({
-	partyId: optional(string()),
-	status: optional(QuotationStatusSchema),
+export type CreateQuotationInput = z.infer<typeof CreateQuotationSchema>;
+export const QuotationFiltersSchema = z.object({
+	partyId: z.optional(z.string()),
+	status: z.optional(QuotationStatusSchema),
 });
-
-export type QuotationFilters = InferOutput<typeof QuotationFiltersSchema>;
-
-export const CreateSalesOrderSchema = object({
-	customerId: pipe(string(), minLength(1, "customerId is required")),
-	customerPoDate: optional(nullable(string())),
-	customerPoNo: optional(nullable(string())),
-	deliveryDate: optional(nullable(string())),
-	fileId: optional(nullable(string())),
-	items: pipe(array(DocumentLineInputSchema), minLength(1, "At least one item is required")),
-	paymentTermsTemplateId: optional(nullable(string())),
-	quotationId: optional(nullable(string())),
-	taxTemplateId: optional(nullable(string())),
-	termsText: optional(nullable(string())),
-	warehouseId: optional(nullable(string())),
+export type QuotationFilters = z.infer<typeof QuotationFiltersSchema>;
+export const CreateSalesOrderSchema = z.object({
+	customerId: z.string().min(1, "customerId is required"),
+	customerPoDate: z.optional(z.nullable(z.string())),
+	customerPoNo: z.optional(z.nullable(z.string())),
+	deliveryDate: z.optional(z.nullable(z.string())),
+	fileId: z.optional(z.nullable(z.string())),
+	items: z.array(DocumentLineInputSchema).min(1, "At least one item is required"),
+	paymentTermsTemplateId: z.optional(z.nullable(z.string())),
+	quotationId: z.optional(z.nullable(z.string())),
+	taxTemplateId: z.optional(z.nullable(z.string())),
+	termsText: z.optional(z.nullable(z.string())),
+	warehouseId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateSalesOrderInput = InferOutput<typeof CreateSalesOrderSchema>;
-
-export const UpdateSalesOrderItemsSchema = object({
-	items: pipe(array(DocumentLineInputSchema), minLength(1, "At least one item is required")),
+export type CreateSalesOrderInput = z.infer<typeof CreateSalesOrderSchema>;
+export const UpdateSalesOrderItemsSchema = z.object({
+	items: z.array(DocumentLineInputSchema).min(1, "At least one item is required"),
 });
-
-export type UpdateSalesOrderItemsInput = InferOutput<typeof UpdateSalesOrderItemsSchema>;
-
-export const SalesOrderFiltersSchema = object({
-	customerId: optional(string()),
-	status: optional(OrderStatusSchema),
+export type UpdateSalesOrderItemsInput = z.infer<typeof UpdateSalesOrderItemsSchema>;
+export const SalesOrderFiltersSchema = z.object({
+	customerId: z.optional(z.string()),
+	status: z.optional(OrderStatusSchema),
 });
-
-export type SalesOrderFilters = InferOutput<typeof SalesOrderFiltersSchema>;
-
-export const CreateDeliveryNoteSchema = object({
-	customerId: pipe(string(), minLength(1, "customerId is required")),
-	fileId: optional(nullable(string())),
-	items: pipe(array(DocumentLineInputSchema), minLength(1, "At least one item is required")),
-	postingDate: pipe(string(), minLength(1, "postingDate is required")),
-	salesOrderId: optional(nullable(string())),
-	warehouseId: optional(nullable(string())),
+export type SalesOrderFilters = z.infer<typeof SalesOrderFiltersSchema>;
+export const CreateDeliveryNoteSchema = z.object({
+	customerId: z.string().min(1, "customerId is required"),
+	fileId: z.optional(z.nullable(z.string())),
+	items: z.array(DocumentLineInputSchema).min(1, "At least one item is required"),
+	postingDate: z.string().min(1, "postingDate is required"),
+	salesOrderId: z.optional(z.nullable(z.string())),
+	warehouseId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateDeliveryNoteInput = InferOutput<typeof CreateDeliveryNoteSchema>;
-
-export const DeliveryFiltersSchema = object({
-	customerId: optional(string()),
-	salesOrderId: optional(string()),
+export type CreateDeliveryNoteInput = z.infer<typeof CreateDeliveryNoteSchema>;
+export const DeliveryFiltersSchema = z.object({
+	customerId: z.optional(z.string()),
+	salesOrderId: z.optional(z.string()),
 });
-
-export type DeliveryFilters = InferOutput<typeof DeliveryFiltersSchema>;
-
-export const CreateSalesInvoiceSchema = object({
-	customerId: pipe(string(), minLength(1, "customerId is required")),
-	customerPoDate: optional(nullable(string())),
-	customerPoNo: optional(nullable(string())),
-	deliveryId: optional(nullable(string())),
-	dueDate: optional(nullable(string())),
-	fileId: optional(nullable(string())),
-	isRateAdjustment: optional(boolean(), false),
-	isReturn: optional(boolean(), false),
-	items: pipe(array(DocumentLineInputSchema), minLength(1, "At least one item is required")),
-	paymentTermsTemplateId: optional(nullable(string())),
-	postingDate: pipe(string(), minLength(1, "postingDate is required")),
-	returnAgainst: optional(nullable(string())),
-	salesOrderId: optional(nullable(string())),
-	taxTemplateId: optional(nullable(string())),
-	termsText: optional(nullable(string())),
-	updateStock: optional(boolean(), false),
-	warehouseId: optional(nullable(string())),
+export type DeliveryFilters = z.infer<typeof DeliveryFiltersSchema>;
+export const CreateSalesInvoiceSchema = z.object({
+	customerId: z.string().min(1, "customerId is required"),
+	customerPoDate: z.optional(z.nullable(z.string())),
+	customerPoNo: z.optional(z.nullable(z.string())),
+	deliveryId: z.optional(z.nullable(z.string())),
+	dueDate: z.optional(z.nullable(z.string())),
+	fileId: z.optional(z.nullable(z.string())),
+	isRateAdjustment: z.optional(z.boolean()).default(false),
+	isReturn: z.optional(z.boolean()).default(false),
+	items: z.array(DocumentLineInputSchema).min(1, "At least one item is required"),
+	paymentTermsTemplateId: z.optional(z.nullable(z.string())),
+	postingDate: z.string().min(1, "postingDate is required"),
+	returnAgainst: z.optional(z.nullable(z.string())),
+	salesOrderId: z.optional(z.nullable(z.string())),
+	taxTemplateId: z.optional(z.nullable(z.string())),
+	termsText: z.optional(z.nullable(z.string())),
+	updateStock: z.optional(z.boolean()).default(false),
+	warehouseId: z.optional(z.nullable(z.string())),
 });
-
-export type CreateSalesInvoiceInput = InferOutput<typeof CreateSalesInvoiceSchema>;
-
-export const SalesInvoiceFiltersSchema = object({
-	customerId: optional(string()),
-	overdueOnly: optional(boolean()),
-	status: optional(InvoiceStatusSchema),
+export type CreateSalesInvoiceInput = z.infer<typeof CreateSalesInvoiceSchema>;
+export const SalesInvoiceFiltersSchema = z.object({
+	customerId: z.optional(z.string()),
+	overdueOnly: z.optional(z.boolean()),
+	status: z.optional(InvoiceStatusSchema),
 });
-
-export type SalesInvoiceFilters = InferOutput<typeof SalesInvoiceFiltersSchema>;
+export type SalesInvoiceFilters = z.infer<typeof SalesInvoiceFiltersSchema>;

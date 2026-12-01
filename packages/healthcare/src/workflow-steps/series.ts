@@ -1,11 +1,10 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { sql } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareCounter } from "#/db-schemas/counter";
 
-const NextSeriesInputSchema = object({ input: object({ series: string() }) });
-
+const NextSeriesInputSchema = z.object({ input: z.object({ series: z.string() }) });
 export const nextHealthcareSeries = WorkflowStep.name("healthcare-next-series")
 	.input(NextSeriesInputSchema)
 	.handler(async ({ input }, ctx) => {

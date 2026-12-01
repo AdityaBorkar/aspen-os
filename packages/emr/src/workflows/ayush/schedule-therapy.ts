@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTherapyPackage, healthcareTherapySitting } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
@@ -9,17 +9,15 @@ import { CreateTherapySittingSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { packageIsLapsed, remainingSessions } from "#/workflows/shared/package-lifecycle";
 
-const ScheduleTherapyInputSchema = object({
+const ScheduleTherapyInputSchema = z.object({
 	input: CreateTherapySittingSchema,
 });
-
 export const scheduleTherapy = Workflow.name("emr.ayush.schedule-therapy")
 	.input(ScheduleTherapyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTherapySittingSchema, input);
+		const parsed = z.parse(CreateTherapySittingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const pkg = await ctx.step.run("fetch-therapy-package", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -44,7 +42,6 @@ export const scheduleTherapy = Workflow.name("emr.ayush.schedule-therapy")
 		if (pkg.total_sittings > 0 && remainingSessions(pkg.total_sittings, attended) <= 0) {
 			throw new Error("Package sittings exhausted; sell a new package or extend");
 		}
-
 		if (parsed.therapistId) {
 			const clash = await ctx.step.run("check-therapist-conflict", async () => {
 				const clauses = [
@@ -75,7 +72,6 @@ export const scheduleTherapy = Workflow.name("emr.ayush.schedule-therapy")
 				);
 			}
 		}
-
 		const sittingPayload: Record<string, JsonValue> = {};
 		if (parsed.therapistId) {
 			sittingPayload.therapistId = parsed.therapistId;
@@ -116,7 +112,6 @@ export const scheduleTherapy = Workflow.name("emr.ayush.schedule-therapy")
 		if (!row) {
 			throw new Error("Failed to schedule the therapy sitting.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -138,7 +133,6 @@ export const scheduleTherapy = Workflow.name("emr.ayush.schedule-therapy")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

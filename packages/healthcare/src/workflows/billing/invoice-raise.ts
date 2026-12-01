@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice, healthcarePackageBalance } from "#/db-schemas/billing";
 import { healthcareInvoiceLine } from "#/db-schemas/invoice-line";
@@ -11,10 +11,12 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { normalizeInvoiceFhirStatus } from "#/workflow-steps/canonical-dual-write";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const InvoiceRaiseInputSchema = object({ input: CreateInvoiceSchema });
-
+const InvoiceRaiseInputSchema = z.object({ input: CreateInvoiceSchema });
 function totals(
-	lines: { price: number; qty: number }[],
+	lines: {
+		price: number;
+		qty: number;
+	}[],
 	discountPct: number,
 	gstPct: number,
 ): number {
@@ -22,11 +24,10 @@ function totals(
 	const taxable = subtotal - (subtotal * discountPct) / 100;
 	return Math.round((taxable + (taxable * gstPct) / 100) * 100) / 100;
 }
-
 export const invoiceRaise = Workflow.name("healthcare.billing.invoice-raise")
 	.input(InvoiceRaiseInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateInvoiceSchema, input);
+		const parsed = z.parse(CreateInvoiceSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (parsed.lines.length === 0) {
 			throw new Error("Invoice needs at least one line; add a service line and retry");

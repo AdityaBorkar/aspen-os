@@ -1,66 +1,50 @@
-import { boolean, maxLength, minLength, nullable, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { WarehouseTypeSchema } from "#/schemas/enums";
 import { IdSchema, PaginationSchema, WarehouseNameSchema } from "#/schemas/utils";
 
-export const CreateWarehouseTypeSchema = object({
-	code: pipe(
-		string(),
-		minLength(1, "Code is required"),
-		maxLength(64, "Must be at most 64 characters"),
-	),
-	description: optional(nullable(string())),
+export const CreateWarehouseTypeSchema = z.object({
+	code: z.string().min(1, "Code is required").max(64, "Must be at most 64 characters"),
+	description: z.optional(z.nullable(z.string())),
 	name: WarehouseNameSchema,
 });
-
-export type CreateWarehouseTypeInput = InferOutput<typeof CreateWarehouseTypeSchema>;
-
-export const UpdateWarehouseTypeSchema = object({
-	description: optional(nullable(string())),
-	isDisabled: optional(boolean()),
-	name: optional(WarehouseNameSchema),
+export type CreateWarehouseTypeInput = z.infer<typeof CreateWarehouseTypeSchema>;
+export const UpdateWarehouseTypeSchema = z.object({
+	description: z.optional(z.nullable(z.string())),
+	isDisabled: z.optional(z.boolean()),
+	name: z.optional(WarehouseNameSchema),
 });
-
-export type UpdateWarehouseTypeInput = InferOutput<typeof UpdateWarehouseTypeSchema>;
-
-export const WarehouseTypeFiltersSchema = object({
-	...PaginationSchema.entries,
-	includeDisabled: optional(boolean(), false),
+export type UpdateWarehouseTypeInput = z.infer<typeof UpdateWarehouseTypeSchema>;
+export const WarehouseTypeFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	includeDisabled: z.optional(z.boolean()).default(false),
 });
-
-export type WarehouseTypeFiltersInput = InferOutput<typeof WarehouseTypeFiltersSchema>;
-
-export const CreateWarehouseSchema = object({
-	accountHead: optional(nullable(string())),
-	addressId: optional(nullable(IdSchema)),
-	contactId: optional(nullable(IdSchema)),
-	isGroup: optional(boolean(), false),
+export type WarehouseTypeFiltersInput = z.infer<typeof WarehouseTypeFiltersSchema>;
+export const CreateWarehouseSchema = z.object({
+	accountHead: z.optional(z.nullable(z.string())),
+	addressId: z.optional(z.nullable(IdSchema)),
+	contactId: z.optional(z.nullable(IdSchema)),
+	isGroup: z.optional(z.boolean()).default(false),
 	name: WarehouseNameSchema,
-	parentId: optional(nullable(IdSchema)),
-	warehouseType: optional(WarehouseTypeSchema, "stock"),
+	parentId: z.optional(z.nullable(IdSchema)),
+	warehouseType: z.optional(WarehouseTypeSchema).default("stock"),
 });
-
-export type CreateWarehouseInput = InferOutput<typeof CreateWarehouseSchema>;
-
-export const UpdateWarehouseSchema = object({
-	accountHead: optional(nullable(string())),
-	addressId: optional(nullable(IdSchema)),
-	contactId: optional(nullable(IdSchema)),
-	isGroup: optional(boolean()),
-	name: optional(WarehouseNameSchema),
-	parentId: optional(nullable(IdSchema)),
-	warehouseType: optional(WarehouseTypeSchema),
+export type CreateWarehouseInput = z.infer<typeof CreateWarehouseSchema>;
+export const UpdateWarehouseSchema = z.object({
+	accountHead: z.optional(z.nullable(z.string())),
+	addressId: z.optional(z.nullable(IdSchema)),
+	contactId: z.optional(z.nullable(IdSchema)),
+	isGroup: z.optional(z.boolean()),
+	name: z.optional(WarehouseNameSchema),
+	parentId: z.optional(z.nullable(IdSchema)),
+	warehouseType: z.optional(WarehouseTypeSchema),
 });
-
-export type UpdateWarehouseInput = InferOutput<typeof UpdateWarehouseSchema>;
-
-export const WarehouseFiltersSchema = object({
-	...PaginationSchema.entries,
-	includeDisabled: optional(boolean(), false),
-	isGroup: optional(boolean()),
-	parentId: optional(nullable(IdSchema)),
-	warehouseType: optional(WarehouseTypeSchema),
+export type UpdateWarehouseInput = z.infer<typeof UpdateWarehouseSchema>;
+export const WarehouseFiltersSchema = z.object({
+	...PaginationSchema.shape,
+	includeDisabled: z.optional(z.boolean()).default(false),
+	isGroup: z.optional(z.boolean()),
+	parentId: z.optional(z.nullable(IdSchema)),
+	warehouseType: z.optional(WarehouseTypeSchema),
 });
-
-export type WarehouseFiltersInput = InferOutput<typeof WarehouseFiltersSchema>;
+export type WarehouseFiltersInput = z.infer<typeof WarehouseFiltersSchema>;

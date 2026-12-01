@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingPurchaseOrder,
@@ -14,15 +14,12 @@ import { assertPeriodOpen } from "#/services/fiscal-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateReceiptNoteSchema });
-
+const InputSchema = z.object({ input: CreateReceiptNoteSchema });
 export const createReceiptNote = Workflow.name("accounting.receipt.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateReceiptNoteSchema, input);
-
+		const parsed = z.parse(CreateReceiptNoteSchema, input);
 		await assertPeriodOpen({ db: ctx.db, postingDate: parsed.postingDate });
-
 		if (parsed.purchaseOrderId) {
 			const [order] = await ctx.db
 				.select()
@@ -36,7 +33,6 @@ export const createReceiptNote = Workflow.name("accounting.receipt.create")
 				throw new Error("Cannot receive against a cancelled or closed order.");
 			}
 		}
-
 		const [note] = await ctx.db
 			.insert(accountingReceiptNote)
 			.values({
@@ -49,11 +45,9 @@ export const createReceiptNote = Workflow.name("accounting.receipt.create")
 				warehouse_id: parsed.warehouseId ?? null,
 			})
 			.returning();
-
 		if (!note) {
 			throw new Error("Failed to create receipt note.");
 		}
-
 		await ctx.db.insert(accountingReceiptItem).values(
 			parsed.items.map((item) => ({
 				item_id: item.itemId,
@@ -65,7 +59,6 @@ export const createReceiptNote = Workflow.name("accounting.receipt.create")
 				warehouse_id: item.warehouseId ?? parsed.warehouseId ?? null,
 			})),
 		);
-
 		if (parsed.purchaseOrderId) {
 			const orderItems = await ctx.db
 				.select()
@@ -106,7 +99,6 @@ export const createReceiptNote = Workflow.name("accounting.receipt.create")
 					.where(eq(accountingPurchaseOrder.id, current.id));
 			}
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -117,6 +109,5 @@ export const createReceiptNote = Workflow.name("accounting.receipt.create")
 			});
 			await ctx.pubsub.publish(RECEIPT_EVENTS.CREATED, { receiptId: note.id });
 		});
-
 		return note;
 	});

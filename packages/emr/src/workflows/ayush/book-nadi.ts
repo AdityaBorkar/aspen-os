@@ -1,22 +1,20 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAyushCaseSheet } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { BookNadiSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const BookNadiInputSchema = object({ input: BookNadiSchema });
-
+const BookNadiInputSchema = z.object({ input: BookNadiSchema });
 export const bookNadi = Workflow.name("emr.ayush.book-nadi")
 	.input(BookNadiInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BookNadiSchema, input);
+		const parsed = z.parse(BookNadiSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		// Nadi examination is booked as a Service -> Facility (Nadi room) slot.
 		// Findings land on the AyushCaseSheet payload once recorded.
 		if (parsed.caseId) {
@@ -51,7 +49,6 @@ export const bookNadi = Workflow.name("emr.ayush.book-nadi")
 				);
 			}
 		}
-
 		const booking = {
 			at: new Date().toISOString(),
 			bookedBy: actorId,
@@ -63,7 +60,6 @@ export const bookNadi = Workflow.name("emr.ayush.book-nadi")
 			serviceId: parsed.serviceId,
 			slot: parsed.slot,
 		} satisfies Record<string, JsonValue>;
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -79,7 +75,6 @@ export const bookNadi = Workflow.name("emr.ayush.book-nadi")
 				id: parsed.caseId ?? parsed.patientId,
 			});
 		});
-
 		return {
 			branchId,
 			caseId: parsed.caseId ?? null,

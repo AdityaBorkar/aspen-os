@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePharmacyBatch, healthcarePharmacyItem } from "#/db-schemas/pharmacy";
 import { ReorderSuggestSchema } from "#/schemas/pharmacy";
 
-const ReorderSuggestInputSchema = object({ input: ReorderSuggestSchema });
-
+const ReorderSuggestInputSchema = z.object({ input: ReorderSuggestSchema });
 function isExpired(expiry: string): boolean {
 	return new Date(expiry).getTime() < Date.now();
 }
-
 export const reorderSuggest = Workflow.name("pharmacy.reorder-suggest")
 	.input(ReorderSuggestInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ReorderSuggestSchema, input);
+		const parsed = z.parse(ReorderSuggestSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const rows = await ctx.step.run("compute-levels", async () => {
 			const items = await ctx.db
 				.select()

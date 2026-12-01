@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageDef } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -7,12 +7,11 @@ import { DefinePackageSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toPackageDefDto } from "#/workflow-steps/fetch-service";
 
-const DefinePackageInputSchema = object({ input: DefinePackageSchema });
-
+const DefinePackageInputSchema = z.object({ input: DefinePackageSchema });
 export const definePackage = Workflow.name("healthcare.services.define-package")
 	.input(DefinePackageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DefinePackageSchema, input);
+		const parsed = z.parse(DefinePackageSchema, input);
 		if (parsed.price < 0) {
 			throw new Error(`Package price (${parsed.price}) cannot be negative.`);
 		}

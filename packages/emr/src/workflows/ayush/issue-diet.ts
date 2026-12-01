@@ -1,21 +1,19 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareDietPlan } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { CreateDietPlanSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const IssueDietInputSchema = object({ input: CreateDietPlanSchema });
-
+const IssueDietInputSchema = z.object({ input: CreateDietPlanSchema });
 export const issueDiet = Workflow.name("emr.ayush.issue-diet")
 	.input(IssueDietInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDietPlanSchema, input);
+		const parsed = z.parse(CreateDietPlanSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const dietPayload: Record<string, JsonValue> = {};
 		if (parsed.pathyVariant) {
 			dietPayload.pathyVariant = parsed.pathyVariant;
@@ -41,7 +39,6 @@ export const issueDiet = Workflow.name("emr.ayush.issue-diet")
 		if (!row) {
 			throw new Error("Failed to issue the diet plan.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -62,7 +59,6 @@ export const issueDiet = Workflow.name("emr.ayush.issue-diet")
 				id: row.id,
 			});
 		});
-
 		const dietSpec: Record<string, JsonValue> = row.payload;
 		return {
 			branchId: row.branch_id,
@@ -70,8 +66,8 @@ export const issueDiet = Workflow.name("emr.ayush.issue-diet")
 			chart: row.chart,
 			createdAt: row.created_at.toISOString(),
 			id: row.id,
-			language: is(string(), dietSpec.language) ? dietSpec.language : null,
-			pathyVariant: is(string(), dietSpec.pathyVariant) ? dietSpec.pathyVariant : null,
+			language: z.safeParse(z.string(), dietSpec.language).data ?? null,
+			pathyVariant: z.safeParse(z.string(), dietSpec.pathyVariant).data ?? null,
 			patientId: row.patient_id,
 			validFrom: row.valid_from,
 			validTo: row.valid_to,

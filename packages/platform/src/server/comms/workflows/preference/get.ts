@@ -1,13 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsPreference } from "#/server/comms/db-schemas";
 import { GetPreferenceSchema } from "#/server/comms/schemas/preference";
 import { channelTypePriority } from "#/server/comms/utils/constants";
 import { Workflow } from "#/server/workflows";
 
-const GetInputSchema = object({ input: GetPreferenceSchema });
-
+const GetInputSchema = z.object({ input: GetPreferenceSchema });
 export const getPreference = Workflow.name("comms.preference.get")
 	.input(GetInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -23,12 +22,10 @@ export const getPreference = Workflow.name("comms.preference.get")
 					),
 				)
 				.limit(1);
-
 			if (exact) {
 				return exact;
 			}
 		}
-
 		const [defaultRule] = await ctx.db
 			.select()
 			.from(commsPreference)
@@ -40,11 +37,9 @@ export const getPreference = Workflow.name("comms.preference.get")
 				),
 			)
 			.limit(1);
-
 		if (defaultRule) {
 			return defaultRule;
 		}
-
 		return {
 			channelType: input.channelType,
 			enabled: true,

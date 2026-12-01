@@ -1,6 +1,6 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMedicalRegister } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { AppendRegisterSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const RegistersAppendInputSchema = object({ input: AppendRegisterSchema });
-
+const RegistersAppendInputSchema = z.object({ input: AppendRegisterSchema });
 export const registersAppend = Workflow.name("healthcare.records.registers-append")
 	.input(RegistersAppendInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AppendRegisterSchema, input);
+		const parsed = z.parse(AppendRegisterSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const serial = await ctx.step.run(nextHealthcareSeries, {
 			input: { series: `register_${parsed.register}` },

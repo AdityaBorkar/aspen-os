@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTriageTag } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordTriageTagSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const TriageTagInputSchema = object({ input: RecordTriageTagSchema });
-
+const TriageTagInputSchema = z.object({ input: RecordTriageTagSchema });
 export const triageTag = Workflow.name("inpatient.nursing.triage-tag")
 	.input(TriageTagInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordTriageTagSchema, input);
+		const parsed = z.parse(RecordTriageTagSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-tag", async () =>
 			ctx.db

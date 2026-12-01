@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { ORGANIZATION_EVENTS } from "#/pubsub";
@@ -12,7 +12,7 @@ import { fetchOrganizationStep } from "#/workflow-steps/fetch-organization";
 
 export const updateOrganization = Workflow.name("organization.update")
 	.input(
-		object({
+		z.object({
 			id: IdSchema,
 			patch: UpdateOrganizationSchema,
 		}),
@@ -20,22 +20,18 @@ export const updateOrganization = Workflow.name("organization.update")
 	.handler(async (input, ctx) => {
 		const { id, patch } = input;
 		const current = await ctx.step.run(fetchOrganizationStep, { id });
-
 		const data = stripUndefined(patch);
 		if (Object.keys(data).length === 0) {
 			return current;
 		}
-
 		// `name`/`slug` are owned by the better-auth organization row; `branding`
 		// is the companion's own column.
 		const { branding, name, slug } = data;
 		const organizationData = stripUndefined({ name, slug });
-
 		await ctx.step.run("update-record", async () => {
 			if (Object.keys(organizationData).length > 0) {
 				await ctx.db.update(organizations).set(organizationData).where(eq(organizations.id, id));
 			}
-
 			const [companion] = await ctx.db
 				.update(managedOrganization)
 				.set({
@@ -44,14 +40,11 @@ export const updateOrganization = Workflow.name("organization.update")
 				})
 				.where(eq(managedOrganization.id, id))
 				.returning();
-
 			if (!companion) {
 				throw new Error(`Organization with id "${id}" not found.`);
 			}
 		});
-
 		const updated = await ctx.step.run(fetchOrganizationStep, { id });
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.ORGANIZATION_UPDATED,
@@ -60,12 +53,10 @@ export const updateOrganization = Workflow.name("organization.update")
 				entityId: id,
 				entityType: AUDIT_ENTITY_TYPE.ORGANIZATION,
 			});
-
 			await ctx.pubsub.publish(ORGANIZATION_EVENTS.UPDATED, {
 				changes: data,
 				organization: { id, name: updated.name },
 			});
 		});
-
 		return updated;
 	});

@@ -1,64 +1,61 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import { boolean, nullish, object, safeParse, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { employee } from "#/db-schemas";
 import { ExportPayrollSchema } from "#/types";
 import type { Db } from "#/workflows/db";
 import { fetchPayrollSettings } from "#/workflows/fetch";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: ExportPayrollSchema,
 });
-
 const MONTH_PATTERN = /^(?<year>\d{4})-(?<month>0[1-9]|1[0-2])$/;
-
 const DAY_MS = 86_400_000;
-
-const AttendanceRowSchema = object({
-	date: string(),
-	employeeId: string(),
-	status: string(),
+const AttendanceRowSchema = z.object({
+	date: z.string(),
+	employeeId: z.string(),
+	status: z.string(),
 });
-
-const OvertimeRowSchema = object({
-	amount: nullish(string()),
-	employeeId: string(),
-	fromDate: string(),
-	holidayHours: string(),
-	standardHours: string(),
-	toDate: string(),
-	totalHours: string(),
-	weekendHours: string(),
+const OvertimeRowSchema = z.object({
+	amount: z.nullish(z.string()),
+	employeeId: z.string(),
+	fromDate: z.string(),
+	holidayHours: z.string(),
+	standardHours: z.string(),
+	toDate: z.string(),
+	totalHours: z.string(),
+	weekendHours: z.string(),
 });
-
-const LeaveRowSchema = object({
-	employeeId: string(),
-	fromDate: string(),
-	isHalfDay: boolean(),
-	leaveType: string(),
-	toDate: string(),
+const LeaveRowSchema = z.object({
+	employeeId: z.string(),
+	fromDate: z.string(),
+	isHalfDay: z.boolean(),
+	leaveType: z.string(),
+	toDate: z.string(),
 });
-
-const EncashmentRowSchema = object({
-	amount: nullish(string()),
-	employeeId: string(),
-	encashedDays: string(),
-	leaveType: string(),
-	status: string(),
+const EncashmentRowSchema = z.object({
+	amount: z.nullish(z.string()),
+	employeeId: z.string(),
+	encashedDays: z.string(),
+	leaveType: z.string(),
+	status: z.string(),
 });
-
-type AttendanceRow = InferOutput<typeof AttendanceRowSchema>;
-type OvertimeRow = InferOutput<typeof OvertimeRowSchema>;
-type LeaveRow = InferOutput<typeof LeaveRowSchema>;
-type EncashmentRow = InferOutput<typeof EncashmentRowSchema>;
-
+type AttendanceRow = z.infer<typeof AttendanceRowSchema>;
+type OvertimeRow = z.infer<typeof OvertimeRowSchema>;
+type LeaveRow = z.infer<typeof LeaveRowSchema>;
+type EncashmentRow = z.infer<typeof EncashmentRowSchema>;
 function toDayNumber(value: string): number {
 	return Date.parse(`${value}T00:00:00Z`);
 }
-
-function overlapDays(from: string, to: string, range: { end: string; start: string }): number {
+function overlapDays(
+	from: string,
+	to: string,
+	range: {
+		end: string;
+		start: string;
+	},
+): number {
 	const overlapStart = Math.max(toDayNumber(from), toDayNumber(range.start));
 	const overlapEnd = Math.min(toDayNumber(to), toDayNumber(range.end));
 	if (!Number.isFinite(overlapStart) || !Number.isFinite(overlapEnd) || overlapEnd < overlapStart) {
@@ -66,12 +63,10 @@ function overlapDays(from: string, to: string, range: { end: string; start: stri
 	}
 	return Math.round((overlapEnd - overlapStart) / DAY_MS) + 1;
 }
-
 function toFloat(value: string | null | undefined): number {
 	const parsed = Number.parseFloat(value ?? "");
 	return Number.isFinite(parsed) ? parsed : 0;
 }
-
 function monthRange(month: string) {
 	const year = Number.parseInt(month.slice(0, 4), 10);
 	const monthIndex = Number.parseInt(month.slice(5, 7), 10);
@@ -79,7 +74,6 @@ function monthRange(month: string) {
 	const day = String(lastDay).padStart(2, "0");
 	return { end: `${month}-${day}`, start: `${month}-01` };
 }
-
 // NOTE: attendance, overtime, and leave tables are owned by
 // @aspen-os/hr-attendance and @aspen-os/hr-leave. Their drizzle tables cannot
 // be imported here: those are raw-src packages whose declarations reference
@@ -90,17 +84,20 @@ async function readAttendance(
 	db: Db,
 	start: string,
 	end: string,
-): Promise<{ notes: string[]; rows: AttendanceRow[] }> {
+): Promise<{
+	notes: string[];
+	rows: AttendanceRow[];
+}> {
 	try {
 		const raw = await db.execute(
 			sql`SELECT employee_id AS "employeeId", date::text AS "date", status::text AS "status" FROM attendance WHERE date >= ${start} AND date <= ${end} LIMIT 20000`,
 		);
 		const rows: AttendanceRow[] = [];
 		let skipped = 0;
-		for (const row of raw) {
-			const decoded = safeParse(AttendanceRowSchema, row);
+		for (const row of raw.rows) {
+			const decoded = z.safeParse(AttendanceRowSchema, row);
 			if (decoded.success) {
-				rows.push(decoded.output);
+				rows.push(decoded.data);
 			} else {
 				skipped++;
 			}
@@ -111,22 +108,24 @@ async function readAttendance(
 		return { notes: ["attendance unavailable (table missing or unreadable)."], rows: [] };
 	}
 }
-
 async function readOvertime(
 	db: Db,
 	start: string,
 	end: string,
-): Promise<{ notes: string[]; rows: OvertimeRow[] }> {
+): Promise<{
+	notes: string[];
+	rows: OvertimeRow[];
+}> {
 	try {
 		const raw = await db.execute(
 			sql`SELECT employee_id AS "employeeId", standard_hours::text AS "standardHours", weekend_hours::text AS "weekendHours", holiday_hours::text AS "holidayHours", total_overtime_hours::text AS "totalHours", amount::text AS "amount", from_date::text AS "fromDate", to_date::text AS "toDate" FROM overtime_slip WHERE status = 'approved' AND from_date <= ${end} AND to_date >= ${start} LIMIT 10000`,
 		);
 		const rows: OvertimeRow[] = [];
 		let skipped = 0;
-		for (const row of raw) {
-			const decoded = safeParse(OvertimeRowSchema, row);
+		for (const row of raw.rows) {
+			const decoded = z.safeParse(OvertimeRowSchema, row);
 			if (decoded.success) {
-				rows.push(decoded.output);
+				rows.push(decoded.data);
 			} else {
 				skipped++;
 			}
@@ -137,22 +136,24 @@ async function readOvertime(
 		return { notes: ["overtime unavailable (table missing or unreadable)."], rows: [] };
 	}
 }
-
 async function readLeaves(
 	db: Db,
 	start: string,
 	end: string,
-): Promise<{ notes: string[]; rows: LeaveRow[] }> {
+): Promise<{
+	notes: string[];
+	rows: LeaveRow[];
+}> {
 	try {
 		const raw = await db.execute(
 			sql`SELECT employee_id AS "employeeId", leave_type AS "leaveType", from_date::text AS "fromDate", to_date::text AS "toDate", is_half_day AS "isHalfDay" FROM leave_application WHERE status = 'approved' AND from_date <= ${end} AND to_date >= ${start} LIMIT 10000`,
 		);
 		const rows: LeaveRow[] = [];
 		let skipped = 0;
-		for (const row of raw) {
-			const decoded = safeParse(LeaveRowSchema, row);
+		for (const row of raw.rows) {
+			const decoded = z.safeParse(LeaveRowSchema, row);
 			if (decoded.success) {
-				rows.push(decoded.output);
+				rows.push(decoded.data);
 			} else {
 				skipped++;
 			}
@@ -163,18 +164,20 @@ async function readLeaves(
 		return { notes: ["leave applications unavailable (table missing or unreadable)."], rows: [] };
 	}
 }
-
-async function readEncashments(db: Db): Promise<{ notes: string[]; rows: EncashmentRow[] }> {
+async function readEncashments(db: Db): Promise<{
+	notes: string[];
+	rows: EncashmentRow[];
+}> {
 	try {
 		const raw = await db.execute(
 			sql`SELECT employee_id AS "employeeId", leave_type AS "leaveType", encashed_days::text AS "encashedDays", amount::text AS "amount", status::text AS "status" FROM leave_encashment WHERE status IN ('approved', 'paid') LIMIT 10000`,
 		);
 		const rows: EncashmentRow[] = [];
 		let skipped = 0;
-		for (const row of raw) {
-			const decoded = safeParse(EncashmentRowSchema, row);
+		for (const row of raw.rows) {
+			const decoded = z.safeParse(EncashmentRowSchema, row);
 			if (decoded.success) {
-				rows.push(decoded.output);
+				rows.push(decoded.data);
 			} else {
 				skipped++;
 			}
@@ -185,7 +188,6 @@ async function readEncashments(db: Db): Promise<{ notes: string[]; rows: Encashm
 		return { notes: ["leave encashments unavailable (table missing or unreadable)."], rows: [] };
 	}
 }
-
 interface MutableRow {
 	absent: number;
 	approvedLeaveDays: number;
@@ -202,7 +204,6 @@ interface MutableRow {
 	present: number;
 	workFromHome: number;
 }
-
 function emptyRow(): MutableRow {
 	return {
 		absent: 0,
@@ -221,7 +222,6 @@ function emptyRow(): MutableRow {
 		workFromHome: 0,
 	};
 }
-
 export const exportPayroll = Workflow.name("hr.payroll.export")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -230,7 +230,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			throw new Error(`Month "${parsed.month}" must use YYYY-MM format.`);
 		}
 		const { end: monthEnd, start: monthStart } = monthRange(parsed.month);
-
 		const conditions = [];
 		if (parsed.company) {
 			conditions.push(eq(employee.company, parsed.company));
@@ -249,11 +248,9 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			.from(employee)
 			.where(conditions.length > 0 ? and(...conditions) : undefined)
 			.limit(2000);
-
 		const byId = new Map(employees.map((row) => [row.id, row]));
 		const byCode = new Map(employees.map((row) => [row.employee_id, row]));
 		const resolveEmployee = (key: string) => byId.get(key) ?? byCode.get(key) ?? null;
-
 		const [attendance, overtime, leaves, encashments, payrollSettings] = await Promise.all([
 			readAttendance(ctx.db, monthStart, monthEnd),
 			readOvertime(ctx.db, monthStart, monthEnd),
@@ -261,7 +258,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			readEncashments(ctx.db),
 			fetchPayrollSettings(ctx.db),
 		]);
-
 		const aggregates = new Map<string, MutableRow>();
 		const aggregateFor = (key: string): MutableRow => {
 			const existing = aggregates.get(key);
@@ -272,7 +268,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			aggregates.set(key, created);
 			return created;
 		};
-
 		let unmatchedAttendance = 0;
 		for (const row of attendance.rows) {
 			const target = resolveEmployee(row.employeeId);
@@ -307,7 +302,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 				}
 			}
 		}
-
 		for (const row of leaves.rows) {
 			const target = resolveEmployee(row.employeeId);
 			if (!target) {
@@ -326,7 +320,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 				(aggregate.leavesByType.get(row.leaveType) ?? 0) + days,
 			);
 		}
-
 		for (const row of overtime.rows) {
 			const target = resolveEmployee(row.employeeId);
 			if (!target) {
@@ -348,7 +341,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			aggregate.overtimeTotal += toFloat(row.totalHours) * fraction;
 			aggregate.overtimeAmount += toFloat(row.amount) * fraction;
 		}
-
 		for (const row of encashments.rows) {
 			const target = resolveEmployee(row.employeeId);
 			if (!target) {
@@ -358,7 +350,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			aggregate.encashmentDays += toFloat(row.encashedDays);
 			aggregate.encashmentAmount += toFloat(row.amount);
 		}
-
 		const round = (value: number): number => {
 			const rounding = payrollSettings?.rounding ?? "2";
 			const places = Number.parseInt(rounding, 10);
@@ -366,7 +357,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			const factor = 10 ** decimals;
 			return Math.round(value * factor) / factor;
 		};
-
 		const employeesOut = employees.map((row) => {
 			const aggregate = aggregates.get(row.id) ?? emptyRow();
 			// Payable days count time worked plus approved time off; loss-of-pay
@@ -420,7 +410,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 				status: row.status,
 			};
 		});
-
 		const totals = {
 			employeeCount: employeesOut.length,
 			encashmentAmount: round(employeesOut.reduce((sum, row) => sum + row.encashment.amount, 0)),
@@ -428,7 +417,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 			overtimeAmount: round(employeesOut.reduce((sum, row) => sum + row.overtime.amount, 0)),
 			payableDays: round(employeesOut.reduce((sum, row) => sum + row.payableDays, 0)),
 		};
-
 		const notes = [
 			"payableDays = present + work_from_home + half_day * 0.5 + on_leave + approvedLeaveDays; lopDays = absent + half_day * 0.5.",
 			"Cross-month overtime slips are prorated by overlapping days; half-day leave applications count 0.5 days.",
@@ -446,7 +434,6 @@ export const exportPayroll = Workflow.name("hr.payroll.export")
 				`Leave balances scoped to period "${parsed.leavePeriod}" are available via hr.leave.balance.get.`,
 			);
 		}
-
 		return {
 			employees: employeesOut,
 			generatedAt: new Date().toISOString(),

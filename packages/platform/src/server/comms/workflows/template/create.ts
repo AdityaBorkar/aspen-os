@@ -1,4 +1,4 @@
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsTemplate } from "#/server/comms/db-schemas";
 import { TEMPLATE_EVENTS } from "#/server/comms/pubsub";
@@ -7,8 +7,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/server/comms/utils/constants"
 import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { Workflow } from "#/server/workflows";
 
-const CreateInputSchema = object({ input: CreateTemplateSchema });
-
+const CreateInputSchema = z.object({ input: CreateTemplateSchema });
 export const createTemplate = Workflow.name("comms.template.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -23,11 +22,9 @@ export const createTemplate = Workflow.name("comms.template.create")
 				subject: input.subject ?? null,
 			})
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create template.");
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -39,6 +36,5 @@ export const createTemplate = Workflow.name("comms.template.create")
 			},
 			newState: { channel_type: row.channel_type, name: row.name },
 		});
-
 		return row;
 	});

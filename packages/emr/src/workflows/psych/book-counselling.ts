@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareCounsellingSession } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -9,22 +9,19 @@ import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 import { fetchLatestRiskStep } from "#/workflow-steps/fetch-risk-flag";
 import { assertRiskCleared } from "#/workflows/shared/psych-booking";
 
-const BookCounsellingInputSchema = object({ input: BookCounsellingSchema });
-
+const BookCounsellingInputSchema = z.object({ input: BookCounsellingSchema });
 export const bookCounselling = Workflow.name("emr.psych.book-counselling")
 	.input(BookCounsellingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(BookCounsellingSchema, input);
+		const parsed = z.parse(BookCounsellingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			await ctx.step.run(fetchOpenEncounterStep, {
 				id: parsed.encounterId,
 				patientId: parsed.patientId,
 			});
 		}
-
 		// Moderate/High risk blocks further sessions until safety plan + senior alert exist.
 		const risk = await ctx.step.run(fetchLatestRiskStep, {
 			branchId,
@@ -33,10 +30,8 @@ export const bookCounselling = Workflow.name("emr.psych.book-counselling")
 		await ctx.step.run("check-risk-clearance", async () => {
 			await assertRiskCleared(ctx.db, { branchId, patientId: parsed.patientId }, risk);
 		});
-
 		// D5: no minor consent gate. Guardian discussion, when relevant,
 		// belongs in the charting note carried below.
-
 		const [row] = await ctx.step.run("insert-counselling-session", async () =>
 			ctx.db
 				.insert(healthcareCounsellingSession)
@@ -61,7 +56,6 @@ export const bookCounselling = Workflow.name("emr.psych.book-counselling")
 		if (!row) {
 			throw new Error("Failed to book the counselling session.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -82,7 +76,6 @@ export const bookCounselling = Workflow.name("emr.psych.book-counselling")
 				id: row.id,
 			});
 		});
-
 		return {
 			billingSlab: `${parsed.durationMins}min`,
 			branchId: row.branch_id,

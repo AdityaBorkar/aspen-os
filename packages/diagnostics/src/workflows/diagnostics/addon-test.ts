@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { array, is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabTest } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -9,22 +9,19 @@ import { AddOnTestSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const AddOnTestInputSchema = object({ input: AddOnTestSchema });
-
-const TestListSchema = array(string());
-
+const AddOnTestInputSchema = z.object({ input: AddOnTestSchema });
+const TestListSchema = z.array(z.string());
 export const addonTest = Workflow.name("diagnostics.addon-test")
 	.input(AddOnTestInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AddOnTestSchema, input);
+		const parsed = z.parse(AddOnTestSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
 		}
 		const rawDetail = order.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "ordered";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "ordered";
 		if (["authorized", "delivered", "cancelled", "billed"].includes(detail)) {
 			throw new Error(`Add-on blocked: order is ${detail}; raise a fresh order instead.`);
 		}
@@ -48,13 +45,13 @@ export const addonTest = Workflow.name("diagnostics.addon-test")
 			throw new Error(`Unknown test ids: ${missing.join(", ")}; create the test masters first.`);
 		}
 		const rawTests = order.payload.tests;
-		const current: string[] = is(TestListSchema, rawTests) ? [...rawTests] : [];
+		const current: string[] = z.safeParse(TestListSchema, rawTests).data ?? [];
 		const fresh = parsed.tests.filter((id) => !current.includes(id));
 		if (fresh.length === 0) {
 			throw new Error("All requested tests are already on this order.");
 		}
 		const rawCodes = order.payload.testCodes;
-		const codes: string[] = is(TestListSchema, rawCodes) ? [...rawCodes] : [];
+		const codes: string[] = z.safeParse(TestListSchema, rawCodes).data ?? [];
 		for (const row of known) {
 			if (fresh.includes(row.id) && !codes.includes(row.code)) {
 				codes.push(row.code);
@@ -62,7 +59,6 @@ export const addonTest = Workflow.name("diagnostics.addon-test")
 		}
 		const rawAddons = order.payload.addOns;
 		const addons: JsonValue[] = Array.isArray(rawAddons) ? [...rawAddons] : [];
-
 		await ctx.step.run("append-tests", async () => {
 			await ctx.db
 				.update(healthcareLabOrder)
@@ -83,7 +79,6 @@ export const addonTest = Workflow.name("diagnostics.addon-test")
 				})
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = { added: fresh, orderId: order.id };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

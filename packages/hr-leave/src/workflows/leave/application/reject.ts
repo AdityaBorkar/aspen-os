@@ -1,24 +1,21 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { leaveApplication } from "#/db-schemas";
 import { assertUpdated, fetchLeaveApplication, requireStatus } from "#/workflows/fetch";
 
-const InputSchema = object({
-	id: pipe(string(), minLength(1, "id is required")),
-	rejectedBy: pipe(string(), minLength(1, "rejectedBy is required")),
-	rejectionReason: pipe(string(), minLength(1, "rejectionReason is required")),
+const InputSchema = z.object({
+	id: z.string().min(1, "id is required"),
+	rejectedBy: z.string().min(1, "rejectedBy is required"),
+	rejectionReason: z.string().min(1, "rejectionReason is required"),
 });
-
 export const rejectLeaveApplication = Workflow.name("hr.leave.application.reject")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, rejectedBy, rejectionReason } = input;
-
 		const application = await fetchLeaveApplication(ctx.db, id);
 		requireStatus(application, ["draft", "pending"], `Leave application "${id}"`);
-
 		const [updated] = await ctx.db
 			.update(leaveApplication)
 			.set({
@@ -30,6 +27,5 @@ export const rejectLeaveApplication = Workflow.name("hr.leave.application.reject
 			})
 			.where(eq(leaveApplication.id, id))
 			.returning();
-
 		return assertUpdated(updated, `Leave application "${id}"`);
 	});

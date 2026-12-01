@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument } from "#/db-schemas/records";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -7,12 +7,11 @@ import { RECORDS_EVENTS } from "#/pubsub";
 import { AttachDocumentSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const DocsAttachInputSchema = object({ input: AttachDocumentSchema });
-
+const DocsAttachInputSchema = z.object({ input: AttachDocumentSchema });
 export const docsAttach = Workflow.name("healthcare.records.docs-attach")
 	.input(DocsAttachInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AttachDocumentSchema, input);
+		const parsed = z.parse(AttachDocumentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const allowedTypes = [
 			"pdf",

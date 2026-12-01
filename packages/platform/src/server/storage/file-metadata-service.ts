@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { fileMetadata } from "#/server/db/schema";
 import { context } from "#/server/utils";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export interface FileMetadataRow {
 	archived: boolean | null;

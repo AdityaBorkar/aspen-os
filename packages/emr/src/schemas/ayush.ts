@@ -1,45 +1,29 @@
-import {
-	array,
-	boolean,
-	integer,
-	maxLength,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema } from "#/schemas/utils";
 
-const requiredText = (label: string) => pipe(string(), minLength(1, `${label} is required`));
-
-const CreateAyushCaseSheetSchema = object({
-	agni: optional(pipe(string(), maxLength(500))),
+const requiredText = (label: string) => z.string().min(1, `${label} is required`);
+const CreateAyushCaseSheetSchema = z.object({
+	agni: z.optional(z.string().max(500)),
 	branchId: BranchIdSchema,
 	complaints: requiredText("Complaints"),
 	dosha: requiredText("Dosha"),
 	encounterId: requiredText("Encounter"),
-	history: optional(pipe(string(), maxLength(4000))),
-	koshtha: optional(picklist(["mrudu", "madhya", "krura"])),
-	mala: optional(pipe(string(), maxLength(500))),
+	history: z.optional(z.string().max(4000)),
+	koshtha: z.optional(z.enum(["mrudu", "madhya", "krura"])),
+	mala: z.optional(z.string().max(500)),
 	nadi: requiredText("Nadi"),
-	pathy: picklist(["ayurveda", "yoga", "unani", "siddha", "homeopathy"]),
+	pathy: z.enum(["ayurveda", "yoga", "unani", "siddha", "homeopathy"]),
 	patientId: requiredText("Patient"),
-	planLines: optional(
-		array(
-			object({
-				arm: picklist(["shodhana", "shamana"]),
-				detail: pipe(string(), minLength(1), maxLength(1000)),
+	planLines: z.optional(
+		z.array(
+			z.object({
+				arm: z.enum(["shodhana", "shamana"]),
+				detail: z.string().min(1).max(1000),
 			}),
 		),
 	),
-	prakriti: picklist([
+	prakriti: z.enum([
 		"vata",
 		"pitta",
 		"kapha",
@@ -49,190 +33,163 @@ const CreateAyushCaseSheetSchema = object({
 		"tridoshic",
 	]),
 });
-
-const UpdateAyushCaseSheetSchema = partial(CreateAyushCaseSheetSchema);
-
-const CreateRepertorizationSchema = object({
+const UpdateAyushCaseSheetSchema = CreateAyushCaseSheetSchema.partial();
+const CreateRepertorizationSchema = z.object({
 	branchId: BranchIdSchema,
 	caseId: requiredText("Case sheet"),
-	dose: optional(pipe(string(), maxLength(500))),
-	miasm: optional(picklist(["psora", "sycosis", "syphilis", "tubercular", "mixed"])),
+	dose: z.optional(z.string().max(500)),
+	miasm: z.optional(z.enum(["psora", "sycosis", "syphilis", "tubercular", "mixed"])),
 	patientId: requiredText("Patient"),
 	potency: requiredText("Potency"),
 	remedy: requiredText("Remedy"),
-	rubrics: pipe(array(requiredText("Rubric")), minLength(1, "Add at least one rubric")),
+	rubrics: z.array(requiredText("Rubric")).min(1, "Add at least one rubric"),
 });
-
-const UpdateRepertorizationSchema = partial(CreateRepertorizationSchema);
-
-const CreateFollowUpSchema = object({
+const UpdateRepertorizationSchema = CreateRepertorizationSchema.partial();
+const CreateFollowUpSchema = z.object({
 	branchId: BranchIdSchema,
 	caseId: requiredText("Case sheet"),
-	improvement: picklist(["worse", "same", "better", "resolved"]),
+	improvement: z.enum(["worse", "same", "better", "resolved"]),
 	notes: requiredText("Notes"),
 	patientId: requiredText("Patient"),
-	visitNo: pipe(number(), minValue(1, "Visit number must be at least 1")),
+	visitNo: z.number().min(1, "Visit number must be at least 1"),
 });
-
-const CreateAyushDiagnosisSchema = object({
+const CreateAyushDiagnosisSchema = z.object({
 	branchId: BranchIdSchema,
 	caseId: requiredText("Case sheet"),
 	encounterId: requiredText("Encounter"),
-	label: optional(pipe(string(), maxLength(500))),
+	label: z.optional(z.string().max(500)),
 	namasteCode: requiredText("NAMASTE code"),
 	patientId: requiredText("Patient"),
 	tm2Code: requiredText("TM2 code"),
 });
-
-const VitalsSchema = object({
-	bpDys: pipe(number(), minValue(0)),
-	bpSys: pipe(number(), minValue(0)),
-	pulse: pipe(number(), minValue(0)),
+const VitalsSchema = z.object({
+	bpDys: z.number().min(0),
+	bpSys: z.number().min(0),
+	pulse: z.number().min(0),
 });
-
-const BookNadiSchema = object({
+const BookNadiSchema = z.object({
 	branchId: BranchIdSchema,
-	caseId: optional(pipe(string(), minLength(1))),
+	caseId: z.optional(z.string().min(1)),
 	date: requiredText("Date"),
-	encounterId: optional(pipe(string(), minLength(1))),
+	encounterId: z.optional(z.string().min(1)),
 	facilityId: requiredText("Facility"),
-	findings: optional(pipe(string(), maxLength(2000))),
+	findings: z.optional(z.string().max(2000)),
 	patientId: requiredText("Patient"),
 	serviceId: requiredText("Service"),
 	slot: requiredText("Slot"),
 });
-
-const CreateTherapyPackageSchema = object({
+const CreateTherapyPackageSchema = z.object({
 	branchId: BranchIdSchema,
-	caseId: optional(pipe(string(), minLength(1))),
-	name: picklist(["panchakarma", "abhyanga", "shirodhara", "nasya", "basti", "other"]),
-	outcomeNote: optional(pipe(string(), maxLength(2000))),
+	caseId: z.optional(z.string().min(1)),
+	name: z.enum(["panchakarma", "abhyanga", "shirodhara", "nasya", "basti", "other"]),
+	outcomeNote: z.optional(z.string().max(2000)),
 	patientId: requiredText("Patient"),
-	procedures: optional(array(pipe(string(), minLength(1), maxLength(200)))),
-	status: picklist(["Active", "Paused", "Expired", "Completed"]),
-	totalSittings: pipe(number(), minValue(1, "Package needs at least 1 sitting")),
-	validDays: optional(pipe(number(), minValue(1))),
+	procedures: z.optional(z.array(z.string().min(1).max(200))),
+	status: z.enum(["Active", "Paused", "Expired", "Completed"]),
+	totalSittings: z.number().min(1, "Package needs at least 1 sitting"),
+	validDays: z.optional(z.number().min(1)),
 });
-
-const UpdateTherapyPackageSchema = partial(CreateTherapyPackageSchema);
-
-const ChargeLineSchema = object({
-	amount: pipe(number(), minValue(0, "Charge cannot be negative")),
+const UpdateTherapyPackageSchema = CreateTherapyPackageSchema.partial();
+const ChargeLineSchema = z.object({
+	amount: z.number().min(0, "Charge cannot be negative"),
 	label: requiredText("Charge label"),
 });
-
-const ConsumableLineSchema = object({
+const ConsumableLineSchema = z.object({
 	item: requiredText("Consumable"),
-	qty: pipe(number(), minValue(0, "Quantity cannot be negative")),
+	qty: z.number().min(0, "Quantity cannot be negative"),
 });
-
-const CreateTherapySittingSchema = object({
+const CreateTherapySittingSchema = z.object({
 	branchId: BranchIdSchema,
-	chargeLines: optional(array(ChargeLineSchema)),
-	consumables: optional(array(ConsumableLineSchema)),
+	chargeLines: z.optional(z.array(ChargeLineSchema)),
+	consumables: z.optional(z.array(ConsumableLineSchema)),
 	date: requiredText("Date"),
-	equipmentId: optional(pipe(string(), minLength(1))),
-	notes: optional(pipe(string(), maxLength(2000))),
+	equipmentId: z.optional(z.string().min(1)),
+	notes: z.optional(z.string().max(2000)),
 	packageId: requiredText("Therapy package"),
 	patientId: requiredText("Patient"),
 	postVitals: VitalsSchema,
 	preVitals: VitalsSchema,
-	roomId: optional(pipe(string(), minLength(1))),
-	status: picklist(["Booked", "Attended", "Missed"]),
-	therapistId: optional(pipe(string(), minLength(1))),
+	roomId: z.optional(z.string().min(1)),
+	status: z.enum(["Booked", "Attended", "Missed"]),
+	therapistId: z.optional(z.string().min(1)),
 });
-
-const UpdateTherapySittingSchema = partial(CreateTherapySittingSchema);
-
-const PauseExtendPackageSchema = object({
-	action: picklist(["pause", "resume", "extend", "complete"]),
-	extendDays: optional(pipe(number(), minValue(1))),
-	outcomeNote: optional(pipe(string(), maxLength(2000))),
+const UpdateTherapySittingSchema = CreateTherapySittingSchema.partial();
+const PauseExtendPackageSchema = z.object({
+	action: z.enum(["pause", "resume", "extend", "complete"]),
+	extendDays: z.optional(z.number().min(1)),
+	outcomeNote: z.optional(z.string().max(2000)),
 	packageId: requiredText("Therapy package"),
-	reason: optional(pipe(string(), maxLength(1000))),
+	reason: z.optional(z.string().max(1000)),
 });
-
-const CreateDietPlanSchema = object({
+const CreateDietPlanSchema = z.object({
 	branchId: BranchIdSchema,
-	caseId: optional(pipe(string(), minLength(1))),
+	caseId: z.optional(z.string().min(1)),
 	chart: requiredText("Diet chart"),
-	language: optional(pipe(string(), minLength(1))),
-	pathyVariant: optional(picklist(["ayurveda", "homeopathy", "allopathy", "dental"])),
+	language: z.optional(z.string().min(1)),
+	pathyVariant: z.optional(z.enum(["ayurveda", "homeopathy", "allopathy", "dental"])),
 	patientId: requiredText("Patient"),
 	validFrom: requiredText("Valid from"),
 	validTo: requiredText("Valid to"),
 });
-
-const UpdateDietPlanSchema = partial(CreateDietPlanSchema);
-
-const CreateYogaBatchSchema = object({
+const UpdateDietPlanSchema = CreateDietPlanSchema.partial();
+const CreateYogaBatchSchema = z.object({
 	branchId: BranchIdSchema,
-	capacity: pipe(number(), minValue(1, "Capacity must be at least 1")),
+	capacity: z.number().min(1, "Capacity must be at least 1"),
 	name: requiredText("Batch name"),
 	schedule: requiredText("Schedule"),
 });
-
-const UpdateYogaBatchSchema = partial(CreateYogaBatchSchema);
-
-const CreateYogaEnrollmentSchema = object({
+const UpdateYogaBatchSchema = CreateYogaBatchSchema.partial();
+const CreateYogaEnrollmentSchema = z.object({
 	batchId: requiredText("Yoga batch"),
 	branchId: BranchIdSchema,
 	patientId: requiredText("Patient"),
 });
-
-const YogaAttendanceSchema = object({
-	attended: boolean(),
+const YogaAttendanceSchema = z.object({
+	attended: z.boolean(),
 	batchId: requiredText("Yoga batch"),
 	branchId: BranchIdSchema,
 	date: requiredText("Date"),
 	patientId: requiredText("Patient"),
 });
-
-const AyushPrescriptionSchema = object({
-	anupana: optional(pipe(string(), maxLength(500))),
+const AyushPrescriptionSchema = z.object({
+	anupana: z.optional(z.string().max(500)),
 	branchId: BranchIdSchema,
-	caseId: optional(pipe(string(), minLength(1))),
+	caseId: z.optional(z.string().min(1)),
 	encounterId: requiredText("Encounter"),
-	items: pipe(
-		array(
-			object({
+	items: z
+		.array(
+			z.object({
 				dose: requiredText("Dose"),
 				drug: requiredText("Drug"),
-				kind: picklist(["classical", "proprietary"]),
+				kind: z.enum(["classical", "proprietary"]),
 			}),
-		),
-		minLength(1, "Add at least one medicine"),
-	),
+		)
+		.min(1, "Add at least one medicine"),
 	patientId: requiredText("Patient"),
 });
-
-const FollowUpGridSaveSchema = object({
+const FollowUpGridSaveSchema = z.object({
 	branchId: BranchIdSchema,
 	caseId: requiredText("Case sheet"),
-	improvement: picklist(["worse", "same", "better", "resolved"]),
+	improvement: z.enum(["worse", "same", "better", "resolved"]),
 	notes: requiredText("Notes"),
 	patientId: requiredText("Patient"),
-	visitNo: pipe(number(), minValue(1, "Visit number must be at least 1")),
+	visitNo: z.number().min(1, "Visit number must be at least 1"),
 });
-
-const FollowUpGridListSchema = object({
+const FollowUpGridListSchema = z.object({
 	branchId: BranchIdSchema,
 	caseId: requiredText("Case sheet"),
 });
-
-const PackageOutcomeSchema = object({
+const PackageOutcomeSchema = z.object({
 	branchId: BranchIdSchema,
 	outcomeNote: requiredText("Outcome note"),
 	packageId: requiredText("Therapy package"),
 });
-
-const AyushFiltersSchema = object({
+const AyushFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
 });
-
 export {
 	AyushFiltersSchema,
 	AyushPrescriptionSchema,
@@ -259,7 +216,6 @@ export {
 	UpdateYogaBatchSchema,
 	VitalsSchema,
 };
-
 export type {
 	AyushCaseSheetInput as CreateAyushCaseSheetInput,
 	AyushPrescriptionInput as CreateAyushPrescriptionInput,
@@ -285,28 +241,26 @@ export type {
 	YogaBatchInput as CreateYogaBatchInput,
 	YogaEnrollmentInput as CreateYogaEnrollmentInput,
 };
-
-type AyushCaseSheetInput = InferOutput<typeof CreateAyushCaseSheetSchema>;
-type UpdateAyushCaseSheetInput = InferOutput<typeof UpdateAyushCaseSheetSchema>;
-type RepertorizationInput = InferOutput<typeof CreateRepertorizationSchema>;
-type UpdateRepertorizationInput = InferOutput<typeof UpdateRepertorizationSchema>;
-type FollowUpInput = InferOutput<typeof CreateFollowUpSchema>;
-type AyushDiagnosisInput = InferOutput<typeof CreateAyushDiagnosisSchema>;
-type TherapyPackageInput = InferOutput<typeof CreateTherapyPackageSchema>;
-type UpdateTherapyPackageInput = InferOutput<typeof UpdateTherapyPackageSchema>;
-type TherapySittingInput = InferOutput<typeof CreateTherapySittingSchema>;
-type UpdateTherapySittingInput = InferOutput<typeof UpdateTherapySittingSchema>;
-type PauseExtendPackageInput = InferOutput<typeof PauseExtendPackageSchema>;
-type DietPlanInput = InferOutput<typeof CreateDietPlanSchema>;
-type UpdateDietPlanInput = InferOutput<typeof UpdateDietPlanSchema>;
-type YogaBatchInput = InferOutput<typeof CreateYogaBatchSchema>;
-type UpdateYogaBatchInput = InferOutput<typeof UpdateYogaBatchSchema>;
-type YogaEnrollmentInput = InferOutput<typeof CreateYogaEnrollmentSchema>;
-type AyushFiltersInput = InferOutput<typeof AyushFiltersSchema>;
-
-type BookNadiInput = InferOutput<typeof BookNadiSchema>;
-type AyushPrescriptionInput = InferOutput<typeof AyushPrescriptionSchema>;
-type FollowUpGridSaveInput = InferOutput<typeof FollowUpGridSaveSchema>;
-type FollowUpGridListInput = InferOutput<typeof FollowUpGridListSchema>;
-type PackageOutcomeInput = InferOutput<typeof PackageOutcomeSchema>;
-type YogaAttendanceInput = InferOutput<typeof YogaAttendanceSchema>;
+type AyushCaseSheetInput = z.infer<typeof CreateAyushCaseSheetSchema>;
+type UpdateAyushCaseSheetInput = z.infer<typeof UpdateAyushCaseSheetSchema>;
+type RepertorizationInput = z.infer<typeof CreateRepertorizationSchema>;
+type UpdateRepertorizationInput = z.infer<typeof UpdateRepertorizationSchema>;
+type FollowUpInput = z.infer<typeof CreateFollowUpSchema>;
+type AyushDiagnosisInput = z.infer<typeof CreateAyushDiagnosisSchema>;
+type TherapyPackageInput = z.infer<typeof CreateTherapyPackageSchema>;
+type UpdateTherapyPackageInput = z.infer<typeof UpdateTherapyPackageSchema>;
+type TherapySittingInput = z.infer<typeof CreateTherapySittingSchema>;
+type UpdateTherapySittingInput = z.infer<typeof UpdateTherapySittingSchema>;
+type PauseExtendPackageInput = z.infer<typeof PauseExtendPackageSchema>;
+type DietPlanInput = z.infer<typeof CreateDietPlanSchema>;
+type UpdateDietPlanInput = z.infer<typeof UpdateDietPlanSchema>;
+type YogaBatchInput = z.infer<typeof CreateYogaBatchSchema>;
+type UpdateYogaBatchInput = z.infer<typeof UpdateYogaBatchSchema>;
+type YogaEnrollmentInput = z.infer<typeof CreateYogaEnrollmentSchema>;
+type AyushFiltersInput = z.infer<typeof AyushFiltersSchema>;
+type BookNadiInput = z.infer<typeof BookNadiSchema>;
+type AyushPrescriptionInput = z.infer<typeof AyushPrescriptionSchema>;
+type FollowUpGridSaveInput = z.infer<typeof FollowUpGridSaveSchema>;
+type FollowUpGridListInput = z.infer<typeof FollowUpGridListSchema>;
+type PackageOutcomeInput = z.infer<typeof PackageOutcomeSchema>;
+type YogaAttendanceInput = z.infer<typeof YogaAttendanceSchema>;

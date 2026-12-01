@@ -1,4 +1,4 @@
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsProvider } from "#/server/comms/db-schemas";
 import { PROVIDER_EVENTS } from "#/server/comms/pubsub";
@@ -8,15 +8,13 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import type { KvStoreUnit } from "#/server/kv-store";
 import { Workflow } from "#/server/workflows";
 
-const CreateInputSchema = object({ input: CreateProviderSchema });
-
+const CreateInputSchema = z.object({ input: CreateProviderSchema });
 export function createProvider(kvStore: KvStoreUnit) {
 	return Workflow.name("comms.provider.create")
 		.input(CreateInputSchema)
 		.handler(async ({ input }, ctx) => {
 			const credentialRef = `comms:provider:${crypto.randomUUID()}:credential`;
 			await ctx.step.run("store-credential", () => kvStore.set(credentialRef, input.credential, 0));
-
 			const [row] = await ctx.db
 				.insert(commsProvider)
 				.values({
@@ -27,11 +25,9 @@ export function createProvider(kvStore: KvStoreUnit) {
 					name: input.name,
 				})
 				.returning();
-
 			if (!row) {
 				throw new Error("Failed to create provider.");
 			}
-
 			await auditAndPublish(ctx, {
 				action: AUDIT_ACTION.CREATED,
 				crudAction: "create",
@@ -45,7 +41,6 @@ export function createProvider(kvStore: KvStoreUnit) {
 				},
 				newState: { kind: row.kind, name: row.name },
 			});
-
 			return row;
 		});
 }

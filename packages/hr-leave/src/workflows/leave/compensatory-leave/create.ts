@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { compensatoryLeaveRequest } from "#/db-schemas";
 import { CreateCompensatoryLeaveSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateCompensatoryLeaveSchema,
 });
-
 export const createCompensatoryLeave = Workflow.name("hr.leave.compensatory-leave.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(compensatoryLeaveRequest)
 			.values({
@@ -23,6 +21,5 @@ export const createCompensatoryLeave = Workflow.name("hr.leave.compensatory-leav
 				work_date: parsed.workDate,
 			})
 			.returning();
-
 		return result;
 	});

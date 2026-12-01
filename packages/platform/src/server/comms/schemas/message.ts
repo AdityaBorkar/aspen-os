@@ -1,28 +1,22 @@
-import { integer, number, object, optional, pipe } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ChannelTypeSchema, MessageStatusSchema } from "#/server/comms/schemas/enums";
 import { IdSchema } from "#/server/comms/schemas/utils";
 
-export const MessageFiltersSchema = object({
-	channelId: optional(IdSchema),
-	channelType: optional(ChannelTypeSchema),
-	limit: optional(pipe(number(), integer())),
-	notificationId: optional(IdSchema),
-	offset: optional(pipe(number(), integer())),
-	status: optional(MessageStatusSchema),
+export const MessageFiltersSchema = z.object({
+	channelId: z.optional(IdSchema),
+	channelType: z.optional(ChannelTypeSchema),
+	limit: z.optional(z.number().int()),
+	notificationId: z.optional(IdSchema),
+	offset: z.optional(z.number().int()),
+	status: z.optional(MessageStatusSchema),
 });
-
-export type MessageFilters = InferOutput<typeof MessageFiltersSchema>;
-
-export const ListMessagesSchema = object({
-	filters: optional(MessageFiltersSchema),
+export type MessageFilters = z.infer<typeof MessageFiltersSchema>;
+export const ListMessagesSchema = z.object({
+	filters: z.optional(MessageFiltersSchema),
 });
-
-export type ListMessagesInput = InferOutput<typeof ListMessagesSchema>;
-
-export const RetryMessageSchema = object({
+export type ListMessagesInput = z.infer<typeof ListMessagesSchema>;
+export const RetryMessageSchema = z.object({
 	id: IdSchema,
 });
-
-export type RetryMessageInput = InferOutput<typeof RetryMessageSchema>;
+export type RetryMessageInput = z.infer<typeof RetryMessageSchema>;

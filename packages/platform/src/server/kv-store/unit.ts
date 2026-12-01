@@ -1,5 +1,5 @@
 import { eq, like, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { DatabaseUnit } from "#/server/db";
 import * as db_schema from "#/server/db/schema";
@@ -7,7 +7,7 @@ import type { JsonValue } from "#/server/types";
 import { context } from "#/server/utils";
 import type { KvStoreConfig } from "./types";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export class KvStoreUnit {
 	readonly $name = "kvStore" as const;
@@ -18,7 +18,7 @@ export class KvStoreUnit {
 	private readonly prefix: string;
 
 	constructor(config: KvStoreConfig, { db }: { db: DatabaseUnit<any> }) {
-		// SAFETY: the DatabaseUnit db is a valid postgres-js drizzle instance.
+		// SAFETY: the DatabaseUnit db is a valid built-in Postgres drizzle instance.
 		this.db = db.db;
 		this.defaultTtl = config.defaultTtl ?? 3600;
 		this.prefix = config.keyPrefix ?? "";

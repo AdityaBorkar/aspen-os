@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsNotification } from "#/server/comms/db-schemas";
 import { NOTIFICATION_EVENTS } from "#/server/comms/pubsub";
@@ -9,8 +9,7 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { fetchNotificationStep } from "#/server/comms/workflow-steps/fetch-notification";
 import { Workflow } from "#/server/workflows";
 
-const MarkReadInputSchema = object({ input: object({ id: IdSchema }) });
-
+const MarkReadInputSchema = z.object({ input: z.object({ id: IdSchema }) });
 export const markRead = Workflow.name("comms.notification.mark-read")
 	.input(MarkReadInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -18,18 +17,15 @@ export const markRead = Workflow.name("comms.notification.mark-read")
 		if (current.status === "read") {
 			return current;
 		}
-
 		const at = new Date();
 		const [updated] = await ctx.db
 			.update(commsNotification)
 			.set({ read_at: at, status: "read", updated_at: at })
 			.where(eq(commsNotification.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Notification with id "${input.id}" not found.`);
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.MARKED_READ,
 			crudAction: "update",
@@ -40,6 +36,5 @@ export const markRead = Workflow.name("comms.notification.mark-read")
 				topic: NOTIFICATION_EVENTS.READ,
 			},
 		});
-
 		return updated;
 	});

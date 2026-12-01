@@ -1,7 +1,7 @@
 import type { AuditUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { number, safeParse } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import {
 	dmsClass,
@@ -21,12 +21,10 @@ import { getSetting } from "#/workflow-steps/settings-service";
 
 export interface PurgeDeps {
 	audit: AuditUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
-
 export const AUTO_PURGE_CRON = "30 3 * * *";
-
 export async function registerPurgeSchedule(pubsub: PubSubUnit): Promise<string> {
 	await pubsub.schedule({
 		cron: AUTO_PURGE_CRON,
@@ -36,10 +34,13 @@ export async function registerPurgeSchedule(pubsub: PubSubUnit): Promise<string>
 	});
 	return SCHEDULED_JOBS.AUTO_PURGE;
 }
-
 export async function unregisterPurgeSchedule(
 	topic: string | null,
-	{ pubsub }: { pubsub: PubSubUnit },
+	{
+		pubsub,
+	}: {
+		pubsub: PubSubUnit;
+	},
 ): Promise<void> {
 	if (!topic) {
 		return;
@@ -51,17 +52,12 @@ export async function unregisterPurgeSchedule(
 		// Best-effort
 	}
 }
-
 export async function registerPurgeHandler(topic: string, deps: PurgeDeps): Promise<void> {
 	await deps.pubsub.subscribe(topic, async () => {
 		await runAutoPurge(deps);
 	});
 }
-
-async function resolveRetentionDays(
-	db: PostgresJsDatabase,
-	classId: string | null,
-): Promise<number> {
+async function resolveRetentionDays(db: PostgresDatabase, classId: string | null): Promise<number> {
 	if (classId) {
 		const [cls] = await db
 			.select({ retentionDays: dmsClass.retention_days })
@@ -73,11 +69,10 @@ async function resolveRetentionDays(
 		}
 	}
 	const val = await getSetting(db, SETTING_KEYS.DEFAULT_RETENTION_DAYS);
-	const parsed = safeParse(number(), val);
-	return parsed.success ? parsed.output : 180;
+	const parsed = z.safeParse(z.number(), val);
+	return parsed.success ? parsed.data : 180;
 }
-
-export async function isFileHeld(db: PostgresJsDatabase, fileId: string): Promise<boolean> {
+export async function isFileHeld(db: PostgresDatabase, fileId: string): Promise<boolean> {
 	const [hold] = await db
 		.select({ id: dmsLegalHold.id })
 		.from(dmsLegalHold)
@@ -85,9 +80,8 @@ export async function isFileHeld(db: PostgresJsDatabase, fileId: string): Promis
 		.limit(1);
 	return Boolean(hold);
 }
-
 export async function getHeldFileIds(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	fileIds: string[],
 ): Promise<Set<string>> {
 	if (fileIds.length === 0) {
@@ -99,14 +93,13 @@ export async function getHeldFileIds(
 		.where(and(inArray(dmsLegalHold.file_id, fileIds), isNull(dmsLegalHold.released_at)));
 	return new Set(rows.map((row) => row.fileId));
 }
-
 /**
  * Permanently deletes a file: removes the current and every version object and
  * cascades version rows, labels, shares, public links, and legal holds.
  * Returns an array of storage keys that were freed.
  */
 export async function deleteFilePermanently(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	fileId: string,
 ): Promise<string[]> {
 	const [current] = await db
@@ -114,12 +107,10 @@ export async function deleteFilePermanently(
 		.from(dmsFile)
 		.where(eq(dmsFile.id, fileId))
 		.limit(1);
-
 	const versionKeys = await db
 		.select({ storageKey: dmsFileVersion.storage_key })
 		.from(dmsFileVersion)
 		.where(eq(dmsFileVersion.file_id, fileId));
-
 	const keys = [current?.storageKey, ...versionKeys.map((version) => version.storageKey)].filter(
 		(key): key is string => Boolean(key),
 	);
@@ -132,7 +123,6 @@ export async function deleteFilePermanently(
 			}
 		}),
 	);
-
 	await db.transaction(async (tx) => {
 		await Promise.all([
 			tx
@@ -149,41 +139,38 @@ export async function deleteFilePermanently(
 			tx.delete(dmsFile).where(eq(dmsFile.id, fileId)),
 		]);
 	});
-
 	return keys;
 }
-
 /**
  * Permanently deletes a folder and its entire subtree: every descendant
  * folder row and every descendant file (storage + rows). Files under an
  * active legal hold are skipped and left in place.
  */
 export async function deleteFolderPermanently(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	folderId: string,
-): Promise<{ folders: string[]; files: string[] }> {
+): Promise<{
+	folders: string[];
+	files: string[];
+}> {
 	const [folder] = await db
 		.select({ path: dmsFolder.path })
 		.from(dmsFolder)
 		.where(eq(dmsFolder.id, folderId))
 		.limit(1);
-
 	if (!folder) {
 		return { files: [], folders: [] };
 	}
-
 	const prefix = `${folder.path}/%`;
 	const descendantFolderRows = await db
 		.select({ id: dmsFolder.id })
 		.from(dmsFolder)
 		.where(sql`${dmsFolder.path} like ${prefix}`);
 	const allFolderIds = [folderId, ...descendantFolderRows.map((row) => row.id)];
-
 	const descendantFiles = await db
 		.select({ id: dmsFile.id })
 		.from(dmsFile)
 		.where(sql`${dmsFile.path} like ${prefix}`);
-
 	const filesPurged: string[] = [];
 	const heldIds = await getHeldFileIds(
 		db,
@@ -198,12 +185,9 @@ export async function deleteFolderPermanently(
 		filesPurged.push(file.id);
 	}
 	// oxlint-enable eslint/no-await-in-loop
-
 	await db.delete(dmsFolder).where(inArray(dmsFolder.id, allFolderIds));
-
 	return { files: filesPurged, folders: allFolderIds };
 }
-
 /**
  * Retention-based auto-purge: trashed/expired files past their resolved
  * retention window (class override, else settings default) and trashed
@@ -225,12 +209,10 @@ export async function runAutoPurge(deps: PurgeDeps): Promise<number> {
 		})
 		.from(dmsFile)
 		.where(or(eq(dmsFile.status, "trashed"), eq(dmsFile.status, "expired")));
-
 	const heldIds = await getHeldFileIds(
 		deps.db,
 		files.map((file) => file.id),
 	);
-
 	const AUTO_PURGE_BATCH_SIZE = 20;
 	let purged = 0;
 	// oxlint-disable eslint/no-await-in-loop
@@ -241,20 +223,16 @@ export async function runAutoPurge(deps: PurgeDeps): Promise<number> {
 				if (heldIds.has(file.id)) {
 					return false;
 				}
-
 				const retentionDays = await resolveRetentionDays(deps.db, file.classId);
 				const anchor = file.deletedAt ?? file.expiredAt;
 				if (!anchor) {
 					return false;
 				}
-
 				const cutoff = new Date(anchor.getTime() + retentionDays * 24 * 60 * 60 * 1000);
 				if (cutoff > new Date()) {
 					return false;
 				}
-
 				const keys = await deleteFilePermanently(deps.db, file.id);
-
 				await deps.audit.write({
 					action: "purged",
 					crudAction: "delete",
@@ -262,19 +240,16 @@ export async function runAutoPurge(deps: PurgeDeps): Promise<number> {
 					entityType: "dms:file",
 					metadata: { storageKey: keys[0] ?? null },
 				});
-
 				await deps.pubsub.publish(FILE_EVENTS.PURGED, {
 					fileId: file.id,
 					storageKey: keys[0] ?? "",
 				});
-
 				return true;
 			}),
 		);
 		purged += results.filter(Boolean).length;
 	}
 	// oxlint-enable eslint/no-await-in-loop
-
 	const config = getDmsConfig();
 	const folderCutoff = new Date(Date.now() - config.trashRetentionDays * 24 * 60 * 60 * 1000);
 	const folders = await deps.db
@@ -287,7 +262,6 @@ export async function runAutoPurge(deps: PurgeDeps): Promise<number> {
 				lt(dmsFolder.trashed_at, folderCutoff),
 			),
 		);
-
 	let folderCount = 0;
 	// oxlint-disable eslint/no-await-in-loop
 	for (const folder of folders) {
@@ -298,16 +272,14 @@ export async function runAutoPurge(deps: PurgeDeps): Promise<number> {
 		folderCount += result.folders.length;
 	}
 	// oxlint-enable eslint/no-await-in-loop
-
 	return purged + folderCount;
 }
-
 /**
  * Prunes oldest versions beyond `maxVersions` for a file. Versions under an
  * active legal hold are never pruned.
  */
 export async function pruneVersions(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	fileId: string,
 	maxVersions: number,
 ): Promise<string[]> {
@@ -320,16 +292,13 @@ export async function pruneVersions(
 		.from(dmsFileVersion)
 		.where(eq(dmsFileVersion.file_id, fileId))
 		.orderBy(desc(dmsFileVersion.version));
-
 	if (versions.length <= maxVersions) {
 		return [];
 	}
-
 	const held = await isFileHeld(db, fileId);
 	if (held) {
 		return [];
 	}
-
 	const toPrune = versions.slice(maxVersions);
 	const ids = toPrune.map((version) => version.id);
 	await Promise.all(

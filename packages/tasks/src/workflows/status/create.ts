@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { status } from "#/db-schemas/status";
 import { CreateStatusSchema } from "#/types";
 import { unsetDefaultProjectStatus } from "#/workflows/utils";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateStatusSchema,
 });
-
 export const createStatus = Workflow.name("status.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		if (input.isDefault) {
 			await unsetDefaultProjectStatus(ctx.db, input.projectId ?? null);
 		}
-
 		const [result] = await ctx.db
 			.insert(status)
 			.values({
@@ -28,6 +26,5 @@ export const createStatus = Workflow.name("status.create")
 				sort_order: input.sortOrder ?? 0,
 			})
 			.returning();
-
 		return result;
 	});

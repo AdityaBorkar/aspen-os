@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { project } from "#/db-schemas/project";
 import { IdSchema } from "#/types";
@@ -8,7 +8,7 @@ import { PROJECT_STATUS } from "#/utils/constants";
 import { fetchProjectStep } from "#/workflow-steps/fetch-project";
 
 export const restoreProject = Workflow.name("project.restore")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async ({ id }, ctx) => {
 		await ctx.step.run(fetchProjectStep, { id });
 		const [updated] = await ctx.db

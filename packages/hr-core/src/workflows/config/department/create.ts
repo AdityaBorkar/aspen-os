@@ -1,23 +1,20 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { department } from "#/db-schemas";
 import { CreateDepartmentSchema } from "#/types";
 import { validateParentDepartment } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateDepartmentSchema,
 });
-
 export const createDepartment = Workflow.name("hr.config.department.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		if (parsed.parentDepartment) {
 			await validateParentDepartment(ctx.db, parsed.parentDepartment);
 		}
-
 		const [result] = await ctx.db
 			.insert(department)
 			.values({
@@ -30,6 +27,5 @@ export const createDepartment = Workflow.name("hr.config.department.create")
 				parent_department: parsed.parentDepartment ?? null,
 			})
 			.returning();
-
 		return result;
 	});

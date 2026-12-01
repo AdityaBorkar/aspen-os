@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { commsSetting } from "#/server/comms/db-schemas";
 import { SETTING_KEYS } from "#/server/comms/utils/constants";
 import type { JsonValue } from "#/server/types";
 
-type DB = PostgresJsDatabase;
+type DB = PostgresDatabase;
 
 export async function getSetting(db: DB, key: string): Promise<JsonValue | null> {
 	const [row] = await db

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { array, minLength, object, optional, parse, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareNursingTask } from "#/db-schemas/nursing";
 import { NURSING_ORDER_MIRROR_VERSION } from "#/fhir/event-hint";
@@ -7,30 +7,28 @@ import { NURSING_EVENTS } from "#/pubsub";
 import { BranchIdSchema } from "#/schemas/utils";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const MirrorOrdersSchema = object({
+const MirrorOrdersSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(string()),
-	orders: optional(
-		array(
-			object({
-				dueAt: optional(string()),
-				encounterId: optional(string()),
-				kind: optional(string(), "general"),
-				orderId: optional(string()),
-				patientId: pipe(string(), minLength(1)),
-				title: pipe(string(), minLength(1)),
+	encounterId: z.optional(z.string()),
+	orders: z.optional(
+		z.array(
+			z.object({
+				dueAt: z.optional(z.string()),
+				encounterId: z.optional(z.string()),
+				kind: z.optional(z.string()).default("general"),
+				orderId: z.optional(z.string()),
+				patientId: z.string().min(1),
+				title: z.string().min(1),
 			}),
 		),
 	),
-	patientId: optional(string()),
+	patientId: z.optional(z.string()),
 });
-
-const TasksFromOrdersInputSchema = object({ input: MirrorOrdersSchema });
-
+const TasksFromOrdersInputSchema = z.object({ input: MirrorOrdersSchema });
 export const tasksFromOrders = Workflow.name("inpatient.nursing.tasks-from-orders")
 	.input(TasksFromOrdersInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MirrorOrdersSchema, input);
+		const parsed = z.parse(MirrorOrdersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const orders = (parsed.orders ?? []).filter((order) => {
 			if (parsed.encounterId && order.encounterId && parsed.encounterId !== order.encounterId) {

@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { timeEntry } from "#/db-schemas/time-entry";
 import { IdSchema, UpdateTimeEntrySchema } from "#/types";
 import { fetchTimeEntryStep } from "#/workflow-steps/fetch-time-entry";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	id: IdSchema,
 	patch: UpdateTimeEntrySchema,
 });
-
 export const updateTimeEntry = Workflow.name("time-entry.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, patch }, ctx) => {
 		await ctx.step.run(fetchTimeEntryStep, { id });
-
 		const [updated] = await ctx.db
 			.update(timeEntry)
 			.set({
@@ -26,6 +24,5 @@ export const updateTimeEntry = Workflow.name("time-entry.update")
 			})
 			.where(eq(timeEntry.id, id))
 			.returning();
-
 		return updated;
 	});

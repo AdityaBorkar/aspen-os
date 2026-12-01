@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { UOM_CATEGORY } from "#/constants";
 import type { UomCategory } from "#/constants";
@@ -23,7 +23,6 @@ interface SeedRow {
 	name: string;
 	symbol: string;
 }
-
 const SEEDS = {
 	[UOM_CATEGORY.AREA]: [],
 	[UOM_CATEGORY.COUNT]: [
@@ -272,19 +271,16 @@ const SEEDS = {
 		},
 	],
 } satisfies Record<UomCategory, SeedRow[]>;
-
 export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
-	.input(object({}))
+	.input(z.object({}))
 	.handler(async (_input, ctx) => {
 		let created = 0;
 		let skipped = 0;
-
 		// SAFETY: SEEDS keys are exactly the UOM_CATEGORY values, so entries always pair a valid category with its rows.
 		const entries = Object.entries(SEEDS) as [UomCategory, SeedRow[]][];
 		// oxlint-disable eslint/no-await-in-loop
 		for (const [category, rows] of entries) {
 			let baseId: string | null = null;
-
 			for (const row of rows.toSorted(
 				(left, right) => Number(right.isBaseUnit) - Number(left.isBaseUnit),
 			)) {
@@ -296,7 +292,6 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 						.limit(1);
 					return found ?? null;
 				});
-
 				if (existing) {
 					skipped += 1;
 					if (row.isBaseUnit) {
@@ -304,7 +299,6 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 					}
 					continue;
 				}
-
 				await ctx.step.run(`assert-${row.code}-unique`, () =>
 					assertCodeUnique({
 						code: row.code,
@@ -313,7 +307,6 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 						table: masterUnitOfMeasure,
 					}),
 				);
-
 				const [unit] = await ctx.step.run(`insert-${row.code}`, async () =>
 					ctx.db
 						.insert(masterUnitOfMeasure)
@@ -334,16 +327,13 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 						})
 						.returning(),
 				);
-
 				if (!unit) {
 					throw new Error(`Failed to seed unit "${row.code}".`);
 				}
 				created += 1;
-
 				if (row.isBaseUnit) {
 					baseId = unit.id;
 				}
-
 				await ctx.step.run(`version-${row.code}`, () =>
 					recordUomVersion({
 						conversionFactor: unit.conversion_factor,
@@ -354,7 +344,6 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 						uomId: unit.id,
 					}),
 				);
-
 				if (row.isDefault) {
 					await ctx.step.run(`default-${row.code}`, () =>
 						assignCategoryDefault({ category, db: ctx.db, id: unit.id }),
@@ -363,7 +352,6 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 			}
 		}
 		// oxlint-enable eslint/no-await-in-loop
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -373,6 +361,5 @@ export const seedUnitsOfMeasure = Workflow.name("masters.unit-of-measure.seed")
 				newState: { created, skipped },
 			});
 		});
-
 		return { created, skipped };
 	});

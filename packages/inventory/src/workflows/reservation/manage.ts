@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq, inArray } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryReservationEntry } from "#/db-schemas/reservation-entry";
 import { RESERVATION_EVENTS } from "#/pubsub";
@@ -28,11 +28,10 @@ export async function checkReservationAvailability(
 		throw new Error(`Cannot reserve ${qty} units: only ${available} available.`);
 	}
 }
-
 export const createReservation = Workflow.name("inventory.reservation.create")
-	.input(object({ input: CreateReservationSchema }))
+	.input(z.object({ input: CreateReservationSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateReservationSchema, input);
+		const parsed = z.parse(CreateReservationSchema, input);
 		const reservation = await ctx.db.transaction(async (tx) => {
 			const setting = await getEffectiveSetting(tx);
 			if (!setting.enableStockReservation) {
@@ -40,7 +39,6 @@ export const createReservation = Workflow.name("inventory.reservation.create")
 			}
 			await requireWarehouse(tx, parsed.warehouseId);
 			await checkReservationAvailability(tx, parsed.itemId, parsed.warehouseId, parsed.reservedQty);
-
 			const [row] = await tx
 				.insert(inventoryReservationEntry)
 				.values({
@@ -55,7 +53,6 @@ export const createReservation = Workflow.name("inventory.reservation.create")
 				.returning();
 			return assertReturned(row, "Failed to create reservation.");
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -63,24 +60,20 @@ export const createReservation = Workflow.name("inventory.reservation.create")
 			entityType: AUDIT_ENTITY_TYPE.RESERVATION,
 			newState: { id: reservation.id, item_id: reservation.item_id, status: reservation.status },
 		});
-
 		await ctx.pubsub.publish(RESERVATION_EVENTS.CREATED, {
 			itemId: reservation.item_id,
 			reservationId: reservation.id,
 			warehouseId: reservation.warehouse_id,
 		});
-
 		return reservation;
 	});
-
 export const getReservation = Workflow.name("inventory.reservation.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => ctx.step.run(fetchReservationStep, { id: input.id }));
-
 export const listReservations = Workflow.name("inventory.reservation.list")
-	.input(object({ filters: ReservationFiltersSchema }))
+	.input(z.object({ filters: ReservationFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(ReservationFiltersSchema, filters);
+		const parsed = z.parse(ReservationFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (parsed.itemId) {
 			conditions.push(eq(inventoryReservationEntry.item_id, parsed.itemId));
@@ -103,11 +96,10 @@ export const listReservations = Workflow.name("inventory.reservation.list")
 			.offset(offset);
 		return rows;
 	});
-
 export const consumeReservation = Workflow.name("inventory.reservation.consume")
-	.input(object({ input: ConsumeReservationSchema }))
+	.input(z.object({ input: ConsumeReservationSchema }))
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ConsumeReservationSchema, input);
+		const parsed = z.parse(ConsumeReservationSchema, input);
 		const updated = await ctx.db.transaction(async (tx) => {
 			const current = await ctx.step.run(fetchReservationStep, { id: parsed.id });
 			if (current.status === "delivered" || current.status === "cancelled") {
@@ -119,7 +111,6 @@ export const consumeReservation = Workflow.name("inventory.reservation.consume")
 			}
 			const deliveredQty = current.delivered_qty + parsed.qty;
 			const status = deliveredQty >= current.reserved_qty ? "delivered" : "partially_delivered";
-
 			const [row] = await tx
 				.update(inventoryReservationEntry)
 				.set({ delivered_qty: deliveredQty, status, updated_at: new Date() })
@@ -127,7 +118,6 @@ export const consumeReservation = Workflow.name("inventory.reservation.consume")
 				.returning();
 			return assertReturned(row, "Failed to consume reservation.");
 		});
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CONSUMED,
 			crudAction: "update",
@@ -135,19 +125,16 @@ export const consumeReservation = Workflow.name("inventory.reservation.consume")
 			entityType: AUDIT_ENTITY_TYPE.RESERVATION,
 			newState: { delivered_qty: updated.delivered_qty, id: parsed.id, status: updated.status },
 		});
-
 		await ctx.pubsub.publish(RESERVATION_EVENTS.CONSUMED, {
 			consumedQty: parsed.qty,
 			itemId: updated.item_id,
 			reservationId: parsed.id,
 			warehouseId: updated.warehouse_id,
 		});
-
 		return updated;
 	});
-
 export const releaseReservation = Workflow.name("inventory.reservation.release")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchReservationStep, { id: input.id });
 		if (current.status === "cancelled") {
@@ -162,7 +149,6 @@ export const releaseReservation = Workflow.name("inventory.reservation.release")
 			.where(eq(inventoryReservationEntry.id, input.id))
 			.returning();
 		const next = assertReturned(updated, "Failed to release reservation.");
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.RELEASED,
 			crudAction: "update",
@@ -170,25 +156,21 @@ export const releaseReservation = Workflow.name("inventory.reservation.release")
 			entityType: AUDIT_ENTITY_TYPE.RESERVATION,
 			newState: { id: input.id, status: "cancelled" },
 		});
-
 		await ctx.pubsub.publish(RESERVATION_EVENTS.RELEASED, {
 			itemId: next.item_id,
 			reservationId: input.id,
 			warehouseId: next.warehouse_id,
 		});
-
 		return next;
 	});
-
 export interface ReleaseManyResult {
 	released: (typeof inventoryReservationEntry.$inferSelect)[];
 	skipped: string[];
 }
-
 export const releaseManyReservations = Workflow.name("inventory.reservation.release-many")
-	.input(object({ input: ReleaseReservationsSchema }))
+	.input(z.object({ input: ReleaseReservationsSchema }))
 	.handler(async ({ input }, ctx): Promise<ReleaseManyResult> => {
-		const parsed = parse(ReleaseReservationsSchema, input);
+		const parsed = z.parse(ReleaseReservationsSchema, input);
 		const currents = [];
 		for (const id of parsed.ids) {
 			currents.push(await ctx.step.run(fetchReservationStep, { id }));

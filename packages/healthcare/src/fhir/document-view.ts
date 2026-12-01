@@ -1,5 +1,4 @@
-import { boolean, is, object, optional } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcareClinicalDocument } from "#/db-schemas/records";
 import type { FhirExtensionInput } from "./fhir-extension";
@@ -12,14 +11,12 @@ export interface FhirDocumentFile {
 	id: string;
 	url: string;
 }
-
 export interface FhirDocumentAttachment {
 	contentType: string | null;
 	creation: string;
 	title: string | null;
 	url: string;
 }
-
 export interface FhirDocumentReferenceView {
 	author: string[];
 	category: string;
@@ -36,13 +33,10 @@ export interface FhirDocumentReferenceView {
 	type: string;
 	verifier: string | null;
 }
-
-const DocumentFhirOverlaySchema = object({
-	superseded: optional(boolean()),
+const DocumentFhirOverlaySchema = z.object({
+	superseded: z.optional(z.boolean()),
 });
-
-type DocumentFhirOverlay = InferOutput<typeof DocumentFhirOverlaySchema>;
-
+type DocumentFhirOverlay = z.infer<typeof DocumentFhirOverlaySchema>;
 function readOverlay(payload: HealthcareClinicalDocument["payload"]): DocumentFhirOverlay | null {
 	if (payload === null || payload === undefined) {
 		return null;
@@ -51,9 +45,8 @@ function readOverlay(payload: HealthcareClinicalDocument["payload"]): DocumentFh
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return null;
 	}
-	return is(DocumentFhirOverlaySchema, raw) ? raw : null;
+	return z.safeParse(DocumentFhirOverlaySchema, raw).data ?? null;
 }
-
 function mapDocStatus(docStatus: string | null, verified: boolean): DocStatusCanonical {
 	if (docStatus !== null) {
 		const normalized = docStatus.trim().toLowerCase();
@@ -72,7 +65,6 @@ function mapDocStatus(docStatus: string | null, verified: boolean): DocStatusCan
 	}
 	return verified ? DOC_STATUS_MAP.FINAL : DOC_STATUS_MAP.PRELIMINARY;
 }
-
 function mapDocrefStatus(
 	docStatus: string | null,
 	overlay: DocumentFhirOverlay | null,
@@ -91,14 +83,12 @@ function mapDocrefStatus(
 	}
 	return DOCREF_STATUS_MAP.CURRENT;
 }
-
 export function toFhirDocumentReferenceView(
 	pointer: HealthcareClinicalDocument,
 	file: FhirDocumentFile,
 ): FhirDocumentReferenceView {
 	const overlay = readOverlay(pointer.payload);
 	const category = pointer.category_code ?? pointer.file_type;
-
 	return {
 		author: pointer.uploaded_by === null ? [] : [pointer.uploaded_by],
 		category,

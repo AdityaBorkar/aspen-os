@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, gte } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareIoEntry } from "#/db-schemas/nursing";
 import { NURSING_EVENTS } from "#/pubsub";
 import { RecordIoSchema } from "#/schemas/nursing";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const IoChartInputSchema = object({ input: RecordIoSchema });
-
+const IoChartInputSchema = z.object({ input: RecordIoSchema });
 export const ioChart = Workflow.name("inpatient.nursing.io-chart")
 	.input(IoChartInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RecordIoSchema, input);
+		const parsed = z.parse(RecordIoSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-io", async () =>
 			ctx.db

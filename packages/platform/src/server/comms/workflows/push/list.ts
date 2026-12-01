@@ -1,12 +1,11 @@
 import { desc, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsPushSubscription } from "#/server/comms/db-schemas";
 import { ListPushSubscriptionsSchema } from "#/server/comms/schemas/push";
 import { Workflow } from "#/server/workflows";
 
-const ListInputSchema = object({ input: ListPushSubscriptionsSchema });
-
+const ListInputSchema = z.object({ input: ListPushSubscriptionsSchema });
 /**
  * Lists the acting user's push subscriptions. Runs in the `$global` scope
  * (control-plane subscriptions). Never returns another user's rows.

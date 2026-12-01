@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAccount, accountingGlEntry } from "#/db-schemas/chart";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchAccountStep } from "#/workflow-steps/fetch-account";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const disableAccount = Workflow.name("accounting.account.disable")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
 		const existing = await ctx.step.run(fetchAccountStep, { id });
-
 		if (existing.is_group) {
 			const [child] = await ctx.db
 				.select({ id: accountingAccount.id })
@@ -33,15 +31,12 @@ export const disableAccount = Workflow.name("accounting.account.disable")
 				}
 			}
 		}
-
 		const [updated] = await ctx.db
 			.update(accountingAccount)
 			.set({ is_disabled: true, updated_at: new Date() })
 			.where(eq(accountingAccount.id, id))
 			.returning();
-
 		const row = assertUpdated(updated, `Account "${id}"`);
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -51,6 +46,5 @@ export const disableAccount = Workflow.name("accounting.account.disable")
 				newState: { isDisabled: true },
 			});
 		});
-
 		return row;
 	});

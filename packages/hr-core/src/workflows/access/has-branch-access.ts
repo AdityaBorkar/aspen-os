@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { hrUserBranchAccess, hrUserRole } from "#/db-schemas";
 
-const InputSchema = object({
-	branchId: pipe(string(), minLength(1, "branchId is required")),
-	hrUserId: pipe(string(), minLength(1, "hrUserId is required")),
+const InputSchema = z.object({
+	branchId: z.string().min(1, "branchId is required"),
+	hrUserId: z.string().min(1, "hrUserId is required"),
 });
-
 export const hasBranchAccess = Workflow.name("hr.access.has-branch-access")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { hrUserId, branchId } = input;
-
 		const [direct] = await ctx.db
 			.select({ id: hrUserBranchAccess.id })
 			.from(hrUserBranchAccess)
@@ -27,7 +25,6 @@ export const hasBranchAccess = Workflow.name("hr.access.has-branch-access")
 		if (direct) {
 			return true;
 		}
-
 		const [roleBased] = await ctx.db
 			.select({ id: hrUserRole.id })
 			.from(hrUserRole)

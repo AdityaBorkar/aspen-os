@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { productsBarcode } from "#/db-schemas";
 import { BARCODE_EVENTS } from "#/pubsub";
@@ -9,8 +9,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchBarcodeStep } from "#/workflow-steps/fetch";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const RemoveInputSchema = object({ id: IdSchema });
-
+const RemoveInputSchema = z.object({ id: IdSchema });
 export const removeBarcode = Workflow.name("products.barcode.remove")
 	.input(RemoveInputSchema)
 	.handler(async ({ id }, ctx) => {

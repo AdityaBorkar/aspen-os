@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { record, safeParse, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { commsProvider } from "#/server/comms/db-schemas";
 import type { CommsChannel, CommsProvider, ProviderCredential } from "#/server/comms/types";
@@ -17,17 +17,15 @@ export async function resolveChannelCredential(
 	}
 	return resolveCredentialRef(channel.credential_ref, kvStore);
 }
-
 export async function resolveProviderCredential(
 	provider: CommsProvider,
 	kvStore: KvStoreUnit,
 ): Promise<ProviderCredential> {
 	return resolveCredentialRef(provider.credential_ref, kvStore);
 }
-
 export async function resolveChannelProvider(
 	channel: CommsChannel,
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 ): Promise<CommsProvider | null> {
 	if (!channel.provider_id) {
 		return null;
@@ -39,13 +37,11 @@ export async function resolveChannelProvider(
 		.limit(1);
 	return row ?? null;
 }
-
 export interface DeliveryCredentialInput {
 	channel: CommsChannel;
 	kvStore: KvStoreUnit;
 	provider: CommsProvider | null;
 }
-
 /**
  * One home for delivery credential resolution. Host channels resolve their
  * provider credential; tenant channels resolve their own ref. Never returns
@@ -78,7 +74,6 @@ export async function resolveDeliveryCredential(
 		});
 	}
 }
-
 async function resolveCredentialRef(
 	credentialRef: string,
 	kvStore: KvStoreUnit,
@@ -87,9 +82,9 @@ async function resolveCredentialRef(
 	if (value === null) {
 		throw new Error(`Credential "${credentialRef}" not found in kvStore.`);
 	}
-	const parsed = safeParse(record(string(), string()), value);
+	const parsed = z.safeParse(z.record(z.string(), z.string()), value);
 	if (!parsed.success) {
 		throw new Error(`Credential "${credentialRef}" is not a string record.`);
 	}
-	return parsed.output;
+	return parsed.data;
 }

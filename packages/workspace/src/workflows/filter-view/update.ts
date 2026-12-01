@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { workspaceFilterView } from "#/db-schemas";
 import { FILTER_VIEW_EVENTS } from "#/pubsub";
@@ -12,15 +12,13 @@ import { fetchFilterViewStep } from "#/workflow-steps/fetch-filter-view";
 import { assertCanMutate } from "#/workflow-steps/filter-view-access";
 import { unsetDefaultFilterView } from "#/workflows/filter-view/utils";
 
-const UpdateInputSchema = object({ id: string(), input: UpdateFilterViewSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), input: UpdateFilterViewSchema });
 export const updateFilterView = Workflow.name("workspace.filter-view.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
 		const view = await ctx.step.run(fetchFilterViewStep, { id });
 		await assertCanMutate(view, ctx.actorId);
-		const parsed = parse(UpdateFilterViewSchema, input);
-
+		const parsed = z.parse(UpdateFilterViewSchema, input);
 		if (parsed.isDefault) {
 			await ctx.step.run("unset-previous-default", async () => {
 				await unsetDefaultFilterView({
@@ -31,7 +29,6 @@ export const updateFilterView = Workflow.name("workspace.filter-view.update")
 				});
 			});
 		}
-
 		const setClause: Partial<NewWorkspaceFilterView> = { updated_at: new Date() };
 		if (parsed.access !== undefined) {
 			setClause.access = parsed.access;
@@ -60,24 +57,20 @@ export const updateFilterView = Workflow.name("workspace.filter-view.update")
 		if (parsed.viewType !== undefined) {
 			setClause.view_type = parsed.viewType;
 		}
-
 		const [updated] = await ctx.db
 			.update(workspaceFilterView)
 			.set(setClause)
 			.where(eq(workspaceFilterView.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Filter view "${id}" not found.`);
 		}
-
 		const previousState = { domain: view.domain, name: view.name };
 		const newState = { domain: updated.domain, name: updated.name };
 		// SAFETY: diff() compares JsonValue-typed state snapshots.
 		const changes = ctx.audit.diff(previousState, newState) as
 			| Record<string, JsonValue>
 			| undefined;
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,
 			changes,
@@ -87,8 +80,6 @@ export const updateFilterView = Workflow.name("workspace.filter-view.update")
 			newState,
 			previousState,
 		});
-
 		await ctx.pubsub.publish(FILTER_VIEW_EVENTS.UPDATED, { filterViewId: id });
-
 		return updated;
 	});

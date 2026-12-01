@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePlanStage, healthcareTreatmentPlan } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateTreatmentPlanSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const BuildPlanInputSchema = object({ input: CreateTreatmentPlanSchema });
-
+const BuildPlanInputSchema = z.object({ input: CreateTreatmentPlanSchema });
 export const buildPlan = Workflow.name("emr.dental.build-plan")
 	.input(BuildPlanInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateTreatmentPlanSchema, input);
+		const parsed = z.parse(CreateTreatmentPlanSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [plan] = await ctx.step.run("insert-treatment-plan", async () =>
 			ctx.db
 				.insert(healthcareTreatmentPlan)
@@ -36,7 +33,6 @@ export const buildPlan = Workflow.name("emr.dental.build-plan")
 		if (!plan) {
 			throw new Error("Failed to build the treatment plan.");
 		}
-
 		const stages = await ctx.step.run("insert-plan-stages", async () =>
 			ctx.db
 				.insert(healthcarePlanStage)
@@ -54,7 +50,6 @@ export const buildPlan = Workflow.name("emr.dental.build-plan")
 				)
 				.returning(),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -76,7 +71,6 @@ export const buildPlan = Workflow.name("emr.dental.build-plan")
 				id: plan.id,
 			});
 		});
-
 		return {
 			branchId,
 			encounterId: parsed.encounterId,

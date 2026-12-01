@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { productsItemPrice, productsPriceList } from "#/db-schemas";
 import { PRICE_LIST_EVENTS } from "#/pubsub";
@@ -10,14 +10,12 @@ import { stripUndefined } from "#/utils/strip-undefined";
 import { fetchPriceListStep } from "#/workflow-steps/fetch";
 import { eventChanges, runAuditNotifyStep } from "#/workflows/audit";
 
-const UpdateInputSchema = object({ id: string(), patch: UpdatePriceListSchema });
-
+const UpdateInputSchema = z.object({ id: z.string(), patch: UpdatePriceListSchema });
 export const updatePriceList = Workflow.name("products.price-list.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchPriceListStep, { id: input.id });
 		const { patch } = input;
-
 		const nextName = patch.name === undefined ? current.name : patch.name.trim();
 		if (nextName.length === 0) {
 			throw new Error("Price list name must not be blank.");
@@ -32,7 +30,6 @@ export const updatePriceList = Workflow.name("products.price-list.update")
 				throw new Error(`Price list "${nextName}" already exists.`);
 			}
 		}
-
 		const nextApplicability = patch.applicability ?? current.applicability;
 		if (nextApplicability === "selling" && current.applicability !== "selling") {
 			const [supplierRow] = await ctx.db
@@ -64,7 +61,6 @@ export const updatePriceList = Workflow.name("products.price-list.update")
 				throw new Error("Cannot narrow to buying while customer-specific rows exist.");
 			}
 		}
-
 		const nextCustomerId =
 			patch.defaultCustomerId === undefined ? current.default_customer_id : patch.defaultCustomerId;
 		const nextSupplierId =
@@ -75,7 +71,6 @@ export const updatePriceList = Workflow.name("products.price-list.update")
 		if (nextSupplierId !== null && nextApplicability === "selling") {
 			throw new Error("defaultSupplierId is only allowed when the list covers buying.");
 		}
-
 		const updates = stripUndefined({
 			applicability: patch.applicability,
 			country: patch.country,

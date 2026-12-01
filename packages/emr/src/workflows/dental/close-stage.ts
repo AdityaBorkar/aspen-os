@@ -1,21 +1,19 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePlanStage, healthcareTreatmentPlan } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
 import { ClosePlanStageSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const CloseStageInputSchema = object({ input: ClosePlanStageSchema });
-
+const CloseStageInputSchema = z.object({ input: ClosePlanStageSchema });
 export const closeStage = Workflow.name("emr.dental.close-stage")
 	.input(CloseStageInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ClosePlanStageSchema, input);
+		const parsed = z.parse(ClosePlanStageSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run("fetch-treatment-plan", async () => {
 			const [row] = await ctx.db
 				.select({ id: healthcareTreatmentPlan.id })
@@ -27,7 +25,6 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 			}
 			return row;
 		});
-
 		const stages = await ctx.step.run("fetch-plan-stages", async () =>
 			ctx.db
 				.select()
@@ -39,9 +36,7 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 		if (!stage) {
 			throw new Error("Plan stage not found; check the stage index");
 		}
-
 		// D5: signed-consent gate deleted with the consent stores.
-
 		if (parsed.to === "Done") {
 			if (!parsed.note || parsed.note.trim().length === 0) {
 				throw new Error("Stage cannot close without a clinical note; add the note first");
@@ -52,7 +47,6 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 				);
 			}
 		}
-
 		const stagePayload: Record<string, JsonValue> = {};
 		if (parsed.note) {
 			stagePayload.closeNote = parsed.note;
@@ -76,7 +70,6 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 		if (!row) {
 			throw new Error("Failed to move the plan stage.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -92,7 +85,6 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 				id: parsed.planId,
 			});
 		});
-
 		const openStages = await ctx.step.run("count-open-stages", async () =>
 			ctx.db
 				.select({ id: healthcarePlanStage.id })
@@ -104,7 +96,6 @@ export const closeStage = Workflow.name("emr.dental.close-stage")
 					),
 				),
 		);
-
 		return {
 			completed: parsed.completed ?? null,
 			id: parsed.planId,

@@ -6,7 +6,7 @@ import { join, relative, resolve } from "node:path";
 import fg from "fast-glob";
 
 const ROOT = resolve(import.meta.dir, "..");
-const OUTPUT_PATH = join(ROOT, "docs/.generated/ref.json");
+const OUTPUT_PATH = join(ROOT, "apps/www/.generated/ref.json");
 const CHECK_FLAG = process.argv.includes("--check");
 
 interface FileEntry {
@@ -380,7 +380,7 @@ async function main() {
 		return;
 	}
 
-	await mkdir(join(ROOT, "docs/.generated"), { recursive: true });
+	await mkdir(join(ROOT, "apps/www/.generated"), { recursive: true });
 	await writeFile(OUTPUT_PATH, json);
 	console.log(`Generated ${relative(ROOT, OUTPUT_PATH)}`);
 	console.log(

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { object, record, safeParse, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { commsMessage, commsNotification, commsTemplate } from "#/server/comms/db-schemas";
 import type { CommsTemplate } from "#/server/comms/db-schemas/template";
@@ -30,24 +30,20 @@ import type { JsonValue } from "#/server/types";
 import { getContext } from "#/server/utils";
 import { Workflow } from "#/server/workflows";
 
-const NotifyInputSchema = object({ input: NotifySchema });
-
+const NotifyInputSchema = z.object({ input: NotifySchema });
 export interface DispatchSkipped {
 	channelType: string;
 	reason: string;
 }
-
 export interface DispatchedMessage {
 	channelType: string;
 	messageId: string;
 }
-
 export interface NotifyResult {
 	dispatched: DispatchedMessage[];
 	notification: typeof commsNotification.$inferSelect;
 	skipped: DispatchSkipped[];
 }
-
 /**
  * Factory because notify needs the DatabaseUnit for ensure-defaults
  * (provider lookup on the control plane) and for push fan-out (subscriptions
@@ -67,13 +63,11 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 					`Recipient "${input.recipient.type}:${input.recipient.id}" could not be resolved.`,
 				);
 			}
-
 			const ensure = ensureDefaults(dbUnit);
 			const routed = await routeNotification(input, resolved, {
 				db: ctx.db,
 				ensureDefaults: ensure,
 			});
-
 			const [row] = await ctx.db
 				.insert(commsNotification)
 				.values({
@@ -90,11 +84,9 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 					type: input.type,
 				})
 				.returning();
-
 			if (!row) {
 				throw new Error("Failed to create notification.");
 			}
-
 			const template = await fetchTemplate(ctx.db, {
 				templateId: input.templateId ?? null,
 				templateRef: input.templateRef ?? undefined,
@@ -110,14 +102,12 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 				routed: routed.outOfBand,
 				template,
 			});
-
 			if (skipped.length > 0) {
 				ctx.log.warn(`notify skipped ${skipped.length} out-of-band channel(s).`, {
 					notificationId: row.id,
 					skipped: skipped.map((entry) => `${entry.channelType}:${entry.reason}`),
 				});
 			}
-
 			await auditAndPublish(ctx, {
 				action: AUDIT_ACTION.NOTIFIED,
 				crudAction: "create",
@@ -139,13 +129,11 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 					type: row.type,
 				},
 			});
-
 			return { dispatched, notification: row, skipped };
 		});
 }
-
 interface EnqueueContext {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	dbUnit: DatabaseUnit;
 	notificationId: string;
 	parsed: NotifyInput;
@@ -155,20 +143,20 @@ interface EnqueueContext {
 	routed: RoutedOutOfBand[];
 	template: CommsTemplate | null;
 }
-
 interface EnqueueOutcome {
 	dispatched: DispatchedMessage | null;
 	skipped: DispatchSkipped | null;
 }
-
 interface EnqueueResult {
 	dispatched: DispatchedMessage[];
 	skipped: DispatchSkipped[];
 }
-
 async function fetchTemplate(
-	db: PostgresJsDatabase,
-	ref: { templateId: string | null; templateRef: NotifyInput["templateRef"] },
+	db: PostgresDatabase,
+	ref: {
+		templateId: string | null;
+		templateRef: NotifyInput["templateRef"];
+	},
 ): Promise<CommsTemplate | null> {
 	if (ref.templateId) {
 		const [template] = await db
@@ -195,7 +183,6 @@ async function fetchTemplate(
 		.limit(1);
 	return template ?? null;
 }
-
 async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueResult> {
 	const { db, notificationId, parsed, pubsub, resolved, routed, template } = ctx;
 	if (template && !template.is_active) {
@@ -207,14 +194,11 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 			})),
 		};
 	}
-
 	const params = templateParams(parsed);
 	const { tenantId } = getContext();
 	const now = new Date();
-
 	const pushOutcomes = await dispatchPush(ctx);
 	const channelDecisions = routed.filter((decision) => decision.channelType !== CHANNEL_TYPE.PUSH);
-
 	const channelOutcomes = await Promise.all(
 		channelDecisions.map(async (decision): Promise<EnqueueOutcome> => {
 			const skip = (reason: string): EnqueueOutcome => ({
@@ -231,10 +215,8 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 			if (decision.channelType === "whatsapp" && !template?.provider_template_id) {
 				return skip("whatsapp_requires_provider_template");
 			}
-
 			const body = template ? renderTemplate(template.body, params) : (parsed.body ?? parsed.title);
 			const subject = template?.subject != null ? renderTemplate(template.subject, params) : null;
-
 			const [row] = await db
 				.insert(commsMessage)
 				.values({
@@ -252,11 +234,9 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 					to,
 				})
 				.returning();
-
 			if (!row) {
 				return skip("insert_failed");
 			}
-
 			await pubsub.publish(MESSAGE_EVENTS.QUEUED, {
 				channelType: row.channel_type,
 				messageId: row.id,
@@ -268,7 +248,6 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 			};
 		}),
 	);
-
 	const dispatched: DispatchedMessage[] = [];
 	const skipped: DispatchSkipped[] = [];
 	for (const outcome of [...channelOutcomes, ...pushOutcomes]) {
@@ -281,14 +260,12 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 	}
 	return { dispatched, skipped };
 }
-
 function pushSkip(reason: string): EnqueueOutcome {
 	return {
 		dispatched: null,
 		skipped: { channelType: CHANNEL_TYPE.PUSH, reason },
 	};
 }
-
 /**
  * Sends the notification to every stored Web Push subscription for the
  * recipient and records one outbox row per device. Push never queues: the
@@ -301,14 +278,12 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 	if (!routed.some((decision) => decision.channelType === CHANNEL_TYPE.PUSH)) {
 		return [];
 	}
-
 	if (resolved.recipientType !== "user") {
 		return [pushSkip("push_requires_user_recipient")];
 	}
 	if (!pushConfig) {
 		return [pushSkip("push_not_configured")];
 	}
-
 	const params = templateParams(parsed);
 	const payload: PushPayload = {
 		body: template ? renderTemplate(template.body, params) : (parsed.body ?? parsed.title),
@@ -317,7 +292,6 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 		title: template?.subject != null ? renderTemplate(template.subject, params) : parsed.title,
 		url: "/",
 	};
-
 	const sendResult = await (async () => {
 		try {
 			return {
@@ -334,16 +308,13 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 			return { error, ok: false as const };
 		}
 	})();
-
 	if (!sendResult.ok) {
 		return [pushSkip(sendResult.error instanceof Error ? sendResult.error.message : "push_failed")];
 	}
 	const outcomes = sendResult.value;
-
 	if (outcomes.length === 0) {
 		return [pushSkip("push_no_subscriptions")];
 	}
-
 	const { tenantId } = getContext();
 	const now = new Date();
 	return Promise.all(
@@ -365,7 +336,6 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 					to: outcome.endpoint,
 				})
 				.returning();
-
 			if (outcome.ok) {
 				return {
 					dispatched: {
@@ -387,10 +357,12 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 		}),
 	);
 }
-
 function addressFor(
 	channelType: ChannelType,
-	to: { email?: string; phone?: string } | null,
+	to: {
+		email?: string;
+		phone?: string;
+	} | null,
 ): string | null {
 	if (!to) {
 		return null;
@@ -402,7 +374,6 @@ function addressFor(
 	const field = CHANNEL_ADDRESS_FIELD[channelType as keyof typeof CHANNEL_ADDRESS_FIELD];
 	return to[field] ?? null;
 }
-
 function templateParams(input: NotifyInput): Record<string, JsonValue> {
 	if (input.templateParams) {
 		return input.templateParams;
@@ -411,10 +382,10 @@ function templateParams(input: NotifyInput): Record<string, JsonValue> {
 	if (!metadata || Array.isArray(metadata)) {
 		return {};
 	}
-	const parsed = safeParse(record(string(), JsonValueSchema), metadata.templateParams);
+	const parsed = z.safeParse(z.record(z.string(), JsonValueSchema), metadata.templateParams);
 	// `record()` also accepts arrays at runtime; those are not valid param maps.
-	if (parsed.success && !Array.isArray(parsed.output)) {
-		return parsed.output;
+	if (parsed.success && !Array.isArray(parsed.data)) {
+		return parsed.data;
 	}
 	return {};
 }

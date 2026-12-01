@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareResident } from "#/db-schemas/residents";
 import { RESIDENT_EVENTS } from "#/pubsub";
@@ -9,15 +9,13 @@ import { RaiseAlertSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const RaiseAlertInputSchema = object({ input: RaiseAlertSchema });
-
+const RaiseAlertInputSchema = z.object({ input: RaiseAlertSchema });
 export const raiseAlert = Workflow.name("inpatient.residents.raise-alert")
 	.input(RaiseAlertInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RaiseAlertSchema, input);
+		const parsed = z.parse(RaiseAlertSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const alert = {
 			actorId,
@@ -34,7 +32,6 @@ export const raiseAlert = Workflow.name("inpatient.residents.raise-alert")
 				.set({ payload: { ...resident.payload, alerts } })
 				.where(eq(healthcareResident.id, resident.id));
 		});
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.ESCALATED,
@@ -54,6 +51,5 @@ export const raiseAlert = Workflow.name("inpatient.residents.raise-alert")
 				id: resident.id,
 			});
 		});
-
 		return { escalatedTo: ["MO", "guardian"], kind: parsed.kind, residentId: resident.id };
 	});

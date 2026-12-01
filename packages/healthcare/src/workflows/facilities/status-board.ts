@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFacility } from "#/db-schemas/facilities";
 import { FacilityStatusQuerySchema } from "#/schemas/facilities";
 import { toFacilityDto } from "#/workflow-steps/fetch-facility";
 import { boardBranchOf, boardLimitOf } from "#/workflows/shared/board-query";
 
-const StatusBoardInputSchema = object({ input: FacilityStatusQuerySchema });
-
+const StatusBoardInputSchema = z.object({ input: FacilityStatusQuerySchema });
 export const facilityStatusBoard = Workflow.name("healthcare.facilities.status-board")
 	.input(StatusBoardInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FacilityStatusQuerySchema, input);
+		const parsed = z.parse(FacilityStatusQuerySchema, input);
 		const rows = await ctx.step.run("query-status-board", async () =>
 			ctx.db
 				.select()

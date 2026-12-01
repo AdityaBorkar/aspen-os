@@ -1,12 +1,11 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { assertCanAccess } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 import { fetchWidgetStep } from "#/workflow-steps/fetch-widget";
 
-const GetInputSchema = object({ id: string() });
-
+const GetInputSchema = z.object({ id: z.string() });
 export const getWidget = Workflow.name("workspace.widget.get")
 	.input(GetInputSchema)
 	.handler(async ({ id }, ctx) => {

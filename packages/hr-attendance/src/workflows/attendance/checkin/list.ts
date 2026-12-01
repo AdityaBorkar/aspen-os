@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { employeeCheckin } from "#/db-schemas";
 import { CheckinFiltersSchema } from "#/types";
 
-const InputSchema = object({
-	filters: optional(CheckinFiltersSchema, {}),
+const InputSchema = z.object({
+	filters: z.optional(CheckinFiltersSchema).default({}),
 });
-
 export const listCheckins = Workflow.name("hr.attendance.checkin.list")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { filters } = input;
-
 		const parsed = filters;
 		const conditions = [];
-
 		if (parsed.employeeId) {
 			conditions.push(eq(employeeCheckin.employee_id, parsed.employeeId));
 		}
@@ -38,8 +35,6 @@ export const listCheckins = Workflow.name("hr.attendance.checkin.list")
 		if (parsed.endDate) {
 			conditions.push(sql`${employeeCheckin.time} <= ${new Date(parsed.endDate)}`);
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db.select().from(employeeCheckin).where(whereClause);
 	});

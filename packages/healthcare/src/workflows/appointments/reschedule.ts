@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -9,12 +9,11 @@ import { RescheduleAppointmentSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchAppointmentStep, toAppointmentDto } from "#/workflow-steps/fetch-appointment";
 
-const RescheduleInputSchema = object({ input: RescheduleAppointmentSchema });
-
+const RescheduleInputSchema = z.object({ input: RescheduleAppointmentSchema });
 export const rescheduleAppointment = Workflow.name("healthcare.appointments.reschedule")
 	.input(RescheduleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RescheduleAppointmentSchema, input);
+		const parsed = z.parse(RescheduleAppointmentSchema, input);
 		const current = await ctx.step.run(fetchAppointmentStep, { id: parsed.id });
 		if (current.status === "cancelled" || current.status === "checked-in") {
 			throw new Error(

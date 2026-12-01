@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { hrRolePermission } from "#/db-schemas";
 import { AssignPermissionSchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: AssignPermissionSchema,
 });
-
 export const assignPermissionToRole = Workflow.name("hr.access.assign-permission-to-role")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(hrRolePermission)
 			.values({

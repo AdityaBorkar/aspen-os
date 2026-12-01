@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareProblem } from "#/db-schemas/allopathy";
 import { ProblemListFiltersSchema } from "#/schemas/allopathy";
 
-const ProblemListInputSchema = object({ input: ProblemListFiltersSchema });
-
+const ProblemListInputSchema = z.object({ input: ProblemListFiltersSchema });
 export const problemList = Workflow.name("emr.allopathy.problem-list")
 	.input(ProblemListInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ProblemListFiltersSchema, input);
+		const parsed = z.parse(ProblemListFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const limit = parsed.limit ?? 100;
 		const offset = parsed.offset ?? 0;

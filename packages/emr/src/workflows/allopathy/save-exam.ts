@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareExamFinding } from "#/db-schemas/allopathy";
 import { ALLOPATHY_EVENTS } from "#/pubsub";
@@ -7,20 +7,17 @@ import { CreateExamFindingSchema } from "#/schemas/allopathy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const SaveExamInputSchema = object({ input: CreateExamFindingSchema });
-
+const SaveExamInputSchema = z.object({ input: CreateExamFindingSchema });
 export const saveExam = Workflow.name("emr.allopathy.save-exam")
 	.input(SaveExamInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateExamFindingSchema, input);
+		const parsed = z.parse(CreateExamFindingSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		const [row] = await ctx.step.run("insert-exam-finding", async () =>
 			ctx.db
 				.insert(healthcareExamFinding)
@@ -38,7 +35,6 @@ export const saveExam = Workflow.name("emr.allopathy.save-exam")
 		if (!row) {
 			throw new Error("Failed to save the examination finding.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -59,7 +55,6 @@ export const saveExam = Workflow.name("emr.allopathy.save-exam")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

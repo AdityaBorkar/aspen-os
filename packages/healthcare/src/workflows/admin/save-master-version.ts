@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMasterVersion } from "#/db-schemas/admin";
 import { SaveMasterVersionSchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 import { toMasterVersionDto } from "#/workflow-steps/fetch-admin";
 
-const SaveMasterVersionInputSchema = object({ input: SaveMasterVersionSchema });
-
+const SaveMasterVersionInputSchema = z.object({ input: SaveMasterVersionSchema });
 export const saveMasterVersion = Workflow.name("healthcare.admin.save-master-version")
 	.input(SaveMasterVersionInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SaveMasterVersionSchema, input);
+		const parsed = z.parse(SaveMasterVersionSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-master-version", async () =>
 			ctx.db

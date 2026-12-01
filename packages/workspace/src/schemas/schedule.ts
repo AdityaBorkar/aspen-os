@@ -1,49 +1,38 @@
-import { array, boolean, integer, nullable, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ScheduleFormatSchema } from "#/schemas/enums";
 
-export const ScheduleConfigSchema = object({
+export const ScheduleConfigSchema = z.object({
 	format: ScheduleFormatSchema,
-	recipients: array(string()),
-	subject: optional(nullable(string())),
+	recipients: z.array(z.string()),
+	subject: z.optional(z.nullable(z.string())),
 });
-
-export type ScheduleConfig = InferOutput<typeof ScheduleConfigSchema>;
-
-export const CreateScheduleSchema = object({
+export type ScheduleConfig = z.infer<typeof ScheduleConfigSchema>;
+export const CreateScheduleSchema = z.object({
 	config: ScheduleConfigSchema,
-	cron: string(),
-	dashboardId: string(),
-	isActive: optional(boolean(), true),
+	cron: z.string(),
+	dashboardId: z.string(),
+	isActive: z.optional(z.boolean()).default(true),
 });
-
-export type CreateScheduleInput = InferOutput<typeof CreateScheduleSchema>;
-
-export const UpdateScheduleSchema = object({
-	config: optional(ScheduleConfigSchema),
-	cron: optional(string()),
-	isActive: optional(boolean()),
+export type CreateScheduleInput = z.infer<typeof CreateScheduleSchema>;
+export const UpdateScheduleSchema = z.object({
+	config: z.optional(ScheduleConfigSchema),
+	cron: z.optional(z.string()),
+	isActive: z.optional(z.boolean()),
 });
-
-export type UpdateScheduleInput = InferOutput<typeof UpdateScheduleSchema>;
-
-export const ScheduleFiltersSchema = object({
-	dashboardId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export type UpdateScheduleInput = z.infer<typeof UpdateScheduleSchema>;
+export const ScheduleFiltersSchema = z.object({
+	dashboardId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type ScheduleFilters = InferOutput<typeof ScheduleFiltersSchema>;
-
-export const MarkRunScheduleSchema = object({
-	at: optional(nullable(string())),
-	error: optional(nullable(string())),
-	id: string(),
+export type ScheduleFilters = z.infer<typeof ScheduleFiltersSchema>;
+export const MarkRunScheduleSchema = z.object({
+	at: z.optional(z.nullable(z.string())),
+	error: z.optional(z.nullable(z.string())),
+	id: z.string(),
 });
-
-export type MarkRunScheduleInput = InferOutput<typeof MarkRunScheduleSchema>;
-
+export type MarkRunScheduleInput = z.infer<typeof MarkRunScheduleSchema>;
 // New canonical names
 export const DeliveryScheduleConfigSchema = ScheduleConfigSchema;
 export type DeliveryScheduleConfig = ScheduleConfig;

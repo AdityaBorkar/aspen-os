@@ -1,5 +1,4 @@
-import { is, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import type { HealthcareEncounter } from "#/db-schemas/encounters";
 import type { FhirExtensionInput } from "./fhir-extension";
@@ -11,33 +10,27 @@ export interface FhirEncounterKin {
 	conditionIds: string[];
 	practitionerId: string | null;
 }
-
 export interface FhirEncounterClass {
 	code: string;
 	display: string;
 	system: string;
 }
-
 export interface FhirEncounterType {
 	coding: FhirEncounterClass[];
 	text: string;
 }
-
 export interface FhirEncounterParticipant {
 	individual: string;
 	type: string;
 }
-
 export interface FhirEncounterDiagnosis {
 	condition: string;
 	rank: number;
 }
-
 export interface FhirEncounterPeriod {
 	end: string | null;
 	start: string;
 }
-
 export interface FhirEncounterView {
 	appointment: string | null;
 	class: FhirEncounterClass;
@@ -51,18 +44,14 @@ export interface FhirEncounterView {
 	subject: string;
 	type: FhirEncounterType[];
 }
-
 const ENCOUNTER_STATUS_VIEW = {
 	open: ENCOUNTER_STATUS_MAP.OPEN,
 	signed: ENCOUNTER_STATUS_MAP.SIGNED,
 } as const;
-
-const EncounterFhirOverlaySchema = object({
-	status: optional(string()),
+const EncounterFhirOverlaySchema = z.object({
+	status: z.optional(z.string()),
 });
-
-type EncounterFhirOverlay = InferOutput<typeof EncounterFhirOverlaySchema>;
-
+type EncounterFhirOverlay = z.infer<typeof EncounterFhirOverlaySchema>;
 function readOverlay(payload: HealthcareEncounter["payload"]): EncounterFhirOverlay | null {
 	if (payload === null || payload === undefined) {
 		return null;
@@ -71,9 +60,8 @@ function readOverlay(payload: HealthcareEncounter["payload"]): EncounterFhirOver
 	if (raw instanceof Date || Array.isArray(raw)) {
 		return null;
 	}
-	return is(EncounterFhirOverlaySchema, raw) ? raw : null;
+	return z.safeParse(EncounterFhirOverlaySchema, raw).data ?? null;
 }
-
 function asCanonicalStatus(value: string): EncounterStatusCanonical | null {
 	if (value === ENCOUNTER_STATUS_MAP.PLANNED) {
 		return ENCOUNTER_STATUS_MAP.PLANNED;
@@ -98,7 +86,6 @@ function asCanonicalStatus(value: string): EncounterStatusCanonical | null {
 	}
 	return null;
 }
-
 function mapStatus(
 	row: HealthcareEncounter,
 	overlay: EncounterFhirOverlay | null,
@@ -111,7 +98,6 @@ function mapStatus(
 	}
 	return ENCOUNTER_STATUS_VIEW[row.status];
 }
-
 export function toFhirEncounterView(
 	row: HealthcareEncounter,
 	kin?: FhirEncounterKin,
@@ -120,10 +106,8 @@ export function toFhirEncounterView(
 	const appointmentId = kin?.appointmentId ?? row.appointment_id;
 	const practitionerId = kin?.practitionerId ?? null;
 	const conditionIds = kin?.conditionIds ?? [];
-
 	const participant: FhirEncounterParticipant[] =
 		practitionerId === null ? [] : [{ individual: `Practitioner/${practitionerId}`, type: "PPRF" }];
-
 	return {
 		appointment: appointmentId === null ? null : `Appointment/${appointmentId}`,
 		class: { code: row.visit_type, display: row.visit_type, system: CODE_SYSTEM.LOCAL },

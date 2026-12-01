@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAsset, accountingAssetCategory } from "#/db-schemas/asset";
 import { ASSET_EVENTS } from "#/pubsub";
@@ -12,12 +12,11 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const SellInputSchema = object({ disposal: DisposeAssetSchema, id: string() });
-
+const SellInputSchema = z.object({ disposal: DisposeAssetSchema, id: z.string() });
 export const sellAsset = Workflow.name("accounting.asset.sell")
 	.input(SellInputSchema)
 	.handler(async ({ disposal, id }, ctx) => {
-		const parsed = parse(DisposeAssetSchema, disposal);
+		const parsed = z.parse(DisposeAssetSchema, disposal);
 		const [asset] = await ctx.db
 			.select()
 			.from(accountingAsset)
@@ -30,12 +29,10 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 			throw new Error("Asset is already disposed.");
 		}
 		const year = await assertPeriodOpen({ db: ctx.db, postingDate: parsed.disposalDate });
-
 		const gross = roundMoney(parseMoney(asset.gross_value));
 		const accumulated = roundMoney(parseMoney(asset.accumulated_depreciation));
 		const bookValue = roundMoney(parseMoney(asset.book_value));
 		const proceeds = roundMoney(parsed.proceeds ?? 0);
-
 		const cashAccount =
 			parsed.disposalAccount ??
 			(await resolveControlAccount({ accountType: "bank", db: ctx.db, label: "bank" }));
@@ -60,11 +57,13 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 			db: ctx.db,
 			label: "expense",
 		});
-
 		const diff = roundMoney(proceeds - bookValue);
-
 		await ctx.db.transaction(async (tx) => {
-			const rows: { accountId: string; credit?: number; debit?: number }[] = [];
+			const rows: {
+				accountId: string;
+				credit?: number;
+				debit?: number;
+			}[] = [];
 			if (proceeds > 0) {
 				rows.push({ accountId: cashAccount, debit: proceeds });
 			}
@@ -77,7 +76,6 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 			} else if (diff < -0.005) {
 				rows.push({ accountId: lossAccount, debit: Math.abs(diff) });
 			}
-
 			await postGlEntries({
 				db: tx,
 				fiscalYear: year.name,
@@ -91,14 +89,12 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 				.set({ status: "sold", updated_at: new Date() })
 				.where(eq(accountingAsset.id, id));
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingAsset)
 			.where(eq(accountingAsset.id, id))
 			.limit(1);
 		const row = assertUpdated(updated, `Asset "${id}"`);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.DISPOSED,
@@ -109,6 +105,5 @@ export const sellAsset = Workflow.name("accounting.asset.sell")
 			});
 			await ctx.pubsub.publish(ASSET_EVENTS.DISPOSED, { assetId: id });
 		});
-
 		return row;
 	});

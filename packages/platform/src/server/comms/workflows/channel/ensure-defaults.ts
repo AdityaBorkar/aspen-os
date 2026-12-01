@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { object, safeParse, string } from "valibot";
+import { z } from "zod";
 
 import { commsChannel } from "#/server/comms/db-schemas";
 import { CHANNEL_EVENTS } from "#/server/comms/pubsub";
@@ -18,8 +18,7 @@ import type { DatabaseUnit } from "#/server/db";
 import { getContext } from "#/server/utils";
 import { Workflow } from "#/server/workflows";
 
-const EnsureDefaultsInputSchema = object({ input: EnsureDefaultsSchema });
-
+const EnsureDefaultsInputSchema = z.object({ input: EnsureDefaultsSchema });
 export function ensureDefaults(dbUnit: DatabaseUnit) {
 	return Workflow.name("comms.channel.ensure-defaults")
 		.input(EnsureDefaultsInputSchema)
@@ -27,14 +26,12 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 			const entityType = input.entityType ?? "organization";
 			const entityId = input.entityId ?? getContext().tenantId ?? "default";
 			const types = input.channelTypes ?? DEFAULT_CHANNEL_TYPES;
-
 			const senderOverride = await getSetting(
 				ctx.db,
 				SETTING_KEYS.HOST_DEFAULT_SENDER_ADDRESS_OVERRIDE,
 			);
-			const parsedOverride = safeParse(string(), senderOverride);
-			const defaultSenderAddress = parsedOverride.success ? parsedOverride.output : null;
-
+			const parsedOverride = z.safeParse(z.string(), senderOverride);
+			const defaultSenderAddress = parsedOverride.success ? parsedOverride.data : null;
 			const results = await Promise.all(
 				types.map(async (type) => {
 					const existing = await ctx.db
@@ -49,11 +46,9 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 							),
 						)
 						.limit(1);
-
 					if (existing.length > 0) {
 						return null;
 					}
-
 					const providerKinds = providerKindsForChannelType(type);
 					if (!providerKinds) {
 						ctx.log.warn(`ensure-defaults skips unsupported channel type "${type}".`, {
@@ -62,7 +57,6 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 						});
 						return null;
 					}
-
 					const provider = await findFirstActiveProvider(
 						// SAFETY: providers live on the control plane; ctx.db is tenant-scoped.
 						dbUnit.controlPlaneDb,
@@ -71,7 +65,6 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 					if (!provider) {
 						return null;
 					}
-
 					const senderAddress = defaultSenderAddress ?? provider.default_sender_address;
 					if (!senderAddress) {
 						ctx.log.warn(`ensure-defaults skips "${type}": provider has no sender address.`, {
@@ -80,7 +73,6 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 						});
 						return null;
 					}
-
 					const [row] = await ctx.db
 						.insert(commsChannel)
 						.values({
@@ -96,11 +88,9 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 							verified_at: new Date(),
 						})
 						.returning();
-
 					if (!row) {
 						return null;
 					}
-
 					await auditAndPublish(ctx, {
 						action: AUDIT_ACTION.CREATED,
 						crudAction: "create",
@@ -119,11 +109,9 @@ export function ensureDefaults(dbUnit: DatabaseUnit) {
 							type,
 						},
 					});
-
 					return row.id;
 				}),
 			);
-
 			const materialized = results.filter((id) => id !== null).length;
 			return { entityId, entityType, materialized };
 		});

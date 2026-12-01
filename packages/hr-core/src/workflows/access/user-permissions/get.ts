@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
-import { minLength, object, optional, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { hrPermission, hrRolePermission, hrUserRole } from "#/db-schemas";
 
-const InputSchema = object({
-	branchId: optional(pipe(string(), minLength(1, "branchId is required"))),
-	hrUserId: pipe(string(), minLength(1, "hrUserId is required")),
+const InputSchema = z.object({
+	branchId: z.optional(z.string().min(1, "branchId is required")),
+	hrUserId: z.string().min(1, "hrUserId is required"),
 });
-
 export const getUserPermissions = Workflow.name("hr.access.get-user-permissions")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { hrUserId, branchId } = input;
-
 		const userRoles = await ctx.db
 			.select({ roleId: hrUserRole.role_id })
 			.from(hrUserRole)
@@ -25,12 +23,10 @@ export const getUserPermissions = Workflow.name("hr.access.get-user-permissions"
 						: undefined,
 				),
 			);
-
 		const roleIds = userRoles.map((ur) => ur.roleId);
 		if (roleIds.length === 0) {
 			return [];
 		}
-
 		const permissions = await ctx.db
 			.select({
 				action: hrPermission.action,
@@ -39,7 +35,6 @@ export const getUserPermissions = Workflow.name("hr.access.get-user-permissions"
 			.from(hrRolePermission)
 			.innerJoin(hrPermission, eq(hrRolePermission.permission_id, hrPermission.id))
 			.where(inArray(hrRolePermission.role_id, roleIds));
-
 		const seen = new Set<string>();
 		return permissions.filter((permission) => {
 			const key = `${permission.module}:${permission.action}`;

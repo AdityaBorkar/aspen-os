@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -8,14 +8,12 @@ import { DeliverSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchLabOrderStep } from "#/workflow-steps/fetch-diagnostics";
 
-const DeliverInputSchema = object({ input: DeliverSchema });
-
+const DeliverInputSchema = z.object({ input: DeliverSchema });
 export const deliver = Workflow.name("diagnostics.deliver")
 	.input(DeliverInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DeliverSchema, input);
+		const parsed = z.parse(DeliverSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const order = await ctx.step.run(fetchLabOrderStep, { id: parsed.orderId });
 		if (order.branch_id !== branchId) {
 			throw new Error("Lab order belongs to a different branch; verify the order and retry.");
@@ -23,7 +21,6 @@ export const deliver = Workflow.name("diagnostics.deliver")
 		if (order.status !== "authorized") {
 			throw new Error("Only authorized reports can be delivered; authorize the order first.");
 		}
-
 		const channel = parsed.channel ?? "print";
 		await ctx.step.run("mark-delivered", async () => {
 			await ctx.db
@@ -39,7 +36,6 @@ export const deliver = Workflow.name("diagnostics.deliver")
 				})
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = { channel, orderId: order.id, status: "delivered" as const };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

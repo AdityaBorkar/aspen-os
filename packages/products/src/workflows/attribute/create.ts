@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { productsAttribute } from "#/db-schemas";
 import { CreateAttributeSchema } from "#/schemas";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditStep } from "#/workflows/audit";
 
-const CreateInputSchema = object({ input: CreateAttributeSchema });
-
+const CreateInputSchema = z.object({ input: CreateAttributeSchema });
 export const createAttribute = Workflow.name("products.attribute.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAttributeSchema, input);
+		const parsed = z.parse(CreateAttributeSchema, input);
 		const [existing] = await ctx.db
 			.select({ id: productsAttribute.id })
 			.from(productsAttribute)

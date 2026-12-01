@@ -1,4 +1,4 @@
-import { picklist } from "valibot";
+import { z } from "zod";
 
 import {
 	AUTOMATION_TRIGGER,
@@ -9,14 +9,9 @@ import {
 	TASK_PRIORITY,
 } from "#/utils/constants";
 
-export const TaskPrioritySchema = picklist(Object.values(TASK_PRIORITY));
-
-export const TaskLinkTypeSchema = picklist(Object.values(TASK_LINK_TYPE));
-
-export const ProjectStatusSchema = picklist(Object.values(PROJECT_STATUS));
-
-export const ProjectMemberRoleSchema = picklist(Object.values(PROJECT_MEMBER_ROLE));
-
-export const StatusCategorySchema = picklist(Object.values(STATUS_CATEGORY));
-
-export const AutomationTriggerSchema = picklist(Object.values(AUTOMATION_TRIGGER));
+export const TaskPrioritySchema = z.enum(Object.values(TASK_PRIORITY));
+export const TaskLinkTypeSchema = z.enum(Object.values(TASK_LINK_TYPE));
+export const ProjectStatusSchema = z.enum(Object.values(PROJECT_STATUS));
+export const ProjectMemberRoleSchema = z.enum(Object.values(PROJECT_MEMBER_ROLE));
+export const StatusCategorySchema = z.enum(Object.values(STATUS_CATEGORY));
+export const AutomationTriggerSchema = z.enum(Object.values(AUTOMATION_TRIGGER));

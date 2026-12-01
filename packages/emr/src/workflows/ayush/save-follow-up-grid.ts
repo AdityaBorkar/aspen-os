@@ -1,22 +1,20 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAyushCaseSheet } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
 import { FollowUpGridSaveSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const SaveGridInputSchema = object({ input: FollowUpGridSaveSchema });
-
+const SaveGridInputSchema = z.object({ input: FollowUpGridSaveSchema });
 export const saveFollowUpGrid = Workflow.name("emr.ayush.save-follow-up-grid")
 	.input(SaveGridInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(FollowUpGridSaveSchema, input);
+		const parsed = z.parse(FollowUpGridSaveSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const kase = await ctx.step.run("fetch-case-sheet", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -31,7 +29,6 @@ export const saveFollowUpGrid = Workflow.name("emr.ayush.save-follow-up-grid")
 		if (kase.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the case sheet; check the selected patient");
 		}
-
 		const nowIso = new Date().toISOString();
 		const entry = {
 			at: nowIso,
@@ -41,7 +38,6 @@ export const saveFollowUpGrid = Workflow.name("emr.ayush.save-follow-up-grid")
 		} satisfies Record<string, JsonValue>;
 		const prior = kase.payload.followupGrid;
 		const grid = [...(Array.isArray(prior) ? prior : []), entry];
-
 		const [row] = await ctx.step.run("append-grid-row", async () =>
 			ctx.db
 				.update(healthcareAyushCaseSheet)
@@ -52,7 +48,6 @@ export const saveFollowUpGrid = Workflow.name("emr.ayush.save-follow-up-grid")
 		if (!row) {
 			throw new Error("Failed to save the follow-up grid row.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -73,7 +68,6 @@ export const saveFollowUpGrid = Workflow.name("emr.ayush.save-follow-up-grid")
 				id: row.id,
 			});
 		});
-
 		return {
 			caseId: row.id,
 			improvement: parsed.improvement,

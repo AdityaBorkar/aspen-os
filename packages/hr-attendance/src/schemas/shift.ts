@@ -1,156 +1,115 @@
-import {
-	boolean,
-	minLength,
-	nullable,
-	number,
-	object,
-	omit,
-	optional,
-	partial,
-	pick,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { ShiftAssignmentStatusSchema, ShiftRequestStatusSchema } from "#/schemas/enums";
-
 // Shift Type
-
-export const CreateShiftTypeSchema = object({
-	allowCheckOutAfterEnd: optional(number()),
-	allowOvertime: optional(boolean()),
-	beginCheckInBeforeStart: optional(number()),
-	determineCheckInBy: optional(nullable(string())),
-	earlyExitGraceMinutes: optional(number()),
-	enableAutoAttendance: optional(boolean()),
-	enableAutoUpdateSync: optional(boolean()),
-	endTime: pipe(string(), minLength(1, "End time is required")),
-	holidayList: optional(nullable(string())),
-	isActive: optional(boolean()),
-	lateEntryGraceMinutes: optional(number()),
-	markAttendanceOnHolidays: optional(boolean()),
-	name: pipe(string(), minLength(1, "Name is required")),
-	overtimeType: optional(nullable(string())),
-	processAttendanceAfter: optional(string()),
-	startTime: pipe(string(), minLength(1, "Start time is required")),
-	workingHoursCalculation: optional(nullable(string())),
-	workingHoursThresholdForAbsent: optional(nullable(string())),
-	workingHoursThresholdForHalfDay: optional(nullable(string())),
+export const CreateShiftTypeSchema = z.object({
+	allowCheckOutAfterEnd: z.optional(z.number()),
+	allowOvertime: z.optional(z.boolean()),
+	beginCheckInBeforeStart: z.optional(z.number()),
+	determineCheckInBy: z.optional(z.nullable(z.string())),
+	earlyExitGraceMinutes: z.optional(z.number()),
+	enableAutoAttendance: z.optional(z.boolean()),
+	enableAutoUpdateSync: z.optional(z.boolean()),
+	endTime: z.string().min(1, "End time is required"),
+	holidayList: z.optional(z.nullable(z.string())),
+	isActive: z.optional(z.boolean()),
+	lateEntryGraceMinutes: z.optional(z.number()),
+	markAttendanceOnHolidays: z.optional(z.boolean()),
+	name: z.string().min(1, "Name is required"),
+	overtimeType: z.optional(z.nullable(z.string())),
+	processAttendanceAfter: z.optional(z.string()),
+	startTime: z.string().min(1, "Start time is required"),
+	workingHoursCalculation: z.optional(z.nullable(z.string())),
+	workingHoursThresholdForAbsent: z.optional(z.nullable(z.string())),
+	workingHoursThresholdForHalfDay: z.optional(z.nullable(z.string())),
 });
-
-export type CreateShiftTypeInput = InferOutput<typeof CreateShiftTypeSchema>;
-
-export const UpdateShiftTypeSchema = partial(CreateShiftTypeSchema);
-
-export type UpdateShiftTypeInput = InferOutput<typeof UpdateShiftTypeSchema>;
-
+export type CreateShiftTypeInput = z.infer<typeof CreateShiftTypeSchema>;
+export const UpdateShiftTypeSchema = CreateShiftTypeSchema.partial();
+export type UpdateShiftTypeInput = z.infer<typeof UpdateShiftTypeSchema>;
 // Shift Location
-
-export const CreateShiftLocationSchema = object({
-	isActive: optional(boolean()),
-	latitude: pipe(string(), minLength(1, "Latitude is required")),
-	longitude: pipe(string(), minLength(1, "Longitude is required")),
-	name: pipe(string(), minLength(1, "Name is required")),
-	radius: optional(number()),
+export const CreateShiftLocationSchema = z.object({
+	isActive: z.optional(z.boolean()),
+	latitude: z.string().min(1, "Latitude is required"),
+	longitude: z.string().min(1, "Longitude is required"),
+	name: z.string().min(1, "Name is required"),
+	radius: z.optional(z.number()),
 });
-
-export type CreateShiftLocationInput = InferOutput<typeof CreateShiftLocationSchema>;
-
-export const UpdateShiftLocationSchema = partial(CreateShiftLocationSchema);
-
-export type UpdateShiftLocationInput = InferOutput<typeof UpdateShiftLocationSchema>;
-
+export type CreateShiftLocationInput = z.infer<typeof CreateShiftLocationSchema>;
+export const UpdateShiftLocationSchema = CreateShiftLocationSchema.partial();
+export type UpdateShiftLocationInput = z.infer<typeof UpdateShiftLocationSchema>;
 // Shift Assignment
-
-export const CreateShiftAssignmentSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	endDate: optional(string()),
-	notes: optional(nullable(string())),
-	shiftLocation: optional(nullable(string())),
-	shiftType: pipe(string(), minLength(1, "Shift type is required")),
-	startDate: pipe(string(), minLength(1, "Start date is required")),
+export const CreateShiftAssignmentSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	endDate: z.optional(z.string()),
+	notes: z.optional(z.nullable(z.string())),
+	shiftLocation: z.optional(z.nullable(z.string())),
+	shiftType: z.string().min(1, "Shift type is required"),
+	startDate: z.string().min(1, "Start date is required"),
 });
-
-export type CreateShiftAssignmentInput = InferOutput<typeof CreateShiftAssignmentSchema>;
-
-export const UpdateShiftAssignmentSchema = object({
-	...partial(omit(CreateShiftAssignmentSchema, ["employeeId"])).entries,
-	status: optional(ShiftAssignmentStatusSchema),
+export type CreateShiftAssignmentInput = z.infer<typeof CreateShiftAssignmentSchema>;
+export const UpdateShiftAssignmentSchema = z.object({
+	...CreateShiftAssignmentSchema.omit({ employeeId: true }).partial().shape,
+	status: z.optional(ShiftAssignmentStatusSchema),
 });
-
-export type UpdateShiftAssignmentInput = InferOutput<typeof UpdateShiftAssignmentSchema>;
-
-export const ShiftAssignmentFiltersSchema = object({
-	...partial(pick(CreateShiftAssignmentSchema, ["employeeId", "endDate", "shiftType", "startDate"]))
-		.entries,
-	status: optional(ShiftAssignmentStatusSchema),
+export type UpdateShiftAssignmentInput = z.infer<typeof UpdateShiftAssignmentSchema>;
+export const ShiftAssignmentFiltersSchema = z.object({
+	...CreateShiftAssignmentSchema.pick({
+		employeeId: true,
+		endDate: true,
+		shiftType: true,
+		startDate: true,
+	}).partial().shape,
+	status: z.optional(ShiftAssignmentStatusSchema),
 });
-
-export type ShiftAssignmentFilters = InferOutput<typeof ShiftAssignmentFiltersSchema>;
-
+export type ShiftAssignmentFilters = z.infer<typeof ShiftAssignmentFiltersSchema>;
 // Shift Request
-
-export const CreateShiftRequestSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	fromDate: pipe(string(), minLength(1, "From date is required")),
-	reason: optional(nullable(string())),
-	shiftType: pipe(string(), minLength(1, "Shift type is required")),
-	toDate: optional(string()),
+export const CreateShiftRequestSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	fromDate: z.string().min(1, "From date is required"),
+	reason: z.optional(z.nullable(z.string())),
+	shiftType: z.string().min(1, "Shift type is required"),
+	toDate: z.optional(z.string()),
 });
-
-export type CreateShiftRequestInput = InferOutput<typeof CreateShiftRequestSchema>;
-
-export const UpdateShiftRequestSchema = partial(omit(CreateShiftRequestSchema, ["employeeId"]));
-
-export type UpdateShiftRequestInput = InferOutput<typeof UpdateShiftRequestSchema>;
-
-export const ShiftRequestFiltersSchema = object({
-	...partial(pick(CreateShiftRequestSchema, ["employeeId"])).entries,
-	status: optional(ShiftRequestStatusSchema),
+export type CreateShiftRequestInput = z.infer<typeof CreateShiftRequestSchema>;
+export const UpdateShiftRequestSchema = CreateShiftRequestSchema.omit({
+	employeeId: true,
+}).partial();
+export type UpdateShiftRequestInput = z.infer<typeof UpdateShiftRequestSchema>;
+export const ShiftRequestFiltersSchema = z.object({
+	...CreateShiftRequestSchema.pick({ employeeId: true }).partial().shape,
+	status: z.optional(ShiftRequestStatusSchema),
 });
-
-export type ShiftRequestFilters = InferOutput<typeof ShiftRequestFiltersSchema>;
-
+export type ShiftRequestFilters = z.infer<typeof ShiftRequestFiltersSchema>;
 // Shift Schedule
-
-export const CreateShiftScheduleSchema = object({
-	friday: optional(boolean()),
-	isActive: optional(boolean()),
-	monday: optional(boolean()),
-	name: pipe(string(), minLength(1, "Name is required")),
-	saturday: optional(boolean()),
-	shiftType: pipe(string(), minLength(1, "Shift type is required")),
-	sunday: optional(boolean()),
-	thursday: optional(boolean()),
-	tuesday: optional(boolean()),
-	wednesday: optional(boolean()),
+export const CreateShiftScheduleSchema = z.object({
+	friday: z.optional(z.boolean()),
+	isActive: z.optional(z.boolean()),
+	monday: z.optional(z.boolean()),
+	name: z.string().min(1, "Name is required"),
+	saturday: z.optional(z.boolean()),
+	shiftType: z.string().min(1, "Shift type is required"),
+	sunday: z.optional(z.boolean()),
+	thursday: z.optional(z.boolean()),
+	tuesday: z.optional(z.boolean()),
+	wednesday: z.optional(z.boolean()),
 });
-
-export type CreateShiftScheduleInput = InferOutput<typeof CreateShiftScheduleSchema>;
-
-export const UpdateShiftScheduleSchema = partial(CreateShiftScheduleSchema);
-
-export type UpdateShiftScheduleInput = InferOutput<typeof UpdateShiftScheduleSchema>;
-
+export type CreateShiftScheduleInput = z.infer<typeof CreateShiftScheduleSchema>;
+export const UpdateShiftScheduleSchema = CreateShiftScheduleSchema.partial();
+export type UpdateShiftScheduleInput = z.infer<typeof UpdateShiftScheduleSchema>;
 // Shift Schedule Assignment
-
-export const CreateShiftScheduleAssignmentSchema = object({
-	employeeId: pipe(string(), minLength(1, "Employee ID is required")),
-	endDate: optional(string()),
-	isActive: optional(boolean()),
-	shiftSchedule: pipe(string(), minLength(1, "Shift schedule is required")),
-	startDate: pipe(string(), minLength(1, "Start date is required")),
+export const CreateShiftScheduleAssignmentSchema = z.object({
+	employeeId: z.string().min(1, "Employee ID is required"),
+	endDate: z.optional(z.string()),
+	isActive: z.optional(z.boolean()),
+	shiftSchedule: z.string().min(1, "Shift schedule is required"),
+	startDate: z.string().min(1, "Start date is required"),
 });
-
-export type CreateShiftScheduleAssignmentInput = InferOutput<
+export type CreateShiftScheduleAssignmentInput = z.infer<
 	typeof CreateShiftScheduleAssignmentSchema
 >;
-
-export const UpdateShiftScheduleAssignmentSchema = partial(
-	omit(CreateShiftScheduleAssignmentSchema, ["employeeId"]),
-);
-
-export type UpdateShiftScheduleAssignmentInput = InferOutput<
+export const UpdateShiftScheduleAssignmentSchema = CreateShiftScheduleAssignmentSchema.omit({
+	employeeId: true,
+}).partial();
+export type UpdateShiftScheduleAssignmentInput = z.infer<
 	typeof UpdateShiftScheduleAssignmentSchema
 >;

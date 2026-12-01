@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { hrRole } from "#/db-schemas";
 import { HrRoleFiltersSchema } from "#/types";
 
-const InputSchema = object({
-	filters: optional(HrRoleFiltersSchema, {}),
+const InputSchema = z.object({
+	filters: z.optional(HrRoleFiltersSchema).default({}),
 });
-
 export const listRoles = Workflow.name("hr.access.list-roles")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { filters } = input;
-
 		const parsed = filters;
 		const conditions = [];
-
 		if (parsed.isActive !== undefined) {
 			conditions.push(eq(hrRole.is_active, parsed.isActive));
 		}
@@ -26,8 +23,6 @@ export const listRoles = Workflow.name("hr.access.list-roles")
 		if (parsed.name) {
 			conditions.push(eq(hrRole.name, parsed.name));
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db.select().from(hrRole).where(whereClause);
 	});

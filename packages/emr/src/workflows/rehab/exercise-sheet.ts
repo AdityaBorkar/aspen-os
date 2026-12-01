@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareExerciseSheet } from "#/db-schemas/rehab";
 import { REHAB_EVENTS } from "#/pubsub";
@@ -7,17 +7,15 @@ import { CreateExercisePrescriptionSchema } from "#/schemas/rehab";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRehabEpisodeStep } from "#/workflow-steps/fetch-rehab-episode";
 
-const ExerciseSheetInputSchema = object({
+const ExerciseSheetInputSchema = z.object({
 	input: CreateExercisePrescriptionSchema,
 });
-
 export const exerciseSheet = Workflow.name("emr.rehab.exercise-sheet")
 	.input(ExerciseSheetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateExercisePrescriptionSchema, input);
+		const parsed = z.parse(CreateExercisePrescriptionSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		const episode = await ctx.step.run(fetchRehabEpisodeStep, {
 			id: parsed.episodeId,
 		});
@@ -27,7 +25,6 @@ export const exerciseSheet = Workflow.name("emr.rehab.exercise-sheet")
 		if (episode.patient_id !== parsed.patientId) {
 			throw new Error("Patient does not match the rehab episode; check the selected patient");
 		}
-
 		const [row] = await ctx.step.run("insert-exercise-sheet", async () =>
 			ctx.db
 				.insert(healthcareExerciseSheet)
@@ -43,7 +40,6 @@ export const exerciseSheet = Workflow.name("emr.rehab.exercise-sheet")
 		if (!row) {
 			throw new Error("Failed to prescribe the exercise sheet.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -64,7 +60,6 @@ export const exerciseSheet = Workflow.name("emr.rehab.exercise-sheet")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

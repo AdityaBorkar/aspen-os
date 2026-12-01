@@ -1,7 +1,7 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, lte, or } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { object, parse } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { healthcareService, healthcareServicePrice } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -10,8 +10,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPricelistStep, toServicePriceDto } from "#/workflow-steps/fetch-service";
 import { todayDateString } from "#/workflows/pricelists/shared";
 
-const PreviewInputSchema = object({ input: PreviewBulkRevisionSchema });
-
+const PreviewInputSchema = z.object({ input: PreviewBulkRevisionSchema });
 export interface BulkRevisionPreviewLine {
 	amount: number;
 	currentAmount: number | null;
@@ -20,15 +19,17 @@ export interface BulkRevisionPreviewLine {
 	serviceId: string;
 	serviceName: string;
 }
-
 async function buildPreview(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	input: {
 		branchId: string;
 		date: string;
 		pricelistCode: string;
 		pricelistId: string;
-		rows?: { amount: number; serviceId: string }[];
+		rows?: {
+			amount: number;
+			serviceId: string;
+		}[];
 		upliftPct?: number;
 	},
 ): Promise<BulkRevisionPreviewLine[]> {
@@ -41,14 +42,12 @@ async function buildPreview(
 		.from(healthcareService)
 		.where(eq(healthcareService.branch_id, input.branchId))
 		.limit(2000);
-
 	const targets = new Map<string, number>();
 	if (input.rows) {
 		for (const row of input.rows) {
 			targets.set(row.serviceId, row.amount);
 		}
 	}
-
 	const lines: BulkRevisionPreviewLine[] = [];
 	// oxlint-disable eslint/no-await-in-loop
 	for (const service of services) {
@@ -87,11 +86,10 @@ async function buildPreview(
 	// oxlint-enable eslint/no-await-in-loop
 	return lines;
 }
-
 export const previewBulkRevision = Workflow.name("healthcare.pricelists.preview-bulk-revision")
 	.input(PreviewInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PreviewBulkRevisionSchema, input);
+		const parsed = z.parse(PreviewBulkRevisionSchema, input);
 		if (!parsed.rows && parsed.upliftPct === undefined) {
 			throw new Error("Provide explicit rows or an uplift percent to preview.");
 		}
@@ -108,13 +106,11 @@ export const previewBulkRevision = Workflow.name("healthcare.pricelists.preview-
 		);
 		return { lines, pricelistCode: pricelist.code, pricelistId: pricelist.id };
 	});
-
-const ApplyInputSchema = object({ input: ApplyBulkRevisionSchema });
-
+const ApplyInputSchema = z.object({ input: ApplyBulkRevisionSchema });
 export const applyBulkRevision = Workflow.name("healthcare.pricelists.apply-bulk-revision")
 	.input(ApplyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ApplyBulkRevisionSchema, input);
+		const parsed = z.parse(ApplyBulkRevisionSchema, input);
 		if (parsed.approvedBy === parsed.requestedBy) {
 			throw new Error(
 				"Bulk price revision needs maker-checker approval: approver must differ from requester.",

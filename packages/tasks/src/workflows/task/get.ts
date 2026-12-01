@@ -1,9 +1,9 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/types";
 import { fetchTaskStep } from "#/workflow-steps/fetch-task";
 
 export const getTask = Workflow.name("task.get")
-	.input(object({ id: IdSchema }))
+	.input(z.object({ id: IdSchema }))
 	.handler(async ({ id }, ctx) => ctx.step.run(fetchTaskStep, { id }));

@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { watcher } from "#/db-schemas/watcher";
 import { CreateWatcherSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateWatcherSchema,
 });
-
 export const addWatcher = Workflow.name("collaboration.add-watcher")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -17,11 +16,9 @@ export const addWatcher = Workflow.name("collaboration.add-watcher")
 			.from(watcher)
 			.where(and(eq(watcher.task_id, input.taskId), eq(watcher.user_id, input.userId)))
 			.limit(1);
-
 		if (existing) {
 			return existing;
 		}
-
 		const [result] = await ctx.db
 			.insert(watcher)
 			.values({
@@ -29,6 +26,5 @@ export const addWatcher = Workflow.name("collaboration.add-watcher")
 				user_id: input.userId,
 			})
 			.returning();
-
 		return result;
 	});

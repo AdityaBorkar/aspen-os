@@ -13,7 +13,7 @@ Every masters entity is scoped to an owner via a `(entityType, entityId)` pair (
 **Package**: `@aspen-os/foundation`  
 **Module name**: `"masters"` (`p.masters`)  
 **Tables**: 12 tenant tables (`master_` prefix + `org_branch`)  
-**Validation**: Valibot for all input schemas
+**Validation**: Zod for all input schemas
 
 ## Workflow groups
 

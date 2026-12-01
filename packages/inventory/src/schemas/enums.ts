@@ -1,4 +1,4 @@
-import { picklist } from "valibot";
+import { z } from "zod";
 
 import {
 	BATCH_STATUS,
@@ -13,17 +13,16 @@ import {
 	WAREHOUSE_TYPE,
 } from "#/utils/constants";
 
-export const WarehouseTypeSchema = picklist(Object.values(WAREHOUSE_TYPE));
-export const StockEntryPurposeSchema = picklist(Object.values(STOCK_ENTRY_PURPOSE));
-export const ReconciliationPurposeSchema = picklist(Object.values(RECONCILIATION_PURPOSE));
-export const PickListPurposeSchema = picklist(Object.values(PICK_LIST_PURPOSE));
-export const ReservationStatusSchema = picklist(Object.values(RESERVATION_STATUS));
-export const DocStatusSchema = picklist(Object.values(DOC_STATUS));
-export const SerialStatusSchema = picklist(Object.values(SERIAL_STATUS));
-export const BatchStatusSchema = picklist(Object.values(BATCH_STATUS));
-export const ValuationMethodSchema = picklist(Object.values(VALUATION_METHOD));
-export const ReconcileModeSchema = picklist(Object.values(RECONCILE_MODE));
-
+export const WarehouseTypeSchema = z.enum(Object.values(WAREHOUSE_TYPE));
+export const StockEntryPurposeSchema = z.enum(Object.values(STOCK_ENTRY_PURPOSE));
+export const ReconciliationPurposeSchema = z.enum(Object.values(RECONCILIATION_PURPOSE));
+export const PickListPurposeSchema = z.enum(Object.values(PICK_LIST_PURPOSE));
+export const ReservationStatusSchema = z.enum(Object.values(RESERVATION_STATUS));
+export const DocStatusSchema = z.enum(Object.values(DOC_STATUS));
+export const SerialStatusSchema = z.enum(Object.values(SERIAL_STATUS));
+export const BatchStatusSchema = z.enum(Object.values(BATCH_STATUS));
+export const ValuationMethodSchema = z.enum(Object.values(VALUATION_METHOD));
+export const ReconcileModeSchema = z.enum(Object.values(RECONCILE_MODE));
 export {
 	BATCH_STATUS,
 	DOC_STATUS,

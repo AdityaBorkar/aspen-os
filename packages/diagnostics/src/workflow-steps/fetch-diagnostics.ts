@@ -1,6 +1,6 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareLabOrder,
@@ -15,8 +15,7 @@ import type {
 	HealthcareRadioBooking,
 } from "#/db-schemas/diagnostics";
 
-const ByIdSchema = object({ id: string() });
-
+const ByIdSchema = z.object({ id: z.string() });
 export const fetchLabTestStep = WorkflowStep.name("diagnostics-fetch-lab-test")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareLabTest> => {
@@ -30,7 +29,6 @@ export const fetchLabTestStep = WorkflowStep.name("diagnostics-fetch-lab-test")
 		}
 		return row;
 	});
-
 export const fetchLabOrderStep = WorkflowStep.name("diagnostics-fetch-lab-order")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareLabOrder> => {
@@ -44,7 +42,6 @@ export const fetchLabOrderStep = WorkflowStep.name("diagnostics-fetch-lab-order"
 		}
 		return row;
 	});
-
 export const fetchLabSampleStep = WorkflowStep.name("diagnostics-fetch-lab-sample")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareLabSample> => {
@@ -58,7 +55,6 @@ export const fetchLabSampleStep = WorkflowStep.name("diagnostics-fetch-lab-sampl
 		}
 		return row;
 	});
-
 export const fetchRadioBookingStep = WorkflowStep.name("diagnostics-fetch-radio-booking")
 	.input(ByIdSchema)
 	.handler(async (input, ctx): Promise<HealthcareRadioBooking> => {

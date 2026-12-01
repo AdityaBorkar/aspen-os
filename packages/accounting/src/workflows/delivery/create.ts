@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingDeliveryItem,
@@ -14,15 +14,12 @@ import { assertPeriodOpen } from "#/services/fiscal-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateDeliveryNoteSchema });
-
+const InputSchema = z.object({ input: CreateDeliveryNoteSchema });
 export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateDeliveryNoteSchema, input);
-
+		const parsed = z.parse(CreateDeliveryNoteSchema, input);
 		await assertPeriodOpen({ db: ctx.db, postingDate: parsed.postingDate });
-
 		const orderId: string | null = parsed.salesOrderId ?? null;
 		if (orderId) {
 			const [order] = await ctx.db
@@ -37,7 +34,6 @@ export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 				throw new Error("Cannot deliver against a cancelled or closed order.");
 			}
 		}
-
 		const [note] = await ctx.db
 			.insert(accountingDeliveryNote)
 			.values({
@@ -49,11 +45,9 @@ export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 				warehouse_id: parsed.warehouseId ?? null,
 			})
 			.returning();
-
 		if (!note) {
 			throw new Error("Failed to create delivery note.");
 		}
-
 		await ctx.db.insert(accountingDeliveryItem).values(
 			parsed.items.map((item) => ({
 				delivery_id: note.id,
@@ -65,7 +59,6 @@ export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 				warehouse_id: item.warehouseId ?? parsed.warehouseId ?? null,
 			})),
 		);
-
 		if (orderId) {
 			const orderItems = await ctx.db
 				.select()
@@ -109,7 +102,6 @@ export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 					.where(eq(accountingSalesOrder.id, orderId));
 			}
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -120,6 +112,5 @@ export const createDeliveryNote = Workflow.name("accounting.delivery.create")
 			});
 			await ctx.pubsub.publish(DELIVERY_EVENTS.CREATED, { deliveryId: note.id });
 		});
-
 		return note;
 	});

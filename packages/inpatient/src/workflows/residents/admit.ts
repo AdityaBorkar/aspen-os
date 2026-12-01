@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAdvance } from "#/db-schemas/billing";
 import { healthcareResident } from "#/db-schemas/residents";
@@ -8,12 +8,11 @@ import { CreateResidentSchema } from "#/schemas/residents";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const AdmitInputSchema = object({ input: CreateResidentSchema });
-
+const AdmitInputSchema = z.object({ input: CreateResidentSchema });
 export const admit = Workflow.name("inpatient.residents.admit")
 	.input(AdmitInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateResidentSchema, input);
+		const parsed = z.parse(CreateResidentSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const no = await ctx.step.run(nextHealthcareSeries, { input: { series: "uhid" } });
 		const [row] = await ctx.step.run("insert-resident", async () =>

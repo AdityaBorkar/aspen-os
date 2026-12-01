@@ -1,16 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { inventoryStockLedger } from "#/db-schemas/stock-ledger";
 import { StockLedgerFiltersSchema } from "#/types";
 import { paginationOf, whereFrom } from "#/workflows/utils";
 
 export const listLedgerEntries = Workflow.name("inventory.ledger.list")
-	.input(object({ filters: StockLedgerFiltersSchema }))
+	.input(z.object({ filters: StockLedgerFiltersSchema }))
 	.handler(async ({ filters }, ctx) => {
-		const parsed = parse(StockLedgerFiltersSchema, filters);
+		const parsed = z.parse(StockLedgerFiltersSchema, filters);
 		const conditions: SQL[] = [];
 		if (parsed.itemId) {
 			conditions.push(eq(inventoryStockLedger.item_id, parsed.itemId));

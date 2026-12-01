@@ -27,7 +27,7 @@ import { andNodes } from "#/query/scope";
  * per-workflow SQL of any kind.
  */
 
-/** Caller-supplied query envelope (valibot output; see `#/schemas/query`). */
+/** Caller-supplied query envelope (zod output; see `#/schemas/query`). */
 export interface FacetedQueryRequest {
 	readonly boundParams?: Record<string, JsonValue>;
 	readonly filter?: QueryFilterNode;
@@ -40,7 +40,7 @@ export interface FacetedQueryRequest {
 
 /** Minimal database surface: one parameterized execution. */
 export interface FacetedQueryDatabase {
-	execute: (query: SQL) => PromiseLike<unknown[]>;
+	execute: (query: SQL) => PromiseLike<{ rows: unknown[] }>;
 }
 
 /** Complete parameterized statement (`$n` placeholders, ordered params). */
@@ -225,5 +225,5 @@ export async function executeFacetedQuery<TRow>(
 	const delivered = await db.execute(toDrizzleSql(statement));
 	// SAFETY: the statement is `SELECT *` from the source's own table, so
 	// every delivered row has that table's shape; the caller names it via `TRow`.
-	return delivered as TRow[];
+	return delivered.rows as TRow[];
 }

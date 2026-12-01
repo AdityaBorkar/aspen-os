@@ -1,86 +1,61 @@
-import {
-	boolean,
-	integer,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	record,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { DraftStatusSchema, WorkspaceAccessSchema } from "#/schemas/enums";
 import { JsonValueSchema } from "#/schemas/json";
 import { IdSchema, TitleSchema } from "#/schemas/utils";
 
-export const CreateDraftSchema = object({
-	access: optional(WorkspaceAccessSchema, "personal"),
-	body: optional(string(), ""),
-	metadata: optional(record(string(), JsonValueSchema)),
-	notes: optional(nullable(string())),
-	ownerId: optional(string()),
-	targetDomain: optional(nullable(string())),
-	targetEntityId: optional(nullable(string())),
-	targetEntityType: optional(nullable(string())),
+export const CreateDraftSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema).default("personal"),
+	body: z.optional(z.string()).default(""),
+	metadata: z.optional(z.record(z.string(), JsonValueSchema)),
+	notes: z.optional(z.nullable(z.string())),
+	ownerId: z.optional(z.string()),
+	targetDomain: z.optional(z.nullable(z.string())),
+	targetEntityId: z.optional(z.nullable(z.string())),
+	targetEntityType: z.optional(z.nullable(z.string())),
 	title: TitleSchema,
 });
-
-export type CreateDraftInput = InferOutput<typeof CreateDraftSchema>;
-
-export const UpdateDraftSchema = object({
-	access: optional(WorkspaceAccessSchema),
-	body: optional(string()),
-	metadata: optional(record(string(), JsonValueSchema)),
-	notes: optional(nullable(string())),
-	targetDomain: optional(nullable(string())),
-	targetEntityId: optional(nullable(string())),
-	targetEntityType: optional(nullable(string())),
-	title: optional(TitleSchema),
+export type CreateDraftInput = z.infer<typeof CreateDraftSchema>;
+export const UpdateDraftSchema = z.object({
+	access: z.optional(WorkspaceAccessSchema),
+	body: z.optional(z.string()),
+	metadata: z.optional(z.record(z.string(), JsonValueSchema)),
+	notes: z.optional(z.nullable(z.string())),
+	targetDomain: z.optional(z.nullable(z.string())),
+	targetEntityId: z.optional(z.nullable(z.string())),
+	targetEntityType: z.optional(z.nullable(z.string())),
+	title: z.optional(TitleSchema),
 });
-
-export type UpdateDraftInput = InferOutput<typeof UpdateDraftSchema>;
-
-export const DraftFiltersSchema = object({
-	includeTrashed: optional(boolean(), false),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	search: optional(string()),
-	status: optional(DraftStatusSchema),
-	targetDomain: optional(string()),
+export type UpdateDraftInput = z.infer<typeof UpdateDraftSchema>;
+export const DraftFiltersSchema = z.object({
+	includeTrashed: z.optional(z.boolean()).default(false),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	search: z.optional(z.string()),
+	status: z.optional(DraftStatusSchema),
+	targetDomain: z.optional(z.string()),
 });
-
-export type DraftFilters = InferOutput<typeof DraftFiltersSchema>;
-
-export const RejectDraftSchema = object({
+export type DraftFilters = z.infer<typeof DraftFiltersSchema>;
+export const RejectDraftSchema = z.object({
 	id: IdSchema,
-	rejectionReason: pipe(string(), minLength(1, "Rejection reason is required")),
+	rejectionReason: z.string().min(1, "Rejection reason is required"),
 });
-
-export type RejectDraftInput = InferOutput<typeof RejectDraftSchema>;
-
-export const PublishDraftSchema = object({
+export type RejectDraftInput = z.infer<typeof RejectDraftSchema>;
+export const PublishDraftSchema = z.object({
 	id: IdSchema,
-	targetDomain: optional(nullable(string())),
-	targetEntityId: optional(nullable(string())),
-	targetEntityType: optional(nullable(string())),
+	targetDomain: z.optional(z.nullable(z.string())),
+	targetEntityId: z.optional(z.nullable(z.string())),
+	targetEntityType: z.optional(z.nullable(z.string())),
 });
-
-export type PublishDraftInput = InferOutput<typeof PublishDraftSchema>;
-
-export const CreateDraftCommentSchema = object({
-	content: pipe(string(), minLength(1, "Comment content is required")),
+export type PublishDraftInput = z.infer<typeof PublishDraftSchema>;
+export const CreateDraftCommentSchema = z.object({
+	content: z.string().min(1, "Comment content is required"),
 	draftId: IdSchema,
 });
-
-export type CreateDraftCommentInput = InferOutput<typeof CreateDraftCommentSchema>;
-
-export const ListDraftCommentsSchema = object({
+export type CreateDraftCommentInput = z.infer<typeof CreateDraftCommentSchema>;
+export const ListDraftCommentsSchema = z.object({
 	draftId: IdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
-export type ListDraftCommentsInput = InferOutput<typeof ListDraftCommentsSchema>;
+export type ListDraftCommentsInput = z.infer<typeof ListDraftCommentsSchema>;

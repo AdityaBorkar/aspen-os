@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareAppointment } from "#/db-schemas/appointments";
 import { APPOINTMENT_EVENTS } from "#/pubsub";
@@ -8,12 +8,11 @@ import { CancelAppointmentSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchAppointmentStep, toAppointmentDto } from "#/workflow-steps/fetch-appointment";
 
-const CancelInputSchema = object({ input: CancelAppointmentSchema });
-
+const CancelInputSchema = z.object({ input: CancelAppointmentSchema });
 export const cancelAppointment = Workflow.name("healthcare.appointments.cancel")
 	.input(CancelInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CancelAppointmentSchema, input);
+		const parsed = z.parse(CancelAppointmentSchema, input);
 		const current = await ctx.step.run(fetchAppointmentStep, { id: parsed.id });
 		if (current.status === "cancelled") {
 			throw new Error(`Appointment ${parsed.id} is already cancelled.`);

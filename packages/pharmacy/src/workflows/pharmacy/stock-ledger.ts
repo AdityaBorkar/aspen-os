@@ -1,8 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { desc, eq } from "drizzle-orm";
-import { is, number, object, optional, parse, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareGrn,
@@ -12,8 +11,7 @@ import {
 } from "#/db-schemas/pharmacy";
 import { StockLedgerQuerySchema } from "#/schemas/pharmacy";
 
-const StockLedgerInputSchema = object({ input: StockLedgerQuerySchema });
-
+const StockLedgerInputSchema = z.object({ input: StockLedgerQuerySchema });
 export interface Movement {
 	at: string;
 	detail: string;
@@ -24,61 +22,51 @@ export interface Movement {
 	qty: number | null;
 	ref: string;
 }
-
-const SaleLineSchema = object({
-	batchId: optional(string()),
-	itemId: string(),
-	qty: number(),
+const SaleLineSchema = z.object({
+	batchId: z.optional(z.string()),
+	itemId: z.string(),
+	qty: z.number(),
 });
-
-const ReturnLineSchema = object({
-	disposition: optional(string()),
-	itemId: string(),
-	qty: number(),
+const ReturnLineSchema = z.object({
+	disposition: z.optional(z.string()),
+	itemId: z.string(),
+	qty: z.number(),
 });
-
-const GrnLineSchema = object({
-	itemId: string(),
-	qty: number(),
+const GrnLineSchema = z.object({
+	itemId: z.string(),
+	qty: z.number(),
 });
-
-type SaleLine = InferOutput<typeof SaleLineSchema>;
-type ReturnLine = InferOutput<typeof ReturnLineSchema>;
-type GrnLine = InferOutput<typeof GrnLineSchema>;
-
+type SaleLine = z.infer<typeof SaleLineSchema>;
+type ReturnLine = z.infer<typeof ReturnLineSchema>;
+type GrnLine = z.infer<typeof GrnLineSchema>;
 function isSaleLine(value: JsonValue): value is SaleLine {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(SaleLineSchema, value);
+	return z.safeParse(SaleLineSchema, value).success;
 }
-
 function isReturnLine(value: JsonValue): value is ReturnLine {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(ReturnLineSchema, value);
+	return z.safeParse(ReturnLineSchema, value).success;
 }
-
 function isGrnLine(value: JsonValue): value is GrnLine {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(GrnLineSchema, value);
+	return z.safeParse(GrnLineSchema, value).success;
 }
-
 function readLines(payload: Record<string, JsonValue>, key: string): JsonValue[] {
 	const raw = payload[key];
 	return Array.isArray(raw) ? raw : [];
 }
-
 export const stockLedger = Workflow.name("pharmacy.stock-ledger")
 	.input(StockLedgerInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(StockLedgerQuerySchema, input);
+		const parsed = z.parse(StockLedgerQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const perTable = Math.min(parsed.limit ?? 100, 500);
-
 		const [sales, returns, transfers, grns] = await ctx.step.run("load-movements", async () =>
 			Promise.all([
 				ctx.db
@@ -107,7 +95,6 @@ export const stockLedger = Workflow.name("pharmacy.stock-ledger")
 					.limit(perTable),
 			]),
 		);
-
 		const movements: Movement[] = [];
 		for (const sale of sales) {
 			for (const entry of readLines(sale.payload, "lines")) {

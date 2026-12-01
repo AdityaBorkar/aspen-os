@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { dmsFolder } from "#/db-schemas";
 import { UpdateFolderSchema } from "#/types";
 
-const UpdateInputSchema = object({
-	id: string(),
+const UpdateInputSchema = z.object({
+	id: z.string(),
 	input: UpdateFolderSchema,
 });
-
 export const updateFolder = Workflow.name("dms.folder.update")
 	.input(UpdateInputSchema)
 	.handler(async ({ id, input }, ctx) => {
@@ -24,9 +23,7 @@ export const updateFolder = Workflow.name("dms.folder.update")
 			}
 			return row;
 		});
-
-		const parsed = parse(UpdateFolderSchema, input);
-
+		const parsed = z.parse(UpdateFolderSchema, input);
 		const [updated] = await ctx.db
 			.update(dmsFolder)
 			.set({
@@ -36,7 +33,6 @@ export const updateFolder = Workflow.name("dms.folder.update")
 			})
 			.where(eq(dmsFolder.id, id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Folder with id "${id}" not found.`);
 		}

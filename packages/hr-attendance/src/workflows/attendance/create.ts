@@ -1,28 +1,24 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { attendance } from "#/db-schemas";
 import { CreateAttendanceSchema } from "#/types";
 import { ensureNoDuplicateAttendance } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateAttendanceSchema,
 });
-
 export const createAttendance = Workflow.name("hr.attendance.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Check for future dates
 		const attendanceDate = new Date(parsed.date);
 		if (attendanceDate > new Date()) {
 			throw new Error("Cannot mark attendance for future dates.");
 		}
-
 		// Check for duplicate attendance
 		await ensureNoDuplicateAttendance(ctx.db, parsed.employeeId, parsed.date);
-
 		const [result] = await ctx.db
 			.insert(attendance)
 			.values({
@@ -44,6 +40,5 @@ export const createAttendance = Workflow.name("hr.attendance.create")
 				working_hours: parsed.workingHours ?? null,
 			})
 			.returning();
-
 		return result;
 	});

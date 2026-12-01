@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { asc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceWidget } from "#/db-schemas";
 import { WidgetFiltersSchema } from "#/types";
 import { assertCanAccess } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 
-const ListInputSchema = object({ filters: WidgetFiltersSchema });
-
+const ListInputSchema = z.object({ filters: WidgetFiltersSchema });
 export const listWidgets = Workflow.name("workspace.widget.list")
 	.input(ListInputSchema)
 	.handler(async ({ filters }, ctx) => {
-		const validated = parse(WidgetFiltersSchema, filters);
+		const validated = z.parse(WidgetFiltersSchema, filters);
 		const dashboard = await ctx.step.run(fetchDashboardStep, { id: validated.dashboardId });
 		assertCanAccess(dashboard, ctx.actorId);
-
 		return ctx.db
 			.select()
 			.from(workspaceWidget)

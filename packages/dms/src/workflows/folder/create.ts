@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsFolder } from "#/db-schemas";
 import { FOLDER_EVENTS } from "#/pubsub";
@@ -7,18 +7,15 @@ import { getDmsConfig } from "#/runtime";
 import { CreateFolderSchema } from "#/types";
 import { checkNameUniqueness, computeFolderPath, getDepth } from "#/workflow-steps/path-service";
 
-const CreateInputSchema = object({ input: CreateFolderSchema });
-
+const CreateInputSchema = z.object({ input: CreateFolderSchema });
 export const createFolder = Workflow.name("dms.folder.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateFolderSchema, input);
+		const parsed = z.parse(CreateFolderSchema, input);
 		const parentId = parsed.parentId ?? null;
-
 		await ctx.step.run("check-name-uniqueness", async () => {
 			await checkNameUniqueness({ name: parsed.name, parentId });
 		});
-
 		if (parentId) {
 			await ctx.step.run("check-depth", async () => {
 				const depth = await getDepth({ folderId: parentId });
@@ -29,11 +26,9 @@ export const createFolder = Workflow.name("dms.folder.create")
 				return depth;
 			});
 		}
-
 		const path = await ctx.step.run("compute-path", async () =>
 			computeFolderPath({ name: parsed.name, parentId }),
 		);
-
 		const [folder] = await ctx.db
 			.insert(dmsFolder)
 			.values({
@@ -45,11 +40,9 @@ export const createFolder = Workflow.name("dms.folder.create")
 				path,
 			})
 			.returning();
-
 		if (!folder) {
 			throw new Error("Failed to create folder.");
 		}
-
 		await ctx.pubsub.publish(FOLDER_EVENTS.CREATED, {
 			folder: {
 				id: folder.id,
@@ -59,6 +52,5 @@ export const createFolder = Workflow.name("dms.folder.create")
 				path: folder.path,
 			},
 		});
-
 		return folder;
 	});

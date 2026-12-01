@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareService } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { UpdateServiceSchema } from "#/schemas/services";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchServiceStep, toServiceDto } from "#/workflow-steps/fetch-service";
 
-const UpdateServiceInputSchema = object({ input: UpdateServiceSchema });
-
+const UpdateServiceInputSchema = z.object({ input: UpdateServiceSchema });
 export const updateService = Workflow.name("healthcare.services.update")
 	.input(UpdateServiceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(UpdateServiceSchema, input);
+		const parsed = z.parse(UpdateServiceSchema, input);
 		const existing = await ctx.step.run(fetchServiceStep, { id: parsed.id });
 		if (parsed.patch.basePrice !== undefined && parsed.patch.basePrice < 0) {
 			throw new Error(`Base price (${parsed.patch.basePrice}) cannot be negative.`);

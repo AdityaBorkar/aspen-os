@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabTest } from "#/db-schemas/diagnostics";
 import { toFhirHint } from "#/fhir/event-hint";
@@ -9,14 +9,12 @@ import { OrderLabsSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const OrderLabsInputSchema = object({ input: OrderLabsSchema });
-
+const OrderLabsInputSchema = z.object({ input: OrderLabsSchema });
 export const orderLabs = Workflow.name("diagnostics.order-labs")
 	.input(OrderLabsInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(OrderLabsSchema, input);
+		const parsed = z.parse(OrderLabsSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		if (parsed.tests.length === 0) {
 			throw new Error("Lab order needs at least one test.");
 		}
@@ -43,7 +41,6 @@ export const orderLabs = Workflow.name("diagnostics.order-labs")
 				`Inactive tests cannot be ordered: ${inactive.map((row) => row.code).join(", ")}; reactivate the master first.`,
 			);
 		}
-
 		const orderNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "lab-order" } });
 		const created = await ctx.step.run("create-order", async () => {
 			const [row] = await ctx.db
@@ -70,7 +67,6 @@ export const orderLabs = Workflow.name("diagnostics.order-labs")
 			}
 			return row;
 		});
-
 		const dto = {
 			createdAt: created.created_at.toISOString(),
 			dx: created.dx,

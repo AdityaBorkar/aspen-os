@@ -1,5 +1,5 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { array, boolean, nullish, object, optional, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
@@ -25,76 +25,69 @@ import type { PubSubUnit } from "#/server/pubsub";
 import { context, getContext, isGlobalTenantId } from "#/server/utils";
 import type { InferSchemaOutput, StandardSchema } from "#/server/workflows";
 
-const ReminderDueEventSchema = object({
-	remindAt: string(),
-	reminder: object({
-		channel: optional(string()),
-		id: string(),
-		isRecurring: optional(boolean()),
-		message: nullish(string()),
-		targetId: optional(string()),
-		targetType: optional(string()),
-		type: optional(string()),
-		userId: string(),
+const ReminderDueEventSchema = z.object({
+	remindAt: z.string(),
+	reminder: z.object({
+		channel: z.optional(z.string()),
+		id: z.string(),
+		isRecurring: z.optional(z.boolean()),
+		message: z.nullish(z.string()),
+		targetId: z.optional(z.string()),
+		targetType: z.optional(z.string()),
+		type: z.optional(z.string()),
+		userId: z.string(),
 	}),
-	tenantId: optional(string()),
+	tenantId: z.optional(z.string()),
 });
-
-const FileExpiredEventSchema = object({
-	expiryDate: nullish(string()),
-	fileId: string(),
-	ownerId: string(),
+const FileExpiredEventSchema = z.object({
+	expiryDate: z.nullish(z.string()),
+	fileId: z.string(),
+	ownerId: z.string(),
 });
-
-const AnnouncementPublishedEventSchema = object({
-	announcement: object({
-		id: string(),
-		title: string(),
+const AnnouncementPublishedEventSchema = z.object({
+	announcement: z.object({
+		id: z.string(),
+		title: z.string(),
 	}),
-	recipientUserIds: array(string()),
+	recipientUserIds: z.array(z.string()),
 	// Tenant database name at publish time. The bridge subscribes in the
 	// `$global` scope, so fan-out must re-enter the tenant scope explicitly.
-	tenantId: string(),
+	tenantId: z.string(),
 });
-
-const TenantLifecycleEventSchema = object({
-	tenantId: string(),
+const TenantLifecycleEventSchema = z.object({
+	tenantId: z.string(),
 });
-
-const OtpRequestedEventSchema = object({
-	email: string(),
-	tokenRef: string(),
-	type: string(),
+const OtpRequestedEventSchema = z.object({
+	email: z.string(),
+	tokenRef: z.string(),
+	type: z.string(),
 });
-
-const DeliveryDueEventSchema = object({
-	at: string(),
-	dashboard: object({
-		id: string(),
-		name: string(),
+const DeliveryDueEventSchema = z.object({
+	at: z.string(),
+	dashboard: z.object({
+		id: z.string(),
+		name: z.string(),
 	}),
-	schedule: object({
-		config: object({
-			format: optional(string()),
-			recipients: optional(array(string())),
-			subject: optional(nullish(string())),
+	schedule: z.object({
+		config: z.object({
+			format: z.optional(z.string()),
+			recipients: z.optional(z.array(z.string())),
+			subject: z.optional(z.nullish(z.string())),
 		}),
-		cron: string(),
-		dashboard_id: string(),
-		id: string(),
+		cron: z.string(),
+		dashboard_id: z.string(),
+		id: z.string(),
 	}),
 });
-
 export interface EventBridgeDeps {
 	audit: AuditUnit;
 	auth: AuthUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	dbUnit: DatabaseUnit;
 	kvStore: KvStoreUnit;
 	log?: LogUnit;
 	pubsub: PubSubUnit;
 }
-
 async function subscribeValidated<TSchema extends StandardSchema>(
 	deps: EventBridgeDeps,
 	subscription: {
@@ -131,7 +124,6 @@ async function subscribeValidated<TSchema extends StandardSchema>(
 		return false;
 	}
 }
-
 export async function registerEventBridgeSubscriptions(deps: EventBridgeDeps): Promise<string[]> {
 	const topics: string[] = [];
 	const add = async <TSchema extends StandardSchema>(
@@ -144,7 +136,6 @@ export async function registerEventBridgeSubscriptions(deps: EventBridgeDeps): P
 			topics.push(topic);
 		}
 	};
-
 	// Single reminder dispatcher: calendar.reminder-scan → calendar.reminder_due
 	// All reminder producers (tasks, compliance documents) materialize calendar_reminder rows
 	// via calendar bridges; comms consumes only calendar.reminder_due for delivery.
@@ -171,7 +162,6 @@ export async function registerEventBridgeSubscriptions(deps: EventBridgeDeps): P
 	);
 	return topics;
 }
-
 export async function unregisterEventBridge(
 	topics: string[],
 	{ pubsub }: Pick<EventBridgeDeps, "pubsub">,
@@ -186,7 +176,6 @@ export async function unregisterEventBridge(
 		}),
 	);
 }
-
 async function handleReminderDue(
 	event: InferSchemaOutput<typeof ReminderDueEventSchema>,
 	deps: EventBridgeDeps,
@@ -219,7 +208,6 @@ async function handleReminderDue(
 	}
 	await notify.run(input, runOptions(deps));
 }
-
 async function handleDeliveryDue(
 	event: InferSchemaOutput<typeof DeliveryDueEventSchema>,
 	deps: EventBridgeDeps,
@@ -261,7 +249,6 @@ async function handleDeliveryDue(
 	}
 	// oxlint-enable eslint/no-await-in-loop
 }
-
 async function handleFileExpired(
 	event: InferSchemaOutput<typeof FileExpiredEventSchema>,
 	deps: EventBridgeDeps,
@@ -280,9 +267,7 @@ async function handleFileExpired(
 		runOptions(deps),
 	);
 }
-
 const ANNOUNCEMENT_FANOUT = 10;
-
 async function handleAnnouncementPublished(
 	event: InferSchemaOutput<typeof AnnouncementPublishedEventSchema>,
 	deps: EventBridgeDeps,
@@ -329,25 +314,21 @@ async function handleAnnouncementPublished(
 		// oxlint-enable eslint/no-await-in-loop
 	});
 }
-
 async function handleTenantLifecycle(tenantId: string, deps: EventBridgeDeps): Promise<void> {
 	if (isGlobalTenantId(tenantId)) {
 		return;
 	}
-
 	const ensure = ensureDefaults(deps.dbUnit);
-	const run = (db: PostgresJsDatabase) =>
+	const run = (db: PostgresDatabase) =>
 		ensure.run(
 			{ input: { entityId: tenantId, entityType: "organization" } },
 			{ audit: deps.audit, db, log: deps.log, pubsub: deps.pubsub },
 		);
-
 	const tenantDb = await deps.dbUnit.getTenantDb(tenantId);
 	await run(tenantDb);
 	const scope = { ...getContext(), db: tenantDb, tenantId };
 	await context.run(scope, () => syncTemplates(getRegisteredTemplates()));
 }
-
 async function handleOtpRequested(
 	event: InferSchemaOutput<typeof OtpRequestedEventSchema>,
 	deps: EventBridgeDeps,
@@ -361,20 +342,16 @@ async function handleOtpRequested(
 		);
 		throw new Error("Cannot send OTP email: no active email provider.");
 	}
-
 	const credential = await resolveOtpCredential(provider, deps);
-
 	const stored = await deps.auth.rest.otp.get(event.tokenRef);
 	if (!stored) {
 		deps.log?.warn("Dropping OTP email: token expired or unknown.", { tokenRef: event.tokenRef });
 		return;
 	}
-
 	const senderAddress = provider.default_sender_address ?? OTP_FALLBACK_SENDER;
 	if (!provider.default_sender_address) {
 		deps.log?.warn("OTP email uses fallback sender address.", { providerId: provider.id });
 	}
-
 	// Unified path: create an inbox notification (like all delivery) then
 	// out-of-band via the same outbox. We create the notification row first
 	// so OTP is never "no notification row", then enqueue a message for the
@@ -400,7 +377,6 @@ async function handleOtpRequested(
 			error: error instanceof Error ? error.message : String(error),
 		});
 	}
-
 	const adapter = createAdapter("email");
 	await adapter.send({
 		channel: { sender_address: senderAddress },
@@ -413,7 +389,6 @@ async function handleOtpRequested(
 		},
 	});
 }
-
 async function resolveOtpCredential(
 	provider: CommsProvider,
 	deps: EventBridgeDeps,
@@ -431,7 +406,6 @@ async function resolveOtpCredential(
 		throw new Error(`Cannot send OTP email: ${detail}`, { cause: credentialError });
 	}
 }
-
 function runOptions(deps: EventBridgeDeps) {
 	return {
 		audit: deps.audit,

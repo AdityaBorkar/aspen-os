@@ -1,15 +1,14 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { ResidentIdSchema } from "#/schemas/residents";
 import { fetchResidentStep } from "#/workflow-steps/fetch-resident";
 
-const GetResidentInputSchema = object({ input: ResidentIdSchema });
-
+const GetResidentInputSchema = z.object({ input: ResidentIdSchema });
 export const getResident = Workflow.name("inpatient.residents.get-resident")
 	.input(GetResidentInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(ResidentIdSchema, input);
+		const parsed = z.parse(ResidentIdSchema, input);
 		const row = await ctx.step.run(fetchResidentStep, { id: parsed.id });
 		const { payload } = row;
 		return {
@@ -20,19 +19,19 @@ export const getResident = Workflow.name("inpatient.residents.get-resident")
 			bedId: row.bed_id,
 			deliveries: Array.isArray(payload.deliveries) ? payload.deliveries : [],
 			feedback: Array.isArray(payload.feedback) ? payload.feedback : [],
-			history: is(string(), payload.history) ? payload.history : null,
+			history: z.safeParse(z.string(), payload.history).data ?? null,
 			id: row.id,
-			idNumber: is(string(), payload.idNumber) ? payload.idNumber : null,
+			idNumber: z.safeParse(z.string(), payload.idNumber).data ?? null,
 			name: row.name,
 			nokName: row.nok_name,
 			nokPhone: row.nok_phone,
-			payerName: is(string(), payload.payerName) ? payload.payerName : null,
-			payerPhone: is(string(), payload.payerPhone) ? payload.payerPhone : null,
+			payerName: z.safeParse(z.string(), payload.payerName).data ?? null,
+			payerPhone: z.safeParse(z.string(), payload.payerPhone).data ?? null,
 			phone: row.phone,
 			roomType: row.room_type,
 			sex: row.sex,
 			status: row.status,
-			stayType: is(string(), payload.stayType) ? payload.stayType : "long-stay",
+			stayType: z.safeParse(z.string(), payload.stayType).data ?? "long-stay",
 			uhid: row.uhid,
 		};
 	});

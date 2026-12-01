@@ -1,50 +1,38 @@
-import { boolean, number, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/schemas/utils";
 
-export const AddAlternativeSchema = object({
+export const AddAlternativeSchema = z.object({
 	alternativeItemId: IdSchema,
-	isTwoWay: optional(boolean(), false),
+	isTwoWay: z.optional(z.boolean()).default(false),
 	itemId: IdSchema,
 });
-
-export type AddAlternativeInput = InferOutput<typeof AddAlternativeSchema>;
-
-export const ListAlternativesSchema = object({
+export type AddAlternativeInput = z.infer<typeof AddAlternativeSchema>;
+export const ListAlternativesSchema = z.object({
 	itemId: IdSchema,
 });
-
-export type ListAlternativesInput = InferOutput<typeof ListAlternativesSchema>;
-
-export const AddItemUomSchema = object({
-	conversionFactor: number(),
+export type ListAlternativesInput = z.infer<typeof ListAlternativesSchema>;
+export const AddItemUomSchema = z.object({
+	conversionFactor: z.number(),
 	itemId: IdSchema,
-	mustBeWholeNumber: optional(boolean(), false),
-	uom: string(),
+	mustBeWholeNumber: z.optional(z.boolean()).default(false),
+	uom: z.string(),
 });
-
-export type AddItemUomInput = InferOutput<typeof AddItemUomSchema>;
-
-export const UpdateItemUomSchema = object({
-	conversionFactor: optional(number()),
-	mustBeWholeNumber: optional(boolean()),
-	recalculate: optional(boolean(), false),
+export type AddItemUomInput = z.infer<typeof AddItemUomSchema>;
+export const UpdateItemUomSchema = z.object({
+	conversionFactor: z.optional(z.number()),
+	mustBeWholeNumber: z.optional(z.boolean()),
+	recalculate: z.optional(z.boolean()).default(false),
 });
-
-export type UpdateItemUomInput = InferOutput<typeof UpdateItemUomSchema>;
-
-export const ListItemUomsSchema = object({
+export type UpdateItemUomInput = z.infer<typeof UpdateItemUomSchema>;
+export const ListItemUomsSchema = z.object({
 	itemId: IdSchema,
 });
-
-export type ListItemUomsInput = InferOutput<typeof ListItemUomsSchema>;
-
-export const AddItemUomByCodeSchema = object({
-	conversionFactor: number(),
-	itemCode: string(),
-	mustBeWholeNumber: optional(boolean(), false),
-	uom: string(),
+export type ListItemUomsInput = z.infer<typeof ListItemUomsSchema>;
+export const AddItemUomByCodeSchema = z.object({
+	conversionFactor: z.number(),
+	itemCode: z.string(),
+	mustBeWholeNumber: z.optional(z.boolean()).default(false),
+	uom: z.string(),
 });
-
-export type AddItemUomByCodeInput = InferOutput<typeof AddItemUomByCodeSchema>;
+export type AddItemUomByCodeInput = z.infer<typeof AddItemUomByCodeSchema>;

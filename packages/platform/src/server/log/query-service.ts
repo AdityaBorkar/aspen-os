@@ -1,10 +1,10 @@
 import { and, desc, eq, gte, ilike, lte, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { logs } from "#/server/db/schema";
 import type { LogEntry, LogQuery, LogStats } from "./types";
 
-type DrizzleDB = PostgresJsDatabase;
+type DrizzleDB = PostgresDatabase;
 
 export class LogQueryService {
 	private readonly db: DrizzleDB;

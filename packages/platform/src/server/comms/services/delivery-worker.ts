@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { commsChannel, commsMessage, commsTemplate } from "#/server/comms/db-schemas";
 import type { CommsChannel } from "#/server/comms/db-schemas/channel";
@@ -74,7 +74,7 @@ export async function sweepQueuedMessages(deps: DeliveryWorkerDeps): Promise<num
 }
 
 async function fetchQueuedMessages(
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 	batchSize: number,
 ): Promise<(typeof commsMessage.$inferSelect)[]> {
 	return db.select().from(commsMessage).where(eq(commsMessage.status, "queued")).limit(batchSize);
@@ -95,7 +95,7 @@ async function sweepTenants(deps: DeliveryWorkerDeps): Promise<number> {
 	// The default resolver lists nothing, so fall back to pg_database discovery
 	// to avoid silently skipping every tenant database.
 	try {
-		const rows = await deps.db.controlPlaneDb.execute<{ datname: string }>(
+		const { rows } = await deps.db.controlPlaneDb.execute<{ datname: string }>(
 			sql`SELECT datname FROM pg_database WHERE datname LIKE 'tenant\\_%' ESCAPE '\\' AND datistemplate = false`,
 		);
 		for (const row of rows) {
@@ -267,7 +267,7 @@ async function processMessage(
 }
 
 interface ResolveContext {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	deps: DeliveryWorkerDeps;
 	message: typeof commsMessage.$inferSelect;
 }
@@ -302,7 +302,7 @@ async function deliveryAdapterOrRecord({
 	message,
 }: {
 	channel: CommsChannel;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	deps: DeliveryWorkerDeps;
 	message: typeof commsMessage.$inferSelect;
 }): Promise<DeliveryAdapter | null> {
@@ -322,7 +322,7 @@ async function deliveryCredentialOrRecord({
 	provider,
 }: {
 	channel: CommsChannel;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	deps: DeliveryWorkerDeps;
 	message: typeof commsMessage.$inferSelect;
 	provider: CommsProvider | null;
@@ -344,7 +344,7 @@ async function recordOutcome({
 	error,
 	message,
 }: {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	deps: DeliveryWorkerDeps;
 	error: string;
 	message: typeof commsMessage.$inferSelect;

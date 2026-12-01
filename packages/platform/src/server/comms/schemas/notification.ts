@@ -1,16 +1,4 @@
-import {
-	array,
-	boolean,
-	integer,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	record,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	ChannelTypeSchema,
@@ -22,75 +10,64 @@ import {
 import { JsonValueSchema, MetadataSchema } from "#/server/comms/schemas/json";
 import { EmailSchema, IdSchema, NameSchema, PhoneSchema } from "#/server/comms/schemas/utils";
 
-export const RecipientSchema = object({
-	email: optional(EmailSchema),
+export const RecipientSchema = z.object({
+	email: z.optional(EmailSchema),
 	id: IdSchema,
-	name: optional(NameSchema),
-	phone: optional(PhoneSchema),
+	name: z.optional(NameSchema),
+	phone: z.optional(PhoneSchema),
 	type: RecipientTypeSchema,
 });
-
-export type Recipient = InferOutput<typeof RecipientSchema>;
-
-export const NotifySchema = object({
-	body: optional(string()),
-	channelTypes: optional(array(NotificationChannelTypeSchema)),
-	metadata: optional(nullable(MetadataSchema)),
+export type Recipient = z.infer<typeof RecipientSchema>;
+export const NotifySchema = z.object({
+	body: z.optional(z.string()),
+	channelTypes: z.optional(z.array(NotificationChannelTypeSchema)),
+	metadata: z.optional(z.nullable(MetadataSchema)),
 	recipient: RecipientSchema,
-	severity: optional(NotificationSeveritySchema),
-	sourceEntity: optional(
-		object({
-			id: string(),
-			type: string(),
+	severity: z.optional(NotificationSeveritySchema),
+	sourceEntity: z.optional(
+		z.object({
+			id: z.string(),
+			type: z.string(),
 		}),
 	),
-	sourceModule: optional(string()),
-	templateId: optional(IdSchema),
-	templateParams: optional(record(string(), JsonValueSchema)),
-	templateRef: optional(
-		object({
+	sourceModule: z.optional(z.string()),
+	templateId: z.optional(IdSchema),
+	templateParams: z.optional(z.record(z.string(), JsonValueSchema)),
+	templateRef: z.optional(
+		z.object({
 			channelType: ChannelTypeSchema,
 			name: NameSchema,
 		}),
 	),
-	title: string(),
-	type: string(),
+	title: z.string(),
+	type: z.string(),
 });
-
-export type NotifyInput = InferOutput<typeof NotifySchema>;
-
-export const InboxFiltersSchema = object({
-	fromDate: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	severity: optional(NotificationSeveritySchema),
-	toDate: optional(string()),
-	type: optional(string()),
-	unreadOnly: optional(boolean()),
+export type NotifyInput = z.infer<typeof NotifySchema>;
+export const InboxFiltersSchema = z.object({
+	fromDate: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	severity: z.optional(NotificationSeveritySchema),
+	toDate: z.optional(z.string()),
+	type: z.optional(z.string()),
+	unreadOnly: z.optional(z.boolean()),
 });
-
-export type InboxFilters = InferOutput<typeof InboxFiltersSchema>;
-
-export const GetInboxSchema = object({
-	filters: optional(InboxFiltersSchema),
+export type InboxFilters = z.infer<typeof InboxFiltersSchema>;
+export const GetInboxSchema = z.object({
+	filters: z.optional(InboxFiltersSchema),
 });
-
-export type GetInboxInput = InferOutput<typeof GetInboxSchema>;
-
-export const NotificationFiltersSchema = object({
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	recipientId: optional(IdSchema),
-	recipientType: optional(RecipientTypeSchema),
-	severity: optional(NotificationSeveritySchema),
-	status: optional(NotificationStatusSchema),
-	type: optional(string()),
+export type GetInboxInput = z.infer<typeof GetInboxSchema>;
+export const NotificationFiltersSchema = z.object({
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	recipientId: z.optional(IdSchema),
+	recipientType: z.optional(RecipientTypeSchema),
+	severity: z.optional(NotificationSeveritySchema),
+	status: z.optional(NotificationStatusSchema),
+	type: z.optional(z.string()),
 });
-
-export type NotificationFilters = InferOutput<typeof NotificationFiltersSchema>;
-
-export const ListNotificationsSchema = object({
-	filters: optional(NotificationFiltersSchema),
+export type NotificationFilters = z.infer<typeof NotificationFiltersSchema>;
+export const ListNotificationsSchema = z.object({
+	filters: z.optional(NotificationFiltersSchema),
 });
-
-export type ListNotificationsInput = InferOutput<typeof ListNotificationsSchema>;
+export type ListNotificationsInput = z.infer<typeof ListNotificationsSchema>;

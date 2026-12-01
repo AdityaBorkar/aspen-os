@@ -1,18 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { leavePolicy } from "#/db-schemas";
 import { CreateLeavePolicySchema } from "#/types";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeavePolicySchema,
 });
-
 export const createLeavePolicy = Workflow.name("hr.leave.policy.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		const [result] = await ctx.db
 			.insert(leavePolicy)
 			.values({
@@ -20,6 +18,5 @@ export const createLeavePolicy = Workflow.name("hr.leave.policy.create")
 				name: parsed.name,
 			})
 			.returning();
-
 		return result;
 	});

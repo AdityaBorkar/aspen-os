@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { dmsFile } from "#/db-schemas";
 import { TriageFiltersSchema } from "#/types";
 
-const TriageListInputSchema = object({
+const TriageListInputSchema = z.object({
 	filters: TriageFiltersSchema,
 });
-
 export const listTriage = Workflow.name("dms.triage.list")
 	.input(TriageListInputSchema)
 	.handler(async ({ filters }, ctx) =>
 		ctx.step.run("query", async () => {
 			const conditions: SQL[] = [eq(dmsFile.status, "triaged")];
-
 			if (filters.ownerId) {
 				conditions.push(eq(dmsFile.owner_id, filters.ownerId));
 			}
@@ -32,10 +30,8 @@ export const listTriage = Workflow.name("dms.triage.list")
 					conditions.push(searchCondition);
 				}
 			}
-
 			const limit = filters.limit ?? 50;
 			const offset = filters.offset ?? 0;
-
 			return ctx.db
 				.select()
 				.from(dmsFile)

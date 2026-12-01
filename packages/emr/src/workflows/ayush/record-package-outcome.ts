@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareTherapyPackage } from "#/db-schemas/ayush";
 import { AYUSH_EVENTS } from "#/pubsub";
@@ -8,14 +8,12 @@ import { PackageOutcomeSchema } from "#/schemas/ayush";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { remainingSessions } from "#/workflows/shared/package-lifecycle";
 
-const PackageOutcomeInputSchema = object({ input: PackageOutcomeSchema });
-
+const PackageOutcomeInputSchema = z.object({ input: PackageOutcomeSchema });
 export const recordPackageOutcome = Workflow.name("emr.ayush.record-package-outcome")
 	.input(PackageOutcomeInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PackageOutcomeSchema, input);
+		const parsed = z.parse(PackageOutcomeSchema, input);
 		const actorId = ctx.actorId ?? "system";
-
 		const pkg = await ctx.step.run("fetch-therapy-package", async () => {
 			const [row] = await ctx.db
 				.select()
@@ -27,7 +25,6 @@ export const recordPackageOutcome = Workflow.name("emr.ayush.record-package-outc
 			}
 			return row;
 		});
-
 		const [row] = await ctx.step.run("record-outcome", async () =>
 			ctx.db
 				.update(healthcareTherapyPackage)
@@ -41,7 +38,6 @@ export const recordPackageOutcome = Workflow.name("emr.ayush.record-package-outc
 		if (!row) {
 			throw new Error("Failed to record the package outcome.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -57,7 +53,6 @@ export const recordPackageOutcome = Workflow.name("emr.ayush.record-package-outc
 				id: row.id,
 			});
 		});
-
 		return {
 			attended: row.used_sittings ?? 0,
 			id: row.id,

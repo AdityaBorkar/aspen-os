@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareFamilyLink } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -7,16 +7,13 @@ import { CreateFamilyLinkSchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPatientStep } from "#/workflow-steps/fetch-patient";
 
-const LinkFamilyInputSchema = object({ input: CreateFamilyLinkSchema });
-
+const LinkFamilyInputSchema = z.object({ input: CreateFamilyLinkSchema });
 export const linkFamily = Workflow.name("healthcare.patients.link-family")
 	.input(LinkFamilyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateFamilyLinkSchema, input);
+		const parsed = z.parse(CreateFamilyLinkSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const patient = await ctx.step.run(fetchPatientStep, { id: parsed.patientId });
-
 		const [row] = await ctx.step.run("insert-link", async () =>
 			ctx.db
 				.insert(healthcareFamilyLink)
@@ -32,7 +29,6 @@ export const linkFamily = Workflow.name("healthcare.patients.link-family")
 		if (!row) {
 			throw new Error("Failed to link family member.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -49,7 +45,6 @@ export const linkFamily = Workflow.name("healthcare.patients.link-family")
 				id: patient.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),

@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDeliverySchedule } from "#/db-schemas";
 import { DASHBOARD_EVENTS } from "#/pubsub";
@@ -9,16 +9,14 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertCanMutate, resolveActorId } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 
-const CreateInputSchema = object({ input: CreateScheduleSchema });
-
+const CreateInputSchema = z.object({ input: CreateScheduleSchema });
 export const createSchedule = Workflow.name("workspace.schedule.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateScheduleSchema, input);
+		const parsed = z.parse(CreateScheduleSchema, input);
 		const dashboard = await ctx.step.run(fetchDashboardStep, { id: parsed.dashboardId });
 		await assertCanMutate(dashboard, ctx.actorId);
 		const createdBy = resolveActorId(ctx.actorId);
-
 		const [schedule] = await ctx.db
 			.insert(workspaceDeliverySchedule)
 			.values({
@@ -29,11 +27,9 @@ export const createSchedule = Workflow.name("workspace.schedule.create")
 				is_active: parsed.isActive ?? true,
 			})
 			.returning();
-
 		if (!schedule) {
 			throw new Error("Failed to create schedule.");
 		}
-
 		if (schedule.is_active) {
 			await ctx.step.run("register-cron", async () => {
 				await registerScheduleDelivery(
@@ -42,7 +38,6 @@ export const createSchedule = Workflow.name("workspace.schedule.create")
 				);
 			});
 		}
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",
@@ -50,11 +45,9 @@ export const createSchedule = Workflow.name("workspace.schedule.create")
 			entityType: AUDIT_ENTITY_TYPE.DELIVERY_SCHEDULE,
 			metadata: { dashboardId: parsed.dashboardId },
 		});
-
 		await ctx.pubsub.publish(DASHBOARD_EVENTS.SCHEDULED, {
 			dashboardId: parsed.dashboardId,
 			scheduleId: schedule.id,
 		});
-
 		return schedule;
 	});

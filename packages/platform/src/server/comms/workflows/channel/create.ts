@@ -1,4 +1,4 @@
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsChannel } from "#/server/comms/db-schemas";
 import { CHANNEL_EVENTS } from "#/server/comms/pubsub";
@@ -8,15 +8,13 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import type { KvStoreUnit } from "#/server/kv-store";
 import { Workflow } from "#/server/workflows";
 
-const CreateInputSchema = object({ input: CreateChannelSchema });
-
+const CreateInputSchema = z.object({ input: CreateChannelSchema });
 export function createChannel(kvStore: KvStoreUnit) {
 	return Workflow.name("comms.channel.create")
 		.input(CreateInputSchema)
 		.handler(async ({ input }, ctx) => {
 			const credentialRef = `comms:channel:${crypto.randomUUID()}:credential`;
 			await ctx.step.run("store-credential", () => kvStore.set(credentialRef, input.credential, 0));
-
 			const [row] = await ctx.db
 				.insert(commsChannel)
 				.values({
@@ -31,11 +29,9 @@ export function createChannel(kvStore: KvStoreUnit) {
 					type: input.type,
 				})
 				.returning();
-
 			if (!row) {
 				throw new Error("Failed to create channel.");
 			}
-
 			await auditAndPublish(ctx, {
 				action: AUDIT_ACTION.CREATED,
 				crudAction: "create",
@@ -62,7 +58,6 @@ export function createChannel(kvStore: KvStoreUnit) {
 					type: row.type,
 				},
 			});
-
 			return row;
 		});
 }

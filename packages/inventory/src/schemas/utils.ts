@@ -1,18 +1,5 @@
 import { IdSchema as PlatformIdSchema } from "@aspen-os/platform/server";
-import {
-	array,
-	check,
-	integer,
-	maxLength,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 export {
 	EmailSchema,
@@ -21,42 +8,29 @@ export {
 	NameSchema,
 	WithIdSchema,
 } from "@aspen-os/platform/server";
-
-export const WarehouseNameSchema = pipe(
-	string(),
-	minLength(1, "Warehouse name is required"),
-	maxLength(255, "Must be at most 255 characters"),
-);
-
-export const QuantitySchema = pipe(
-	number(),
-	check((value) => Number.isFinite(value), "Must be a finite number"),
-);
-
-export const PositiveQuantitySchema = pipe(
-	number(),
-	check((value) => Number.isFinite(value) && value > 0, "Must be greater than zero"),
-);
-
-export const DateStringSchema = pipe(
-	string(),
-	minLength(1, "Date is required"),
-	check((value) => !Number.isNaN(Date.parse(value)), "Must be a valid date"),
-);
-
-export const PaginationSchema = object({
-	limit: optional(pipe(number(), integer("Must be an integer")), 50),
-	offset: optional(pipe(number(), integer("Must be an integer")), 0),
+export const WarehouseNameSchema = z
+	.string()
+	.min(1, "Warehouse name is required")
+	.max(255, "Must be at most 255 characters");
+export const QuantitySchema = z
+	.number()
+	.refine((value) => Number.isFinite(value), "Must be a finite number");
+export const PositiveQuantitySchema = z
+	.number()
+	.refine((value) => Number.isFinite(value) && value > 0, "Must be greater than zero");
+export const DateStringSchema = z
+	.string()
+	.min(1, "Date is required")
+	.refine((value) => !Number.isNaN(Date.parse(value)), "Must be a valid date");
+export const PaginationSchema = z.object({
+	limit: z.optional(z.number().int("Must be an integer")).default(50),
+	offset: z.optional(z.number().int("Must be an integer")).default(0),
 });
-
-export type PaginationInput = InferOutput<typeof PaginationSchema>;
-
-export const SerialNosSchema = optional(
-	array(pipe(string(), minLength(1, "Serial number is required"))),
-	[],
-);
-
-export const DocActionSchema = object({
-	actorRole: optional(nullable(string())),
+export type PaginationInput = z.infer<typeof PaginationSchema>;
+export const SerialNosSchema = z
+	.optional(z.array(z.string().min(1, "Serial number is required")))
+	.default([]);
+export const DocActionSchema = z.object({
+	actorRole: z.optional(z.nullable(z.string())),
 	id: PlatformIdSchema,
 });

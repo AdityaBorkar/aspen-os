@@ -1,24 +1,21 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { leaveApplication } from "#/db-schemas";
 import { assertUpdated, fetchLeaveApplication, requireStatus } from "#/workflows/fetch";
 import { adjustAllocationUsage, insertLeaveLedgerEntry, toDays } from "#/workflows/leave-accounts";
 
-const InputSchema = object({
-	approvedBy: pipe(string(), minLength(1, "approvedBy is required")),
-	id: pipe(string(), minLength(1, "id is required")),
+const InputSchema = z.object({
+	approvedBy: z.string().min(1, "approvedBy is required"),
+	id: z.string().min(1, "id is required"),
 });
-
 export const approveLeaveApplication = Workflow.name("hr.leave.application.approve")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, approvedBy } = input;
-
 		const application = await fetchLeaveApplication(ctx.db, id);
 		requireStatus(application, ["draft", "pending"], `Leave application "${id}"`);
-
 		const updated = await ctx.db.transaction(async (tx) => {
 			if (application.leave_allocation) {
 				await adjustAllocationUsage(tx, application.leave_allocation, {
@@ -26,7 +23,6 @@ export const approveLeaveApplication = Workflow.name("hr.leave.application.appro
 					floorAtZero: false,
 				});
 			}
-
 			await insertLeaveLedgerEntry(tx, {
 				days: application.total_days,
 				description: `Leave application approved`,
@@ -35,7 +31,6 @@ export const approveLeaveApplication = Workflow.name("hr.leave.application.appro
 				leaveType: application.leave_type,
 				transactionType: "application",
 			});
-
 			const [row] = await tx
 				.update(leaveApplication)
 				.set({
@@ -46,9 +41,7 @@ export const approveLeaveApplication = Workflow.name("hr.leave.application.appro
 				})
 				.where(eq(leaveApplication.id, id))
 				.returning();
-
 			return assertUpdated(row, `Leave application "${id}"`);
 		});
-
 		return updated;
 	});

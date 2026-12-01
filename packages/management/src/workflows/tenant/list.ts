@@ -2,7 +2,7 @@ import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { and, asc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
 import { TenantFiltersSchema } from "#/types";
@@ -10,15 +10,14 @@ import { escapeLikeTerm } from "#/utils/escape-like";
 
 export const listTenants = Workflow.name("tenant.list")
 	.input(
-		object({
-			filters: optional(TenantFiltersSchema),
+		z.object({
+			filters: z.optional(TenantFiltersSchema),
 		}),
 	)
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
 			const parsed = input.filters ?? {};
 			const conditions: SQL[] = [];
-
 			if (parsed.status) {
 				conditions.push(eq(managedOrganization.status, parsed.status));
 			}
@@ -38,9 +37,7 @@ export const listTenants = Workflow.name("tenant.list")
 					conditions.push(searchCondition);
 				}
 			}
-
 			const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 			return ctx.db
 				.select({
 					createdAt: organizations.createdAt,

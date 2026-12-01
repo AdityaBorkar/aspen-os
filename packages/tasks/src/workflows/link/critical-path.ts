@@ -1,12 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { IdSchema } from "#/types";
 import type { CriticalPathResult } from "#/types";
 import { getCriticalPath } from "#/workflow-steps/dependency-graph";
 
 export const getTaskLinkCriticalPath = Workflow.name("link.critical-path")
-	.input(object({ projectId: IdSchema }))
+	.input(z.object({ projectId: IdSchema }))
 	.handler(async ({ projectId }, ctx): Promise<CriticalPathResult> =>
 		ctx.step.run("query", async () => getCriticalPath(ctx.db, projectId)),
 	);

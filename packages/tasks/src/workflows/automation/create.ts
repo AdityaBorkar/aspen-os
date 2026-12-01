@@ -1,13 +1,12 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { automationRule } from "#/db-schemas/automation-rule";
 import { CreateAutomationRuleSchema } from "#/types";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateAutomationRuleSchema,
 });
-
 export const createAutomationRule = Workflow.name("automation.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -22,6 +21,5 @@ export const createAutomationRule = Workflow.name("automation.create")
 				trigger: input.trigger,
 			})
 			.returning();
-
 		return result;
 	});

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
-import { parse } from "valibot";
+import { z } from "zod";
 
 import { complianceDocument } from "#/db-schemas";
 import { ComplianceDocumentFiltersSchema } from "#/schemas";
@@ -9,15 +9,21 @@ import { futureDateOnly } from "#/utils/dates";
 import { assertNonNegativeInt, requireValidDays } from "#/workflows/document/shared";
 
 const listDocuments = Workflow.name("document.list").handler(
-	async (input: { filters?: ComplianceDocumentFilters; limit?: number; offset?: number }, ctx) => {
+	async (
+		input: {
+			filters?: ComplianceDocumentFilters;
+			limit?: number;
+			offset?: number;
+		},
+		ctx,
+	) => {
 		const { filters, limit, offset } = input;
-		const parsed = filters ? parse(ComplianceDocumentFiltersSchema, filters) : {};
+		const parsed = filters ? z.parse(ComplianceDocumentFiltersSchema, filters) : {};
 		requireValidDays("expiringWithinDays", parsed.expiringWithinDays);
 		requireValidDays("dueWithinDays", parsed.dueWithinDays);
 		assertNonNegativeInt("limit", limit);
 		assertNonNegativeInt("offset", offset);
 		const conditions = [];
-
 		if (parsed.category) {
 			conditions.push(eq(complianceDocument.category, parsed.category));
 		}
@@ -70,32 +76,26 @@ const listDocuments = Workflow.name("document.list").handler(
 		if (parsed.requireCompletedAtNull) {
 			conditions.push(isNull(complianceDocument.completed_at));
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		let orderBy = desc(complianceDocument.updated_at);
 		if (parsed.orderBy === "periodStartAsc") {
 			orderBy = asc(complianceDocument.period_start);
 		} else if (parsed.orderBy === "expiryAsc") {
 			orderBy = asc(complianceDocument.expiry_date);
 		}
-
 		let query = ctx.db
 			.select()
 			.from(complianceDocument)
 			.where(whereClause)
 			.orderBy(orderBy)
 			.$dynamic();
-
 		if (limit !== undefined) {
 			query = query.limit(limit);
 		}
 		if (offset !== undefined) {
 			query = query.offset(offset);
 		}
-
 		return query;
 	},
 );
-
 export { listDocuments };

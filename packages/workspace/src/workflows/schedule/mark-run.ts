@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDeliverySchedule } from "#/db-schemas";
 import { MarkRunScheduleSchema } from "#/types";
@@ -9,16 +9,14 @@ import { assertCanAccess } from "#/workflow-steps/access-service";
 import { fetchDashboardStep } from "#/workflow-steps/fetch-dashboard";
 import { fetchScheduleStep } from "#/workflow-steps/fetch-schedule";
 
-const MarkRunInputSchema = object({ input: MarkRunScheduleSchema });
-
+const MarkRunInputSchema = z.object({ input: MarkRunScheduleSchema });
 export const markRunSchedule = Workflow.name("workspace.schedule.mark-run")
 	.input(MarkRunInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(MarkRunScheduleSchema, input);
+		const parsed = z.parse(MarkRunScheduleSchema, input);
 		const schedule = await ctx.step.run(fetchScheduleStep, { id: parsed.id });
 		const dashboard = await ctx.step.run(fetchDashboardStep, { id: schedule.dashboard_id });
 		assertCanAccess(dashboard, ctx.actorId);
-
 		const [updated] = await ctx.db
 			.update(workspaceDeliverySchedule)
 			.set({
@@ -28,11 +26,9 @@ export const markRunSchedule = Workflow.name("workspace.schedule.mark-run")
 			})
 			.where(eq(workspaceDeliverySchedule.id, parsed.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Schedule "${parsed.id}" not found.`);
 		}
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.MARKED_RUN,
 			crudAction: "update",
@@ -40,6 +36,5 @@ export const markRunSchedule = Workflow.name("workspace.schedule.mark-run")
 			entityType: AUDIT_ENTITY_TYPE.DELIVERY_SCHEDULE,
 			metadata: { dashboard_id: schedule.dashboard_id, error: parsed.error ?? null },
 		});
-
 		return updated;
 	});

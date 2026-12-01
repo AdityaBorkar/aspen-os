@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice } from "#/db-schemas/billing";
 import { DuesAgingFiltersSchema } from "#/schemas/billing";
 
-const DuesAgingInputSchema = object({ input: DuesAgingFiltersSchema });
-
+const DuesAgingInputSchema = z.object({ input: DuesAgingFiltersSchema });
 export const duesAging = Workflow.name("healthcare.billing.dues-aging")
 	.input(DuesAgingInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DuesAgingFiltersSchema, input);
+		const parsed = z.parse(DuesAgingFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const asOf = parsed.asOf ? new Date(parsed.asOf).getTime() : Date.now();
 		if (Number.isNaN(asOf)) {

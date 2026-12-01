@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRecallRule } from "#/db-schemas/admin";
 import { SaveRecallRuleSchema } from "#/schemas/admin";
 import { AUDIT_ACTION } from "#/utils/constants";
 import { toRecallRuleDto } from "#/workflow-steps/fetch-admin";
 
-const SaveRecallRuleInputSchema = object({ input: SaveRecallRuleSchema });
-
+const SaveRecallRuleInputSchema = z.object({ input: SaveRecallRuleSchema });
 export const saveRecallRule = Workflow.name("healthcare.admin.save-recall-rule")
 	.input(SaveRecallRuleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SaveRecallRuleSchema, input);
+		const parsed = z.parse(SaveRecallRuleSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-recall-rule", async () =>
 			ctx.db

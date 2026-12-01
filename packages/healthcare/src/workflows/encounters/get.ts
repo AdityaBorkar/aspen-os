@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcareClinicOrder,
@@ -22,12 +22,11 @@ import {
 	toVitalsDto,
 } from "#/workflow-steps/fetch-encounter";
 
-const GetInputSchema = object({ input: EncounterIdSchema });
-
+const GetInputSchema = z.object({ input: EncounterIdSchema });
 export const getEncounter = Workflow.name("healthcare.encounters.get")
 	.input(GetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(EncounterIdSchema, input);
+		const parsed = z.parse(EncounterIdSchema, input);
 		const encounter = await ctx.step.run(fetchEncounterStep, {
 			id: parsed.id,
 		});

@@ -1,6 +1,6 @@
 import type { AuditUnit, PubSubUnit } from "@aspen-os/platform/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsFile } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";
@@ -8,7 +8,7 @@ import { SCHEDULED_JOBS } from "#/utils/constants";
 
 export interface ExpiryScannerDeps {
 	audit: AuditUnit;
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
 

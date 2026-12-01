@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, isNull, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePatient } from "#/db-schemas/patient";
 import { DedupeCheckSchema } from "#/schemas/patients";
 import { toPatientDto } from "#/workflow-steps/fetch-patient";
 
-const DedupeCheckInputSchema = object({ input: DedupeCheckSchema });
-
+const DedupeCheckInputSchema = z.object({ input: DedupeCheckSchema });
 export const dedupeCheckPatients = Workflow.name("healthcare.patients.dedupe-check")
 	.input(DedupeCheckInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(DedupeCheckSchema, input);
+		const parsed = z.parse(DedupeCheckSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		if (!parsed.phone && !parsed.abha) {
 			return [];

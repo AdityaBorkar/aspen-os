@@ -1,19 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcarePackageBalance } from "#/db-schemas/billing";
 import { PackageLiabilitySchema } from "#/schemas/billing";
 import { packageIsLapsed } from "#/workflows/shared/package-lifecycle";
 
-const PackageLiabilityInputSchema = object({ input: PackageLiabilitySchema });
-
+const PackageLiabilityInputSchema = z.object({ input: PackageLiabilitySchema });
 export const packageLiability = Workflow.name("healthcare.billing.package-liability")
 	.input(PackageLiabilityInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(PackageLiabilitySchema, input);
+		const parsed = z.parse(PackageLiabilitySchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const rows = await ctx.step.run("load-balances", async () =>
 			ctx.db
 				.select()

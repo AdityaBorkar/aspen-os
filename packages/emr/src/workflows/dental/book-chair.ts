@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, number, object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareChairSlot } from "#/db-schemas/dental";
 import { DENTAL_EVENTS } from "#/pubsub";
@@ -9,23 +9,19 @@ import { CreateChairSlotSchema } from "#/schemas/dental";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const BookChairInputSchema = object({ input: CreateChairSlotSchema });
-
+const BookChairInputSchema = z.object({ input: CreateChairSlotSchema });
 export const bookChair = Workflow.name("emr.dental.book-chair")
 	.input(BookChairInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateChairSlotSchema, input);
+		const parsed = z.parse(CreateChairSlotSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		// D5: signed-consent gate deleted with the consent stores; the chair
 		// books on encounter validity alone.
-
 		const clash = await ctx.step.run("check-chair-overlap", async () => {
 			const [row] = await ctx.db
 				.select({ id: healthcareChairSlot.id })
@@ -44,7 +40,6 @@ export const bookChair = Workflow.name("emr.dental.book-chair")
 		if (clash) {
 			throw new Error("Chair slot is already booked; pick another chair, date, or slot");
 		}
-
 		const chairPayload: Record<string, JsonValue> = {};
 		if (parsed.durationMin !== undefined) {
 			chairPayload.durationMin = parsed.durationMin;
@@ -71,7 +66,6 @@ export const bookChair = Workflow.name("emr.dental.book-chair")
 		if (!row) {
 			throw new Error("Failed to book the chair slot.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -93,18 +87,14 @@ export const bookChair = Workflow.name("emr.dental.book-chair")
 				id: row.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
-			bufferMin: is(number(), row.payload.bufferMin)
-				? row.payload.bufferMin
-				: (parsed.bufferMin ?? 0),
+			bufferMin: z.safeParse(z.number(), row.payload.bufferMin).data ?? parsed.bufferMin ?? 0,
 			chairId: row.chair_id,
 			createdAt: row.created_at.toISOString(),
 			date: row.date,
-			durationMin: is(number(), row.payload.durationMin)
-				? row.payload.durationMin
-				: (parsed.durationMin ?? null),
+			durationMin:
+				z.safeParse(z.number(), row.payload.durationMin).data ?? parsed.durationMin ?? null,
 			encounterId: row.encounter_id,
 			id: row.id,
 			patientId: row.patient_id,

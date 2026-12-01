@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareServicePrice } from "#/db-schemas/services";
 import { SERVICE_EVENTS } from "#/pubsub";
@@ -11,12 +11,11 @@ import {
 	toServicePriceDto,
 } from "#/workflow-steps/fetch-service";
 
-const SetPriceInputSchema = object({ input: SetPriceSchema });
-
+const SetPriceInputSchema = z.object({ input: SetPriceSchema });
 export const setServicePrice = Workflow.name("healthcare.services.set-price")
 	.input(SetPriceInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SetPriceSchema, input);
+		const parsed = z.parse(SetPriceSchema, input);
 		if (parsed.amount < 0) {
 			throw new Error(`Price amount (${parsed.amount}) cannot be negative.`);
 		}

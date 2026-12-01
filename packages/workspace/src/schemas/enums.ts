@@ -1,4 +1,4 @@
-import { picklist } from "valibot";
+import { z } from "zod";
 
 import {
 	DRAFT_STATUS,
@@ -14,26 +14,16 @@ import {
 	WORKSPACE_ITEM_TYPE,
 } from "#/utils/constants";
 
-export const WorkspaceAccessSchema = picklist(Object.values(WORKSPACE_ACCESS));
-
-export const DraftStatusSchema = picklist(Object.values(DRAFT_STATUS));
-
-export const WidgetTypeSchema = picklist(Object.values(WIDGET_TYPE));
-
-export const WidgetAggregationSchema = picklist(Object.values(WIDGET_AGGREGATION));
-
-export const EmbedKindSchema = picklist(Object.values(EMBED_KIND));
-
-export const WorkspaceItemTypeSchema = picklist(Object.values(WORKSPACE_ITEM_TYPE));
-
-export const RangePresetSchema = picklist(Object.values(RANGE_PRESET));
-
-export const ScheduleFormatSchema = picklist(Object.values(SCHEDULE_FORMAT));
-
-export const FilterViewAccessSchema = picklist(Object.values(FILTER_VIEW_ACCESS));
-
-export const FilterViewTypeSchema = picklist(Object.values(FILTER_VIEW_TYPE));
-
+export const WorkspaceAccessSchema = z.enum(Object.values(WORKSPACE_ACCESS));
+export const DraftStatusSchema = z.enum(Object.values(DRAFT_STATUS));
+export const WidgetTypeSchema = z.enum(Object.values(WIDGET_TYPE));
+export const WidgetAggregationSchema = z.enum(Object.values(WIDGET_AGGREGATION));
+export const EmbedKindSchema = z.enum(Object.values(EMBED_KIND));
+export const WorkspaceItemTypeSchema = z.enum(Object.values(WORKSPACE_ITEM_TYPE));
+export const RangePresetSchema = z.enum(Object.values(RANGE_PRESET));
+export const ScheduleFormatSchema = z.enum(Object.values(SCHEDULE_FORMAT));
+export const FilterViewAccessSchema = z.enum(Object.values(FILTER_VIEW_ACCESS));
+export const FilterViewTypeSchema = z.enum(Object.values(FILTER_VIEW_TYPE));
 export {
 	DRAFT_STATUS,
 	EMBED_KIND,

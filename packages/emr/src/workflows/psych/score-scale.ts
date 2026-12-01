@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareScaleResult } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -8,8 +8,7 @@ import { CreateScaleResultSchema } from "#/schemas/psych";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchOpenEncounterStep } from "#/workflow-steps/fetch-encounter";
 
-const ScoreScaleInputSchema = object({ input: CreateScaleResultSchema });
-
+const ScoreScaleInputSchema = z.object({ input: CreateScaleResultSchema });
 function scaleBand(score: number, maxScore: number): string {
 	const pct = maxScore > 0 ? score / maxScore : 0;
 	if (pct < 1 / 3) {
@@ -20,19 +19,16 @@ function scaleBand(score: number, maxScore: number): string {
 	}
 	return "severe";
 }
-
 export const scoreScale = Workflow.name("emr.psych.score-scale")
 	.input(ScoreScaleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateScaleResultSchema, input);
+		const parsed = z.parse(CreateScaleResultSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		await ctx.step.run(fetchOpenEncounterStep, {
 			id: parsed.encounterId,
 			patientId: parsed.patientId,
 		});
-
 		// Re-administration guard: same scale within 24h needs an override reason.
 		const recent = await ctx.step.run("check-recent-scale", async () => {
 			const rows = await ctx.db
@@ -58,7 +54,6 @@ export const scoreScale = Workflow.name("emr.psych.score-scale")
 		if (parsed.override && !parsed.overrideReason) {
 			throw new Error("Override needs a reason; record why the scale is repeated");
 		}
-
 		const band = scaleBand(parsed.score, parsed.maxScore);
 		const [row] = await ctx.step.run("insert-scale-result", async () =>
 			ctx.db
@@ -81,7 +76,6 @@ export const scoreScale = Workflow.name("emr.psych.score-scale")
 		if (!row) {
 			throw new Error("Failed to record the scale result.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: parsed.override ? AUDIT_ACTION.OVERRIDE : AUDIT_ACTION.CREATED,
@@ -103,7 +97,6 @@ export const scoreScale = Workflow.name("emr.psych.score-scale")
 				id: row.id,
 			});
 		});
-
 		return {
 			band,
 			branchId: row.branch_id,

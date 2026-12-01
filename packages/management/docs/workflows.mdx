@@ -6,7 +6,7 @@ icon: IconListCheck
 
 The Management Plane exposes `tenants`, `serviceProviders`, `organizations`, and `users` via `p.management` (`$name = "management"`).
 
-Workflows validate with Valibot; `create` takes a single input object, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Mutations write an audit entry and publish a domain event.
+Workflows validate with Zod; `create` takes a single input object, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Mutations write an audit entry and publish a domain event.
 
 ## Features
 

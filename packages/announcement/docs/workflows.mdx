@@ -6,7 +6,7 @@ icon: IconListCheck
 
 The announcement module exposes one workflow group via `p.announcement`: `announcement`.
 
-Create inputs are Valibot-validated `{ input: CreateAnnouncementInput }`, update is `{ id, patch: UpdateAnnouncementInput }` where `undefined` leaves a column untouched. Every command audit-logs and, where listed, publishes a domain event.
+Create inputs are Zod-validated `{ input: CreateAnnouncementInput }`, update is `{ id, patch: UpdateAnnouncementInput }` where `undefined` leaves a column untouched. Every command audit-logs and, where listed, publishes a domain event.
 
 ## Features
 

@@ -55,7 +55,7 @@ function toFiniteNumber(value: string | number | null | undefined, field: string
 // `ReorderRuleProvider` so the rest of inventory stays decoupled and tests
 // can inject an in-memory provider.
 export async function defaultReorderRuleProvider(db: DbOrTx): Promise<ReorderRuleRow[]> {
-	const rows = await db.execute<{
+	const { rows } = await db.execute<{
 		check_in_group_id: string;
 		item_id: string;
 		material_request_type: string;

@@ -1,13 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { statusTransition } from "#/db-schemas/status-transition";
 import { IdSchema } from "#/types";
 
 export const validateTransition = Workflow.name("status.validate-transition")
 	.input(
-		object({
+		z.object({
 			fromStatusId: IdSchema,
 			projectId: IdSchema,
 			toStatusId: IdSchema,
@@ -26,19 +26,16 @@ export const validateTransition = Workflow.name("status.validate-transition")
 					),
 				)
 				.limit(1);
-
 			// Projects with no configured transitions allow every transition.
 			// Once at least one transition exists, only configured ones are allowed.
 			if (transition) {
 				return true;
 			}
-
 			const configuredTransitions = await ctx.db
 				.select({ id: statusTransition.id })
 				.from(statusTransition)
 				.where(eq(statusTransition.project_id, projectId))
 				.limit(1);
-
 			return configuredTransitions.length === 0;
 		}),
 	);

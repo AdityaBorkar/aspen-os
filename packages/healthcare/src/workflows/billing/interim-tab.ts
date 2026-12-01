@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice } from "#/db-schemas/billing";
 import { SettleTabSchema } from "#/schemas/billing";
 
-const InterimTabInputSchema = object({ input: SettleTabSchema });
-
+const InterimTabInputSchema = z.object({ input: SettleTabSchema });
 export const interimTab = Workflow.name("healthcare.billing.interim-tab")
 	.input(InterimTabInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SettleTabSchema, input);
+		const parsed = z.parse(SettleTabSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const rows = await ctx.step.run("load-tab", async () =>
 			ctx.db

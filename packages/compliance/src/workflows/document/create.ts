@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { complianceDocument } from "#/db-schemas";
 import { COMPLIANCE_EVENTS } from "#/pubsub";
@@ -8,8 +8,7 @@ import type { CreateComplianceDocumentInput } from "#/schemas";
 import { DEFAULT_EXPIRY_POLICY_DAYS_EXPIRY, VERIFICATION_STATUS } from "#/utils/constants";
 import { toDbDate } from "#/workflows/document/shared";
 
-const CreateInputSchema = object({ input: CreateComplianceDocumentSchema });
-
+const CreateInputSchema = z.object({ input: CreateComplianceDocumentSchema });
 export function toDocumentInsertRow(
 	parsed: CreateComplianceDocumentInput,
 ): typeof complianceDocument.$inferInsert {
@@ -47,7 +46,6 @@ export function toDocumentInsertRow(
 		verification_status: VERIFICATION_STATUS.DRAFT,
 	};
 }
-
 const createDocument = Workflow.name("document.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -55,11 +53,9 @@ const createDocument = Workflow.name("document.create")
 			.insert(complianceDocument)
 			.values(toDocumentInsertRow(input))
 			.returning();
-
 		if (!result) {
 			throw new Error("Database operation returned no result");
 		}
-
 		await ctx.audit.write({
 			action: "created",
 			actorId: input.createdBy,
@@ -68,7 +64,6 @@ const createDocument = Workflow.name("document.create")
 			entityType: "document",
 			newState: result,
 		});
-
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.DOCUMENT_CREATED, {
 			document: {
 				category: result.category,
@@ -76,7 +71,6 @@ const createDocument = Workflow.name("document.create")
 				name: result.name,
 			},
 		});
-
 		// Fact for calendar reminder bridge — single dispatch path via calendar_reminder.
 		await ctx.pubsub.publish(COMPLIANCE_EVENTS.DOCUMENT_EXPIRING, {
 			assignedTo: result.assigned_to,
@@ -88,8 +82,6 @@ const createDocument = Workflow.name("document.create")
 			snoozedUntil: result.snoozed_until ? result.snoozed_until.toISOString() : null,
 			verificationStatus: result.verification_status,
 		});
-
 		return result;
 	});
-
 export { createDocument };

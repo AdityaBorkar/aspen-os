@@ -1,155 +1,111 @@
 import { JsonValueSchema } from "@aspen-os/platform/server";
-import {
-	array,
-	boolean,
-	integer,
-	lazy,
-	literal,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	record,
-	regex,
-	string,
-	variant,
-} from "valibot";
-import type { GenericSchema, InferOutput } from "valibot";
+import { z } from "zod";
 
 import { QUERY_OPERATORS, QUERY_SOURCE_IDS } from "#/query/model";
 import type { QueryFilterNode } from "#/query/model";
 import { MasterEntityTypeSchema } from "#/schemas/enums";
 import { IdSchema } from "#/schemas/utils";
-
 /**
  * Shared faceted-query envelope (structural only). Operator sargability,
  * per-type allowlists, and rewrite hints are NOT re-implemented here —
  * `@adistack/query` (`assertSargableLeaf` / `validateFaceted`) is the
- * single semantic gate. Valibot checks shape; the machine checks meaning.
+ * single semantic gate. Zod checks shape; the machine checks meaning.
  *
  * The filter-tree output is exactly `#/query/model`'s `QueryFilterNode`
  * (same member names, same literal unions), so validated inputs flow into
  * the executor without conversion.
  */
-
-const ParamNameSchema = pipe(
-	string(),
-	regex(/^[A-Za-z][A-Za-z0-9_]*$/, "Param names must be identifiers (no leading $)"),
-);
-
-const FilterValueSchema = variant("kind", [
-	object({ kind: literal("literal"), value: JsonValueSchema }),
-	object({ kind: literal("param"), name: ParamNameSchema }),
+const ParamNameSchema = z
+	.string()
+	.regex(/^[A-Za-z][A-Za-z0-9_]*$/, "Param names must be identifiers (no leading $)");
+const FilterValueSchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("literal"), value: JsonValueSchema }),
+	z.object({ kind: z.literal("param"), name: ParamNameSchema }),
 ]);
-
-const FilterConditionSchema = object({
-	columnId: pipe(string(), minLength(1, "Column is required")),
-	combinator: picklist(["and", "or"]),
-	id: pipe(string(), minLength(1, "Condition id is required")),
-	operator: picklist(QUERY_OPERATORS),
+const FilterConditionSchema = z.object({
+	columnId: z.string().min(1, "Column is required"),
+	combinator: z.enum(["and", "or"]),
+	id: z.string().min(1, "Condition id is required"),
+	operator: z.enum(QUERY_OPERATORS),
 	value: FilterValueSchema,
 });
-
-const FilterNodeSchema: GenericSchema<QueryFilterNode> = variant("kind", [
-	object({ condition: FilterConditionSchema, kind: literal("condition") }),
-	object({
-		children: array(lazy(() => FilterNodeSchema)),
-		combinator: picklist(["and", "or"]),
-		id: pipe(string(), minLength(1, "Group id is required")),
-		kind: literal("group"),
+const FilterNodeSchema: z.ZodType<QueryFilterNode> = z.discriminatedUnion("kind", [
+	z.object({ condition: FilterConditionSchema, kind: z.literal("condition") }),
+	z.object({
+		children: z.array(z.lazy(() => FilterNodeSchema)),
+		combinator: z.enum(["and", "or"]),
+		id: z.string().min(1, "Group id is required"),
+		kind: z.literal("group"),
 	}),
-]);
-
-const ParamSpecSchema = object({
+	// SAFETY: FilterValue's literal variant carries JsonValue via a transform pipe;
+	// zod infers the pipe output without `value`, so assert the intended model type.
+	// oxlint-disable-next-line typescript/no-explicit-any
+] as any);
+const ParamSpecSchema = z.object({
 	name: ParamNameSchema,
-	required: boolean(),
-	type: picklist(["string", "number", "boolean", "date"]),
+	required: z.boolean(),
+	type: z.enum(["string", "number", "boolean", "date"]),
 });
-
-const SortOrderSchema = object({
-	columnId: pipe(string(), minLength(1, "Sort column is required")),
-	direction: picklist(["asc", "desc"]),
+const SortOrderSchema = z.object({
+	columnId: z.string().min(1, "Sort column is required"),
+	direction: z.enum(["asc", "desc"]),
 });
-
-const PageSchema = object({
-	limit: optional(pipe(number(), integer(), minValue(1), maxValue(1000)), 50),
-	offset: optional(pipe(number(), integer(), minValue(0)), 0),
+const PageSchema = z.object({
+	limit: z.optional(z.number().int().min(1).max(1000)).default(50),
+	offset: z.optional(z.number().int().min(0)).default(0),
 });
-
 const QueryEnvelopeEntries = {
-	boundParams: optional(record(string(), JsonValueSchema)),
-	filter: optional(FilterNodeSchema),
-	page: optional(PageSchema),
-	params: optional(array(ParamSpecSchema), []),
-	search: optional(string()),
-	sort: optional(array(SortOrderSchema)),
+	boundParams: z.optional(z.record(z.string(), JsonValueSchema)),
+	filter: z.optional(FilterNodeSchema),
+	page: z.optional(PageSchema),
+	params: z.optional(z.array(ParamSpecSchema)).default([]),
+	search: z.optional(z.string()),
+	sort: z.optional(z.array(SortOrderSchema)),
 };
-
-export const QueryContactsSchema = object({
-	entityId: optional(IdSchema),
-	entityType: optional(MasterEntityTypeSchema),
+export const QueryContactsSchema = z.object({
+	entityId: z.optional(IdSchema),
+	entityType: z.optional(MasterEntityTypeSchema),
 	...QueryEnvelopeEntries,
 });
-
-export type QueryContactsInput = InferOutput<typeof QueryContactsSchema>;
-
-export const QueryAddressesSchema = object({
-	entityId: optional(IdSchema),
-	entityType: optional(MasterEntityTypeSchema),
+export type QueryContactsInput = z.infer<typeof QueryContactsSchema>;
+export const QueryAddressesSchema = z.object({
+	entityId: z.optional(IdSchema),
+	entityType: z.optional(MasterEntityTypeSchema),
 	...QueryEnvelopeEntries,
 });
-
-export type QueryAddressesInput = InferOutput<typeof QueryAddressesSchema>;
-
-export const QueryConnectionsSchema = object({
+export type QueryAddressesInput = z.infer<typeof QueryAddressesSchema>;
+export const QueryConnectionsSchema = z.object({
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
 	...QueryEnvelopeEntries,
 });
-
-export type QueryConnectionsInput = InferOutput<typeof QueryConnectionsSchema>;
-
-export const QueryEntitiesSchema = object({
+export type QueryConnectionsInput = z.infer<typeof QueryConnectionsSchema>;
+export const QueryEntitiesSchema = z.object({
 	...QueryEnvelopeEntries,
 });
-
-export type QueryEntitiesInput = InferOutput<typeof QueryEntitiesSchema>;
-
-export const QueryLabelsSchema = object({
-	includeGlobal: optional(boolean(), true),
-	scopeId: optional(IdSchema),
-	scopeType: optional(string()),
+export type QueryEntitiesInput = z.infer<typeof QueryEntitiesSchema>;
+export const QueryLabelsSchema = z.object({
+	includeGlobal: z.optional(z.boolean()).default(true),
+	scopeId: z.optional(IdSchema),
+	scopeType: z.optional(z.string()),
 	...QueryEnvelopeEntries,
 });
-
-export type QueryLabelsInput = InferOutput<typeof QueryLabelsSchema>;
-
-export const QueryOrgBranchesSchema = object({
+export type QueryLabelsInput = z.infer<typeof QueryLabelsSchema>;
+export const QueryOrgBranchesSchema = z.object({
 	...QueryEnvelopeEntries,
 });
-
-export type QueryOrgBranchesInput = InferOutput<typeof QueryOrgBranchesSchema>;
-
-export const QueryPaymentMethodsSchema = object({
+export type QueryOrgBranchesInput = z.infer<typeof QueryOrgBranchesSchema>;
+export const QueryPaymentMethodsSchema = z.object({
 	entityId: IdSchema,
 	entityType: MasterEntityTypeSchema,
 	...QueryEnvelopeEntries,
 });
-
-export type QueryPaymentMethodsInput = InferOutput<typeof QueryPaymentMethodsSchema>;
-
-export const QueryUnitsOfMeasureSchema = object({
+export type QueryPaymentMethodsInput = z.infer<typeof QueryPaymentMethodsSchema>;
+export const QueryUnitsOfMeasureSchema = z.object({
 	...QueryEnvelopeEntries,
 });
-
-export type QueryUnitsOfMeasureInput = InferOutput<typeof QueryUnitsOfMeasureSchema>;
-
-export const DescribeQuerySchema = object({
-	source: picklist(QUERY_SOURCE_IDS),
+export type QueryUnitsOfMeasureInput = z.infer<typeof QueryUnitsOfMeasureSchema>;
+export const DescribeQuerySchema = z.object({
+	source: z.enum(QUERY_SOURCE_IDS),
 });
-
-export type DescribeQueryInput = InferOutput<typeof DescribeQuerySchema>;
+export type DescribeQueryInput = z.infer<typeof DescribeQuerySchema>;

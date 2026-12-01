@@ -1,40 +1,32 @@
-import { array, number, object, optional, picklist, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { FileViewSortSchema } from "#/schemas/file-view";
 
-export const SearchScopeSchema = picklist(["all", "my_files", "shared_with_me"]);
-
-export const SearchSortOrderSchema = picklist(["asc", "desc"]);
-
-export const DateRangeSchema = object({
-	end: optional(string()),
-	start: optional(string()),
+export const SearchScopeSchema = z.enum(["all", "my_files", "shared_with_me"]);
+export const SearchSortOrderSchema = z.enum(["asc", "desc"]);
+export const DateRangeSchema = z.object({
+	end: z.optional(z.string()),
+	start: z.optional(z.string()),
 });
-
-export const SizeRangeSchema = object({
-	max: optional(number()),
-	min: optional(number()),
+export const SizeRangeSchema = z.object({
+	max: z.optional(z.number()),
+	min: z.optional(z.number()),
 });
-
-export const SearchOptionsSchema = object({
-	classId: optional(string()),
-	contentType: optional(string()),
-	dateRange: optional(DateRangeSchema),
-	labels: optional(array(string())),
-	limit: optional(number(), 50),
-	offset: optional(number(), 0),
-	scope: optional(string(), "my_files"),
-	sizeRange: optional(SizeRangeSchema),
-	sort: optional(array(FileViewSortSchema)),
-	status: optional(string()),
+export const SearchOptionsSchema = z.object({
+	classId: z.optional(z.string()),
+	contentType: z.optional(z.string()),
+	dateRange: z.optional(DateRangeSchema),
+	labels: z.optional(z.array(z.string())),
+	limit: z.optional(z.number()).default(50),
+	offset: z.optional(z.number()).default(0),
+	scope: z.optional(z.string()).default("my_files"),
+	sizeRange: z.optional(SizeRangeSchema),
+	sort: z.optional(z.array(FileViewSortSchema)),
+	status: z.optional(z.string()),
 });
-
-export type SearchOptions = InferOutput<typeof SearchOptionsSchema>;
-
-export const QuickSearchSchema = object({
-	limit: optional(number(), 10),
-	query: string(),
+export type SearchOptions = z.infer<typeof SearchOptionsSchema>;
+export const QuickSearchSchema = z.object({
+	limit: z.optional(z.number()).default(10),
+	query: z.string(),
 });
-
-export type QuickSearchInput = InferOutput<typeof QuickSearchSchema>;
+export type QuickSearchInput = z.infer<typeof QuickSearchSchema>;

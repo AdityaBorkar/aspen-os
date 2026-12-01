@@ -1,24 +1,21 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { workspaceDraft } from "#/db-schemas";
 import { DraftFiltersSchema } from "#/types";
 
-const ListInputSchema = object({ filters: DraftFiltersSchema });
-
+const ListInputSchema = z.object({ filters: DraftFiltersSchema });
 export const listDrafts = Workflow.name("workspace.draft.list")
 	.input(ListInputSchema)
 	.handler(async ({ filters }, ctx) => {
 		if (!ctx.actorId) {
 			throw new Error("Authentication required");
 		}
-		const validated = parse(DraftFiltersSchema, filters);
-
+		const validated = z.parse(DraftFiltersSchema, filters);
 		const conditions = [
 			or(eq(workspaceDraft.access, "global"), eq(workspaceDraft.owner_id, ctx.actorId)),
 		];
-
 		if (!validated.includeTrashed) {
 			conditions.push(isNull(workspaceDraft.deleted_at));
 		}
@@ -33,7 +30,6 @@ export const listDrafts = Workflow.name("workspace.draft.list")
 				sql`(${workspaceDraft.title} ilike ${`%${validated.search}%`} OR ${workspaceDraft.body} ilike ${`%${validated.search}%`})`,
 			);
 		}
-
 		return ctx.db
 			.select()
 			.from(workspaceDraft)

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import {
 	healthcarePharmacyBatch,
@@ -14,18 +14,14 @@ import type { SaleFromRxInput } from "#/schemas/pharmacy";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { nextHealthcareSeries } from "#/workflow-steps/series";
 
-const SaleFromRxInputSchema = object({ input: SaleFromRxSchema });
-
+const SaleFromRxInputSchema = z.object({ input: SaleFromRxSchema });
 type BatchRow = typeof healthcarePharmacyBatch.$inferSelect;
-
 function isExpired(expiry: string): boolean {
 	return new Date(expiry).getTime() < Date.now();
 }
-
 function daysToExpiry(expiry: string): number {
 	return Math.floor((new Date(expiry).getTime() - Date.now()) / 86_400_000);
 }
-
 export interface ResolvedLine {
 	[key: string]: string | number | null;
 	batchId: string;
@@ -35,20 +31,17 @@ export interface ResolvedLine {
 	qty: number;
 	substituteOf: string | null;
 }
-
 export interface SubstitutionRecord {
 	[key: string]: string | null;
 	reason: string | null;
 	substituteOf: string;
 	suppliedItemId: string;
 }
-
 export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 	.input(SaleFromRxInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SaleFromRxSchema, input);
+		const parsed = z.parse(SaleFromRxSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const items = await ctx.step.run("fetch-items", async () => {
 			const wanted = new Set<string>();
 			for (const line of parsed.items) {
@@ -67,7 +60,6 @@ export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 					),
 				);
 		});
-
 		const batches = await ctx.step.run("fetch-live-batches", async () => {
 			const wanted = new Set(parsed.items.map((line) => line.itemId));
 			const rows = await ctx.db
@@ -78,7 +70,6 @@ export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 				(batch) => wanted.has(batch.item_id) && batch.qty > 0 && !isExpired(batch.expiry),
 			);
 		});
-
 		const byItemId = new Map(items.map((item) => [item.id, item]));
 		const liveByItem = new Map<string, BatchRow[]>();
 		for (const batch of batches) {
@@ -92,7 +83,6 @@ export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 				list.toSorted((left, right) => left.expiry.localeCompare(right.expiry)),
 			);
 		}
-
 		const resolved: ResolvedLine[] = [];
 		const nearExpiry: string[] = [];
 		const substitutions: SubstitutionRecord[] = [];
@@ -184,10 +174,8 @@ export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 			});
 		}
 		// oxlint-enable eslint/no-await-in-loop
-
 		const saleNo = await ctx.step.run(nextHealthcareSeries, { input: { series: "sale" } });
 		const total = resolved.reduce((sum, line) => sum + line.mrp * line.qty, 0);
-
 		const created = await ctx.step.run("dispense", async () => {
 			// oxlint-disable eslint/no-await-in-loop
 			for (const line of resolved) {
@@ -230,7 +218,6 @@ export const saleFromRx = Workflow.name("pharmacy.sale-from-rx")
 			}
 			return row;
 		});
-
 		const dto = {
 			id: created.id,
 			items: resolved,

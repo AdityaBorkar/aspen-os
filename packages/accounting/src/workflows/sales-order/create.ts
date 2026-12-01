@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingSalesOrder, accountingSalesOrderItem } from "#/db-schemas/sales";
 import { SALES_ORDER_EVENTS } from "#/pubsub";
@@ -8,13 +8,11 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateSalesOrderSchema });
-
+const InputSchema = z.object({ input: CreateSalesOrderSchema });
 export const createSalesOrder = Workflow.name("accounting.sales-order.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSalesOrderSchema, input);
-
+		const parsed = z.parse(CreateSalesOrderSchema, input);
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -26,7 +24,6 @@ export const createSalesOrder = Workflow.name("accounting.sales-order.create")
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const [order] = await ctx.db
 			.insert(accountingSalesOrder)
 			.values({
@@ -49,11 +46,9 @@ export const createSalesOrder = Workflow.name("accounting.sales-order.create")
 				warehouse_id: parsed.warehouseId ?? null,
 			})
 			.returning();
-
 		if (!order) {
 			throw new Error("Failed to create sales order.");
 		}
-
 		await ctx.db.insert(accountingSalesOrderItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item))),
@@ -73,7 +68,6 @@ export const createSalesOrder = Workflow.name("accounting.sales-order.create")
 				warehouse_id: item.warehouseId ?? parsed.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -84,6 +78,5 @@ export const createSalesOrder = Workflow.name("accounting.sales-order.create")
 			});
 			await ctx.pubsub.publish(SALES_ORDER_EVENTS.CREATED, { salesOrderId: order.id });
 		});
-
 		return order;
 	});

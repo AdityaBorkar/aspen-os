@@ -1,18 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { minLength, object, parse, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { accountingTermsTemplate } from "#/db-schemas/settings";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const InputSchema = object({
-	content: pipe(string(), minLength(1, "content is required")),
-	name: pipe(string(), minLength(1, "name is required")),
+const InputSchema = z.object({
+	content: z.string().min(1, "content is required"),
+	name: z.string().min(1, "name is required"),
 });
-
 export const createTermsTemplate = Workflow.name("accounting.terms.create")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
-		const parsed = parse(InputSchema, input);
+		const parsed = z.parse(InputSchema, input);
 		const [row] = await ctx.db
 			.insert(accountingTermsTemplate)
 			.values({ content: parsed.content, name: parsed.name })

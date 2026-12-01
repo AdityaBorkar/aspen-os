@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import { accountingJournalEntry, accountingJournalLine } from "#/db-schemas/chart";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const getJournalEntry = Workflow.name("accounting.journal.get")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {

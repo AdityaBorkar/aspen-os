@@ -1,6 +1,6 @@
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { boolean, is, string } from "valibot";
+import { z } from "zod";
 
 import type {
 	healthcareCertificate,
@@ -24,7 +24,6 @@ export const fetchAppointmentStep = WorkflowStep.name("healthcare-fetch-appointm
 		}
 		return row;
 	});
-
 export interface AppointmentDto {
 	branchId: string;
 	createdAt: string;
@@ -43,7 +42,6 @@ export interface AppointmentDto {
 	tele: boolean;
 	updatedAt: string;
 }
-
 export function toAppointmentDto(row: typeof healthcareAppointment.$inferSelect): AppointmentDto {
 	const { payload } = row;
 	return {
@@ -54,7 +52,7 @@ export function toAppointmentDto(row: typeof healthcareAppointment.$inferSelect)
 		facilityId: row.facility_id,
 		fhirStatus: normalizeAppointmentFhirStatus(row.status),
 		id: row.id,
-		note: is(string(), payload.note) ? payload.note : null,
+		note: z.safeParse(z.string(), payload.note).data ?? null,
 		patientId: row.patient_id,
 		practitionerId: row.practitioner_id,
 		pricelist: row.pricelist,
@@ -65,7 +63,6 @@ export function toAppointmentDto(row: typeof healthcareAppointment.$inferSelect)
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface QueueTokenDto {
 	branchId: string;
 	calledAt: string | null;
@@ -78,7 +75,6 @@ export interface QueueTokenDto {
 	tokenNo: number;
 	walkin: boolean;
 }
-
 export function toQueueTokenDto(row: typeof healthcareQueueToken.$inferSelect): QueueTokenDto {
 	return {
 		branchId: row.branch_id,
@@ -93,7 +89,6 @@ export function toQueueTokenDto(row: typeof healthcareQueueToken.$inferSelect): 
 		walkin: row.walkin,
 	};
 }
-
 export interface VideoSessionDto {
 	appointmentId: string;
 	branchId: string;
@@ -106,7 +101,6 @@ export interface VideoSessionDto {
 	practitionerId: string | null;
 	status: string;
 }
-
 export function toVideoSessionDto(
 	row: typeof healthcareVideoSession.$inferSelect,
 ): VideoSessionDto {
@@ -114,7 +108,7 @@ export function toVideoSessionDto(
 	return {
 		appointmentId: row.appointment_id,
 		branchId: row.branch_id,
-		consentGranted: is(boolean(), payload.consentGranted) ? payload.consentGranted : null,
+		consentGranted: z.safeParse(z.boolean(), payload.consentGranted).data ?? null,
 		createdAt: row.created_at.toISOString(),
 		expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
 		id: row.id,
@@ -124,7 +118,6 @@ export function toVideoSessionDto(
 		status: row.status,
 	};
 }
-
 export interface CertificateDto {
 	appointmentId: string | null;
 	body: string;
@@ -135,7 +128,6 @@ export interface CertificateDto {
 	status: string;
 	type: string;
 }
-
 export function toCertificateDto(row: typeof healthcareCertificate.$inferSelect): CertificateDto {
 	return {
 		appointmentId: row.appointment_id,

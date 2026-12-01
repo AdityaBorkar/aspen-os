@@ -3,13 +3,12 @@ import { Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import type { InferSelectModel } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import type { GenericSchema, InferOutput } from "valibot";
+import type { z } from "zod";
 
 import type { QuerySourceConfig } from "#/query/define-source";
 import { executeFacetedQuery } from "#/query/executor";
 import { resolveScopeFilter } from "#/query/scope";
 import type { EntityScopeInput, LabelScopeInput } from "#/query/scope";
-
 /**
  * Envelope every faceted query schema embeds: the shared filter/page/sort
  * inputs plus both scope vocabularies (each source reads only its own via
@@ -28,22 +27,20 @@ export interface FacetedWorkflowInput {
 	readonly search?: string;
 	readonly sort?: SortOrder[];
 }
-
-export interface FacetedWorkflowDefinition<TTable extends PgTable, TSchema extends GenericSchema> {
+export interface FacetedWorkflowDefinition<TTable extends PgTable, TSchema extends z.ZodType> {
 	readonly schema: TSchema;
 	readonly source: QuerySourceConfig;
 	readonly table: TTable;
 }
-
 /**
  * Single construction path for every `*.query` workflow. Scope arms come
  * from the source's `scope` declaration — workflow files stay one-liners
  * and never branch on scope shape. The engine-derived statement executes
  * directly; row types bind from the table (`SELECT *` returns its shape).
  */
-export function defineFacetedQueryWorkflow<TTable extends PgTable, TSchema extends GenericSchema>(
+export function defineFacetedQueryWorkflow<TTable extends PgTable, TSchema extends z.ZodType>(
 	definition: FacetedWorkflowDefinition<TTable, TSchema>,
-): Workflow<InferOutput<TSchema>, InferSelectModel<TTable>[]> {
+): Workflow<z.infer<TSchema>, InferSelectModel<TTable>[]> {
 	const { schema, source } = definition;
 	return Workflow.name(source.source)
 		.input(schema)

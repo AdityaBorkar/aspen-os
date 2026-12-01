@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareInvoice } from "#/db-schemas/billing";
 import { GstExportFiltersSchema } from "#/schemas/billing";
 
-const GstExportInputSchema = object({ input: GstExportFiltersSchema });
-
+const GstExportInputSchema = z.object({ input: GstExportFiltersSchema });
 export const gstExport = Workflow.name("healthcare.billing.gst-export")
 	.input(GstExportInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(GstExportFiltersSchema, input);
+		const parsed = z.parse(GstExportFiltersSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const month = parsed.month ?? new Date().toISOString().slice(0, 7);
 		const rows = await ctx.step.run("load-month", async () =>

@@ -1,42 +1,38 @@
 import type { InferSchemaOutput, PubSubUnit, StandardSchema } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { nullable, object, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { dmsEntityLabel, dmsLabelCache } from "#/db-schemas";
 
 export interface LabelBridgeDeps {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 }
-
 /**
  * Event-driven projection of the masters label taxonomy.
  * DMS never reads `master_label` directly — label names for search and
  * view conditions come from the local `dms_label_cache`, synced from
  * `masters.label_created / label_updated / label_removed`.
  */
-const LabelCreatedEventSchema = object({
-	label: object({
-		color: nullable(string()),
-		id: string(),
-		name: string(),
-		scopeId: nullable(string()),
-		scopeType: nullable(string()),
+const LabelCreatedEventSchema = z.object({
+	label: z.object({
+		color: z.nullable(z.string()),
+		id: z.string(),
+		name: z.string(),
+		scopeId: z.nullable(z.string()),
+		scopeType: z.nullable(z.string()),
 	}),
 });
-
-const LabelUpdatedEventSchema = object({
-	label: object({
-		id: string(),
-		name: string(),
+const LabelUpdatedEventSchema = z.object({
+	label: z.object({
+		id: z.string(),
+		name: z.string(),
 	}),
 });
-
-const LabelRemovedEventSchema = object({
-	labelId: string(),
+const LabelRemovedEventSchema = z.object({
+	labelId: z.string(),
 });
-
 async function handleLabelCreated(
 	event: {
 		label: {
@@ -70,9 +66,13 @@ async function handleLabelCreated(
 			target: dmsLabelCache.id,
 		});
 }
-
 async function handleLabelUpdated(
-	event: { label: { id: string; name: string } },
+	event: {
+		label: {
+			id: string;
+			name: string;
+		};
+	},
 	{ db }: LabelBridgeDeps,
 ): Promise<void> {
 	await db
@@ -80,21 +80,20 @@ async function handleLabelUpdated(
 		.set({ name: event.label.name, updated_at: new Date() })
 		.where(eq(dmsLabelCache.id, event.label.id));
 }
-
 async function handleLabelRemoved(
-	event: { labelId: string },
+	event: {
+		labelId: string;
+	},
 	{ db }: LabelBridgeDeps,
 ): Promise<void> {
 	await db.delete(dmsLabelCache).where(eq(dmsLabelCache.id, event.labelId));
 	await db.delete(dmsEntityLabel).where(eq(dmsEntityLabel.label_id, event.labelId));
 }
-
 export const LABEL_BRIDGE_TOPICS = [
 	"masters.label_created",
 	"masters.label_updated",
 	"masters.label_removed",
 ] as const;
-
 export async function registerLabelBridge(deps: LabelBridgeDeps): Promise<string[]> {
 	async function subscribe<TSchema extends StandardSchema>(
 		topic: string,
@@ -108,7 +107,6 @@ export async function registerLabelBridge(deps: LabelBridgeDeps): Promise<string
 			}
 		});
 	}
-
 	await subscribe("masters.label_created", LabelCreatedEventSchema, (data) =>
 		handleLabelCreated(data, deps),
 	);
@@ -118,13 +116,15 @@ export async function registerLabelBridge(deps: LabelBridgeDeps): Promise<string
 	await subscribe("masters.label_removed", LabelRemovedEventSchema, (data) =>
 		handleLabelRemoved(data, deps),
 	);
-
 	return [...LABEL_BRIDGE_TOPICS];
 }
-
 export async function unregisterLabelBridge(
 	topics: string[],
-	{ pubsub }: { pubsub: PubSubUnit },
+	{
+		pubsub,
+	}: {
+		pubsub: PubSubUnit;
+	},
 ): Promise<void> {
 	await Promise.all(
 		topics.map(async (topic) => {
@@ -136,7 +136,6 @@ export async function unregisterLabelBridge(
 		}),
 	);
 }
-
 export interface LabelBridgeOptions {
 	enabled?: boolean;
 }

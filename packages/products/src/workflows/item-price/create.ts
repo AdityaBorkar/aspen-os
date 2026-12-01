@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { ITEM_PRICE_EVENTS } from "#/pubsub";
 import { CreateItemPriceSchema } from "#/schemas";
@@ -7,12 +7,11 @@ import { insertItemPriceRow } from "#/services/pricing-mutations";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const CreateInputSchema = object({ input: CreateItemPriceSchema });
-
+const CreateInputSchema = z.object({ input: CreateItemPriceSchema });
 export const createItemPrice = Workflow.name("products.item-price.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateItemPriceSchema, input);
+		const parsed = z.parse(CreateItemPriceSchema, input);
 		const row = await ctx.step.run("validate", async () =>
 			insertItemPriceRow(ctx.db, {
 				batchNo: parsed.batchNo ?? null,

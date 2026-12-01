@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { accountingQuotation, accountingQuotationItem } from "#/db-schemas/sales";
 import { CreateQuotationSchema } from "#/schemas/sales";
@@ -7,13 +7,11 @@ import { computeDocumentTotals, lineAmount } from "#/services/totals-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { roundMoney, toMoney } from "#/utils/money";
 
-const InputSchema = object({ input: CreateQuotationSchema });
-
+const InputSchema = z.object({ input: CreateQuotationSchema });
 export const createQuotation = Workflow.name("accounting.quotation.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateQuotationSchema, input);
-
+		const parsed = z.parse(CreateQuotationSchema, input);
 		const totals = await computeDocumentTotals({
 			db: ctx.db,
 			lines: parsed.items.map((item) => ({
@@ -25,7 +23,6 @@ export const createQuotation = Workflow.name("accounting.quotation.create")
 			})),
 			taxTemplateId: parsed.taxTemplateId ?? null,
 		});
-
 		const [row] = await ctx.db
 			.insert(accountingQuotation)
 			.values({
@@ -43,11 +40,9 @@ export const createQuotation = Workflow.name("accounting.quotation.create")
 				valid_until: parsed.validUntil ?? null,
 			})
 			.returning();
-
 		if (!row) {
 			throw new Error("Failed to create quotation.");
 		}
-
 		await ctx.db.insert(accountingQuotationItem).values(
 			parsed.items.map((item) => ({
 				amount: toMoney(roundMoney(lineAmount(item))),
@@ -64,7 +59,6 @@ export const createQuotation = Workflow.name("accounting.quotation.create")
 				warehouse_id: item.warehouseId ?? null,
 			})),
 		);
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -74,6 +68,5 @@ export const createQuotation = Workflow.name("accounting.quotation.create")
 				newState: { partyId: row.party_id, status: row.status },
 			});
 		});
-
 		return row;
 	});

@@ -1,22 +1,5 @@
 import { JsonValueSchema } from "@aspen-os/platform/server";
-import {
-	array,
-	boolean,
-	date,
-	literal,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	partial,
-	pick,
-	pipe,
-	record,
-	string,
-	union,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	ComplianceCategorySchema,
@@ -25,43 +8,40 @@ import {
 	VerificationStatusSchema,
 } from "#/schemas/enums";
 
-const metadataSchema = optional(nullable(record(string(), JsonValueSchema)));
-
-export const CreateComplianceDocumentSchema = object({
-	assignedReviewer: optional(nullable(string())),
-	assignedTo: optional(nullable(string())),
-	attachment: optional(nullable(string())),
-	autoRenewal: optional(boolean()),
-	branch: optional(nullable(string())),
+const metadataSchema = z.optional(z.nullable(z.record(z.string(), JsonValueSchema)));
+export const CreateComplianceDocumentSchema = z.object({
+	assignedReviewer: z.optional(z.nullable(z.string())),
+	assignedTo: z.optional(z.nullable(z.string())),
+	attachment: z.optional(z.nullable(z.string())),
+	autoRenewal: z.optional(z.boolean()),
+	branch: z.optional(z.nullable(z.string())),
 	category: ComplianceCategorySchema,
-	connection: optional(nullable(string())),
-	createdBy: pipe(string(), minLength(1, "createdBy is required")),
-	documentType: optional(nullable(string())),
-	dueDate: optional(date()),
-	effectiveDate: optional(date()),
-	escalationDays: optional(array(number())),
-	expiryDate: optional(date()),
-	expiryPolicyChannel: optional(ExpiryPolicyChannelSchema),
-	expiryPolicyDays: optional(array(number())),
-	issueDate: optional(date()),
-	issuingAuthority: optional(nullable(string())),
-	jurisdiction: optional(nullable(string())),
+	connection: z.optional(z.nullable(z.string())),
+	createdBy: z.string().min(1, "createdBy is required"),
+	documentType: z.optional(z.nullable(z.string())),
+	dueDate: z.optional(z.date()),
+	effectiveDate: z.optional(z.date()),
+	escalationDays: z.optional(z.array(z.number())),
+	expiryDate: z.optional(z.date()),
+	expiryPolicyChannel: z.optional(ExpiryPolicyChannelSchema),
+	expiryPolicyDays: z.optional(z.array(z.number())),
+	issueDate: z.optional(z.date()),
+	issuingAuthority: z.optional(z.nullable(z.string())),
+	jurisdiction: z.optional(z.nullable(z.string())),
 	metadata: metadataSchema,
-	name: pipe(string(), minLength(1, "Document name is required")),
-	notes: optional(nullable(string())),
-	obligationId: optional(nullable(string())),
-	periodEnd: optional(date()),
-	periodStart: optional(date()),
-	referenceNumber: optional(nullable(string())),
-	renewalDate: optional(date()),
-	renewalFrequency: optional(RenewalFrequencySchema),
-	sourceEntityId: optional(nullable(string())),
-	sourceEntityType: optional(nullable(string())),
-	sourceModule: pipe(string(), minLength(1, "sourceModule is required")),
+	name: z.string().min(1, "Document name is required"),
+	notes: z.optional(z.nullable(z.string())),
+	obligationId: z.optional(z.nullable(z.string())),
+	periodEnd: z.optional(z.date()),
+	periodStart: z.optional(z.date()),
+	referenceNumber: z.optional(z.nullable(z.string())),
+	renewalDate: z.optional(z.date()),
+	renewalFrequency: z.optional(RenewalFrequencySchema),
+	sourceEntityId: z.optional(z.nullable(z.string())),
+	sourceEntityType: z.optional(z.nullable(z.string())),
+	sourceModule: z.string().min(1, "sourceModule is required"),
 });
-
-export type CreateComplianceDocumentInput = InferOutput<typeof CreateComplianceDocumentSchema>;
-
+export type CreateComplianceDocumentInput = z.infer<typeof CreateComplianceDocumentSchema>;
 const MUTABLE_DOCUMENT_KEYS = [
 	"assignedReviewer",
 	"assignedTo",
@@ -89,13 +69,13 @@ const MUTABLE_DOCUMENT_KEYS = [
 	"renewalDate",
 	"renewalFrequency",
 ] as const;
-
-export const UpdateComplianceDocumentSchema = partial(
-	pick(CreateComplianceDocumentSchema, MUTABLE_DOCUMENT_KEYS),
-);
-
-export type UpdateComplianceDocumentInput = InferOutput<typeof UpdateComplianceDocumentSchema>;
-
+export const UpdateComplianceDocumentSchema = CreateComplianceDocumentSchema.pick(
+	Object.fromEntries(MUTABLE_DOCUMENT_KEYS.map((k) => [k, true])) as Record<
+		(typeof MUTABLE_DOCUMENT_KEYS)[number],
+		true
+	>,
+).partial();
+export type UpdateComplianceDocumentInput = z.infer<typeof UpdateComplianceDocumentSchema>;
 export const IMMUTABLE_DOCUMENT_KEYS = [
 	"createdBy",
 	"obligationId",
@@ -103,25 +83,23 @@ export const IMMUTABLE_DOCUMENT_KEYS = [
 	"sourceEntityType",
 	"sourceModule",
 ] as const;
-
-export const ComplianceDocumentFiltersSchema = object({
-	assignedReviewer: optional(string()),
-	branch: optional(string()),
-	category: optional(ComplianceCategorySchema),
-	dueWithinDays: optional(number()),
-	expiringWithinDays: optional(number()),
-	jurisdiction: optional(string()),
-	obligationId: optional(string()),
-	orderBy: optional(
-		union([literal("updatedAtDesc"), literal("periodStartAsc"), literal("expiryAsc")]),
+export const ComplianceDocumentFiltersSchema = z.object({
+	assignedReviewer: z.optional(z.string()),
+	branch: z.optional(z.string()),
+	category: z.optional(ComplianceCategorySchema),
+	dueWithinDays: z.optional(z.number()),
+	expiringWithinDays: z.optional(z.number()),
+	jurisdiction: z.optional(z.string()),
+	obligationId: z.optional(z.string()),
+	orderBy: z.optional(
+		z.union([z.literal("updatedAtDesc"), z.literal("periodStartAsc"), z.literal("expiryAsc")]),
 	),
-	requireCompletedAtNull: optional(boolean()),
-	reviewer: optional(string()),
-	sourceEntityId: optional(string()),
-	sourceEntityType: optional(string()),
-	sourceModule: optional(string()),
-	statuses: optional(array(VerificationStatusSchema)),
-	verificationStatus: optional(VerificationStatusSchema),
+	requireCompletedAtNull: z.optional(z.boolean()),
+	reviewer: z.optional(z.string()),
+	sourceEntityId: z.optional(z.string()),
+	sourceEntityType: z.optional(z.string()),
+	sourceModule: z.optional(z.string()),
+	statuses: z.optional(z.array(VerificationStatusSchema)),
+	verificationStatus: z.optional(VerificationStatusSchema),
 });
-
-export type ComplianceDocumentFilters = InferOutput<typeof ComplianceDocumentFiltersSchema>;
+export type ComplianceDocumentFilters = z.infer<typeof ComplianceDocumentFiltersSchema>;

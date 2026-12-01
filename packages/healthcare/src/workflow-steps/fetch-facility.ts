@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { WorkflowStep } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { is, object, string } from "valibot";
+import { z } from "zod";
 
 import type { healthcareFacilityBlock, healthcareSterilizationLog } from "#/db-schemas/facilities";
 import { healthcareFacility } from "#/db-schemas/facilities";
@@ -20,28 +20,26 @@ export const fetchFacilityStep = WorkflowStep.name("healthcare-fetch-facility")
 		}
 		return row;
 	});
-
 export interface FacilityScheduleEntry {
 	close: string;
 	open: string;
 	weekday: string;
 	[key: string]: JsonValue;
 }
-
-const FacilityScheduleEntrySchema = object({
-	close: string(),
-	open: string(),
-	weekday: string(),
+const FacilityScheduleEntrySchema = z.object({
+	close: z.string(),
+	open: z.string(),
+	weekday: z.string(),
 });
-
 export function readFacilitySchedules(payload: Record<string, JsonValue>): FacilityScheduleEntry[] {
 	const raw = payload.schedules;
 	if (!Array.isArray(raw)) {
 		return [];
 	}
 	return raw
-		.filter((entry: JsonValue): entry is FacilityScheduleEntry =>
-			is(FacilityScheduleEntrySchema, entry),
+		.filter(
+			(entry: JsonValue): entry is FacilityScheduleEntry =>
+				z.safeParse(FacilityScheduleEntrySchema, entry).success,
 		)
 		.map((entry) => ({
 			close: entry.close ?? "",
@@ -49,7 +47,6 @@ export function readFacilitySchedules(payload: Record<string, JsonValue>): Facil
 			weekday: entry.weekday ?? "",
 		}));
 }
-
 export interface FacilityDto {
 	branchId: string;
 	category: string;
@@ -63,7 +60,6 @@ export interface FacilityDto {
 	status: string;
 	updatedAt: string;
 }
-
 export function toFacilityDto(row: typeof healthcareFacility.$inferSelect): FacilityDto {
 	return {
 		branchId: row.branch_id,
@@ -79,7 +75,6 @@ export function toFacilityDto(row: typeof healthcareFacility.$inferSelect): Faci
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface FacilityBlockDto {
 	branchId: string;
 	createdAt: string;
@@ -90,7 +85,6 @@ export interface FacilityBlockDto {
 	to: string;
 	updatedAt: string;
 }
-
 export function toFacilityBlockDto(
 	row: typeof healthcareFacilityBlock.$inferSelect,
 ): FacilityBlockDto {
@@ -105,7 +99,6 @@ export function toFacilityBlockDto(
 		updatedAt: row.updated_at.toISOString(),
 	};
 }
-
 export interface SterilizationLogDto {
 	at: string;
 	branchId: string;
@@ -117,7 +110,6 @@ export interface SterilizationLogDto {
 	method: string;
 	updatedAt: string;
 }
-
 export function toSterilizationLogDto(
 	row: typeof healthcareSterilizationLog.$inferSelect,
 ): SterilizationLogDto {

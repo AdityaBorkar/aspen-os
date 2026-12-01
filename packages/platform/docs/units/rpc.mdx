@@ -35,7 +35,7 @@ if (result.matched) return result.response;
 
 ```ts title="src/server/rpc/types.ts"
 interface RpcContext {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	pubsub: PubSubUnit;
 	tenantId?: string;
 }
@@ -54,7 +54,7 @@ import { base } from "#/server/rpc/base";
 export const echo = base.handler(async () => ({ echo: "input.message" }));
 ```
 
-Input validation uses Standard Schema (Valibot); chain schema before handler per oRPC API.
+Input validation uses Standard Schema (Zod); chain schema before handler per oRPC API.
 
 ### Router
 

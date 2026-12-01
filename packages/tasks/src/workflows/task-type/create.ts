@@ -1,21 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { taskType } from "#/db-schemas/task-type";
 import { CreateTaskTypeSchema } from "#/types";
 import { unsetDefaultTaskType } from "#/workflows/utils";
 
-const CreateInputSchema = object({
+const CreateInputSchema = z.object({
 	input: CreateTaskTypeSchema,
 });
-
 export const createTaskType = Workflow.name("task-type.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
 		if (input.isDefault && input.projectId) {
 			await unsetDefaultTaskType(ctx.db, input.projectId);
 		}
-
 		const [result] = await ctx.db
 			.insert(taskType)
 			.values({
@@ -26,6 +24,5 @@ export const createTaskType = Workflow.name("task-type.create")
 				project_id: input.projectId ?? null,
 			})
 			.returning();
-
 		return result;
 	});

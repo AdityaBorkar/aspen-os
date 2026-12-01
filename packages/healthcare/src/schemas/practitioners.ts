@@ -1,158 +1,117 @@
-import {
-	array,
-	boolean,
-	check,
-	integer,
-	minLength,
-	number,
-	object,
-	optional,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema, NameSchema } from "#/schemas/utils";
 
-export const WeekdaySchema = picklist(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
-
-export type Weekday = InferOutput<typeof WeekdaySchema>;
-
-const PractitionerId = pipe(string(), minLength(1, "Practitioner ID is required"));
-
-const CreatePractitionerBaseSchema = object({
+export const WeekdaySchema = z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+export type Weekday = z.infer<typeof WeekdaySchema>;
+const PractitionerId = z.string().min(1, "Practitioner ID is required");
+const CreatePractitionerBaseSchema = z.object({
 	branchId: BranchIdSchema,
-	email: optional(string()),
-	languages: optional(array(string())),
+	email: z.optional(z.string()),
+	languages: z.optional(z.array(z.string())),
 	name: NameSchema,
-	overallYrs: optional(pipe(number(), integer())),
-	phone: optional(string()),
-	specialistYrs: optional(pipe(number(), integer())),
-	specialty: optional(string()),
+	overallYrs: z.optional(z.number().int()),
+	phone: z.optional(z.string()),
+	specialistYrs: z.optional(z.number().int()),
+	specialty: z.optional(z.string()),
 });
-
-type CreatePractitionerBase = InferOutput<typeof CreatePractitionerBaseSchema>;
-
-export const CreatePractitionerSchema = pipe(
-	CreatePractitionerBaseSchema,
-	check((value: CreatePractitionerBase) => {
+type CreatePractitionerBase = z.infer<typeof CreatePractitionerBaseSchema>;
+export const CreatePractitionerSchema = CreatePractitionerBaseSchema.refine(
+	(value: CreatePractitionerBase) => {
 		if (value.specialistYrs === undefined || value.overallYrs === undefined) {
 			return true;
 		}
 		return value.specialistYrs <= value.overallYrs;
-	}, "Specialist years cannot exceed overall years"),
+	},
+	"Specialist years cannot exceed overall years",
 );
-
-export type CreatePractitionerInput = InferOutput<typeof CreatePractitionerSchema>;
-
-export const UpdatePractitionerSchema = object({
+export type CreatePractitionerInput = z.infer<typeof CreatePractitionerSchema>;
+export const UpdatePractitionerSchema = z.object({
 	id: PractitionerId,
-	patch: object({
-		email: optional(string()),
-		languages: optional(array(string())),
-		name: optional(NameSchema),
-		overallYrs: optional(pipe(number(), integer())),
-		phone: optional(string()),
-		specialistYrs: optional(pipe(number(), integer())),
-		specialty: optional(string()),
+	patch: z.object({
+		email: z.optional(z.string()),
+		languages: z.optional(z.array(z.string())),
+		name: z.optional(NameSchema),
+		overallYrs: z.optional(z.number().int()),
+		phone: z.optional(z.string()),
+		specialistYrs: z.optional(z.number().int()),
+		specialty: z.optional(z.string()),
 	}),
 });
-
-export type UpdatePractitionerInput = InferOutput<typeof UpdatePractitionerSchema>;
-
-export const PractitionerFiltersSchema = object({
+export type UpdatePractitionerInput = z.infer<typeof UpdatePractitionerSchema>;
+export const PractitionerFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	search: optional(string()),
-	specialty: optional(string()),
-	status: optional(string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	search: z.optional(z.string()),
+	specialty: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export type PractitionerFiltersInput = InferOutput<typeof PractitionerFiltersSchema>;
-
-export const PractitionerIdSchema = object({ id: PractitionerId });
-
-export type PractitionerIdInput = InferOutput<typeof PractitionerIdSchema>;
-
-export const CreateRegistrationSchema = object({
+export type PractitionerFiltersInput = z.infer<typeof PractitionerFiltersSchema>;
+export const PractitionerIdSchema = z.object({ id: PractitionerId });
+export type PractitionerIdInput = z.infer<typeof PractitionerIdSchema>;
+export const CreateRegistrationSchema = z.object({
 	branchId: BranchIdSchema,
-	council: pipe(string(), minLength(1, "Council is required")),
+	council: z.string().min(1, "Council is required"),
 	practitionerId: PractitionerId,
-	regNo: pipe(string(), minLength(1, "Registration number is required")),
-	year: optional(pipe(number(), integer())),
+	regNo: z.string().min(1, "Registration number is required"),
+	year: z.optional(z.number().int()),
 });
-
-export type CreateRegistrationInput = InferOutput<typeof CreateRegistrationSchema>;
-
-export const CreateEducationSchema = object({
+export type CreateRegistrationInput = z.infer<typeof CreateRegistrationSchema>;
+export const CreateEducationSchema = z.object({
 	branchId: BranchIdSchema,
-	degree: pipe(string(), minLength(1, "Degree is required")),
-	institute: optional(string()),
+	degree: z.string().min(1, "Degree is required"),
+	institute: z.optional(z.string()),
 	practitionerId: PractitionerId,
-	year: optional(pipe(number(), integer())),
+	year: z.optional(z.number().int()),
 });
-
-export type CreateEducationInput = InferOutput<typeof CreateEducationSchema>;
-
-export const CreatePostingSchema = object({
+export type CreateEducationInput = z.infer<typeof CreateEducationSchema>;
+export const CreatePostingSchema = z.object({
 	branchId: BranchIdSchema,
-	facilityId: optional(string()),
-	from: pipe(string(), minLength(1, "Posting start is required")),
+	facilityId: z.optional(z.string()),
+	from: z.string().min(1, "Posting start is required"),
 	practitionerId: PractitionerId,
-	to: optional(string()),
+	to: z.optional(z.string()),
 });
-
-export type CreatePostingInput = InferOutput<typeof CreatePostingSchema>;
-
-export const SetPractitionerScheduleSchema = object({
+export type CreatePostingInput = z.infer<typeof CreatePostingSchema>;
+export const SetPractitionerScheduleSchema = z.object({
 	branchId: BranchIdSchema,
-	bufferMin: optional(pipe(number(), integer()), 0),
-	emergencyCount: optional(pipe(number(), integer()), 0),
-	end: pipe(string(), minLength(1, "End time is required")),
-	facilityId: optional(string()),
+	bufferMin: z.optional(z.number().int()).default(0),
+	emergencyCount: z.optional(z.number().int()).default(0),
+	end: z.string().min(1, "End time is required"),
+	facilityId: z.optional(z.string()),
 	practitionerId: PractitionerId,
-	slotMin: optional(pipe(number(), integer()), 15),
-	start: pipe(string(), minLength(1, "Start time is required")),
-	videoFlag: optional(boolean(), false),
+	slotMin: z.optional(z.number().int()).default(15),
+	start: z.string().min(1, "Start time is required"),
+	videoFlag: z.optional(z.boolean()).default(false),
 	weekday: WeekdaySchema,
 });
-
-export type SetPractitionerScheduleInput = InferOutput<typeof SetPractitionerScheduleSchema>;
-
-export const SetPractitionerFeeSchema = object({
-	amount: number(),
+export type SetPractitionerScheduleInput = z.infer<typeof SetPractitionerScheduleSchema>;
+export const SetPractitionerFeeSchema = z.object({
+	amount: z.number(),
 	branchId: BranchIdSchema,
-	effectiveFrom: optional(string()),
+	effectiveFrom: z.optional(z.string()),
 	practitionerId: PractitionerId,
-	serviceId: optional(string()),
+	serviceId: z.optional(z.string()),
 });
-
-export type SetPractitionerFeeInput = InferOutput<typeof SetPractitionerFeeSchema>;
-
-export const CreateLeaveBlockSchema = object({
+export type SetPractitionerFeeInput = z.infer<typeof SetPractitionerFeeSchema>;
+export const CreateLeaveBlockSchema = z.object({
 	branchId: BranchIdSchema,
-	from: pipe(string(), minLength(1, "Leave start is required")),
+	from: z.string().min(1, "Leave start is required"),
 	practitionerId: PractitionerId,
-	reason: optional(string()),
-	to: pipe(string(), minLength(1, "Leave end is required")),
+	reason: z.optional(z.string()),
+	to: z.string().min(1, "Leave end is required"),
 });
-
-export type CreateLeaveBlockInput = InferOutput<typeof CreateLeaveBlockSchema>;
-
-export const PractitionerConflictQuerySchema = object({
-	from: pipe(string(), minLength(1, "Range start is required")),
+export type CreateLeaveBlockInput = z.infer<typeof CreateLeaveBlockSchema>;
+export const PractitionerConflictQuerySchema = z.object({
+	from: z.string().min(1, "Range start is required"),
 	practitionerId: PractitionerId,
-	to: pipe(string(), minLength(1, "Range end is required")),
+	to: z.string().min(1, "Range end is required"),
 });
-
-export type PractitionerConflictQueryInput = InferOutput<typeof PractitionerConflictQuerySchema>;
-
-export const NextFreeSlotQuerySchema = object({
+export type PractitionerConflictQueryInput = z.infer<typeof PractitionerConflictQuerySchema>;
+export const NextFreeSlotQuerySchema = z.object({
 	branchId: BranchIdSchema,
-	from: optional(string()),
+	from: z.optional(z.string()),
 	practitionerId: PractitionerId,
 });
-
-export type NextFreeSlotQueryInput = InferOutput<typeof NextFreeSlotQuerySchema>;
+export type NextFreeSlotQueryInput = z.infer<typeof NextFreeSlotQuerySchema>;

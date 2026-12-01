@@ -1,32 +1,26 @@
-import { nullable, object, optional, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { RoleSchema } from "#/schemas/enums";
 import { LimitSchema, NameSchema, OffsetSchema } from "#/schemas/utils";
 
-export const CreatePlatformUserSchema = object({
-	email: string(),
+export const CreatePlatformUserSchema = z.object({
+	email: z.string(),
 	name: NameSchema,
-	password: string(),
+	password: z.string(),
 	role: RoleSchema,
-	spId: optional(nullable(string())),
+	spId: z.optional(z.nullable(z.string())),
 });
-
-export type CreatePlatformUserInput = InferOutput<typeof CreatePlatformUserSchema>;
-
-export const UpdatePlatformUserSchema = object({
-	name: optional(NameSchema),
-	role: optional(RoleSchema),
-	spId: optional(nullable(string())),
+export type CreatePlatformUserInput = z.infer<typeof CreatePlatformUserSchema>;
+export const UpdatePlatformUserSchema = z.object({
+	name: z.optional(NameSchema),
+	role: z.optional(RoleSchema),
+	spId: z.optional(z.nullable(z.string())),
 });
-
-export type UpdatePlatformUserInput = InferOutput<typeof UpdatePlatformUserSchema>;
-
-export const PlatformUserFiltersSchema = object({
+export type UpdatePlatformUserInput = z.infer<typeof UpdatePlatformUserSchema>;
+export const PlatformUserFiltersSchema = z.object({
 	limit: LimitSchema,
 	offset: OffsetSchema,
-	role: optional(RoleSchema),
-	spId: optional(string()),
+	role: z.optional(RoleSchema),
+	spId: z.optional(z.string()),
 });
-
-export type PlatformUserFilters = InferOutput<typeof PlatformUserFiltersSchema>;
+export type PlatformUserFilters = z.infer<typeof PlatformUserFiltersSchema>;

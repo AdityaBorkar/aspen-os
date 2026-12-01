@@ -1,4 +1,4 @@
-import { enum as enum_ } from "valibot";
+import { z } from "zod";
 
 import {
 	ACCOUNT_TYPE,
@@ -20,20 +20,20 @@ import {
 	SCHEDULE_STATUS,
 } from "#/utils/constants";
 
-export const RootTypeSchema = enum_(ROOT_TYPE);
-export const AccountTypeSchema = enum_(ACCOUNT_TYPE);
-export const DocStatusSchema = enum_(DOC_STATUS);
-export const OrderStatusSchema = enum_(ORDER_STATUS);
-export const InvoiceStatusSchema = enum_(INVOICE_STATUS);
-export const PaymentTypeSchema = enum_(PAYMENT_TYPE);
-export const DepreciationMethodSchema = enum_(DEPRECIATION_METHOD);
-export const AssetStatusSchema = enum_(ASSET_STATUS);
-export const ChargeTypeSchema = enum_(CHARGE_TYPE);
-export const JournalTypeSchema = enum_(JOURNAL_TYPE);
-export const QuotationStatusSchema = enum_(QUOTATION_STATUS);
-export const FiscalYearStatusSchema = enum_(FISCAL_YEAR_STATUS);
-export const DepreciationFrequencySchema = enum_(DEPRECIATION_FREQUENCY);
-export const ScheduleStatusSchema = enum_(SCHEDULE_STATUS);
-export const PartyTypeSchema = enum_(PARTY_TYPE);
-export const MaterialRequestTypeSchema = enum_(MATERIAL_REQUEST_TYPE);
-export const BankMatchStatusSchema = enum_(BANK_MATCH_STATUS);
+export const RootTypeSchema = z.enum(ROOT_TYPE);
+export const AccountTypeSchema = z.enum(ACCOUNT_TYPE);
+export const DocStatusSchema = z.enum(DOC_STATUS);
+export const OrderStatusSchema = z.enum(ORDER_STATUS);
+export const InvoiceStatusSchema = z.enum(INVOICE_STATUS);
+export const PaymentTypeSchema = z.enum(PAYMENT_TYPE);
+export const DepreciationMethodSchema = z.enum(DEPRECIATION_METHOD);
+export const AssetStatusSchema = z.enum(ASSET_STATUS);
+export const ChargeTypeSchema = z.enum(CHARGE_TYPE);
+export const JournalTypeSchema = z.enum(JOURNAL_TYPE);
+export const QuotationStatusSchema = z.enum(QUOTATION_STATUS);
+export const FiscalYearStatusSchema = z.enum(FISCAL_YEAR_STATUS);
+export const DepreciationFrequencySchema = z.enum(DEPRECIATION_FREQUENCY);
+export const ScheduleStatusSchema = z.enum(SCHEDULE_STATUS);
+export const PartyTypeSchema = z.enum(PARTY_TYPE);
+export const MaterialRequestTypeSchema = z.enum(MATERIAL_REQUEST_TYPE);
+export const BankMatchStatusSchema = z.enum(BANK_MATCH_STATUS);

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, ilike, lte, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { dmsClass, dmsFile, dmsFolder, dmsLabelCache } from "#/db-schemas";
 import type {
@@ -15,7 +15,7 @@ import { escapeLike } from "#/utils/escape-like";
 import { toText } from "#/utils/to-text";
 import { buildSortOrder } from "#/workflow-steps/condition-service";
 
-type DB = PostgresJsDatabase;
+type DB = PostgresDatabase;
 
 export { escapeLike };
 

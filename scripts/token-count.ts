@@ -4,7 +4,7 @@ import fg from "fast-glob";
 import ignore from "ignore";
 import { encoding_for_model } from "tiktoken";
 
-const DIRECTORIES = [".", "./.agents", "./docs", "./docs", "./examples/*", "./packages/*"];
+const DIRECTORIES = [".", "./.agents", "./docs", "./apps/*", "./examples/*", "./packages/*"];
 
 const BINARY_EXTENSIONS = new Set([
 	"png",

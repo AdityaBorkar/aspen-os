@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareRiskFlag } from "#/db-schemas/psych";
 import { PSYCH_EVENTS } from "#/pubsub";
@@ -10,15 +10,13 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchEncounterStep } from "#/workflow-steps/fetch-encounter";
 import { fetchLatestRiskStep } from "#/workflow-steps/fetch-risk-flag";
 
-const AlertSeniorInputSchema = object({ input: CreateSeniorAlertSchema });
-
+const AlertSeniorInputSchema = z.object({ input: CreateSeniorAlertSchema });
 export const alertSenior = Workflow.name("emr.psych.alert-senior")
 	.input(AlertSeniorInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateSeniorAlertSchema, input);
+		const parsed = z.parse(CreateSeniorAlertSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const actorId = ctx.actorId ?? "system";
-
 		if (parsed.encounterId) {
 			const encounter = await ctx.step.run(fetchEncounterStep, {
 				id: parsed.encounterId,
@@ -27,12 +25,10 @@ export const alertSenior = Workflow.name("emr.psych.alert-senior")
 				throw new Error("Patient does not match the parent encounter; check the selected patient");
 			}
 		}
-
 		const risk = await ctx.step.run(fetchLatestRiskStep, {
 			branchId,
 			patientId: parsed.patientId,
 		});
-
 		const nowIso = new Date().toISOString();
 		const alert = {
 			acknowledged: false,
@@ -56,7 +52,6 @@ export const alertSenior = Workflow.name("emr.psych.alert-senior")
 			}
 			alertId = updated.id;
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.ESCALATED,
@@ -81,7 +76,6 @@ export const alertSenior = Workflow.name("emr.psych.alert-senior")
 				id: alertId,
 			});
 		});
-
 		return {
 			acknowledged: false,
 			id: alertId,

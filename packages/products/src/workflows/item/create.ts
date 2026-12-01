@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { productsItem, productsItemGroup, productsSetting } from "#/db-schemas";
 import { ITEM_EVENTS } from "#/pubsub";
@@ -12,13 +12,11 @@ import { toDateKey } from "#/services/pricing-dates";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { runAuditNotifyStep } from "#/workflows/audit";
 
-const CreateInputSchema = object({ input: CreateItemSchema });
-
+const CreateInputSchema = z.object({ input: CreateItemSchema });
 export const createItem = Workflow.name("products.item.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateItemSchema, input);
-
+		const parsed = z.parse(CreateItemSchema, input);
 		assertItemFlags({
 			hasBatchNo: parsed.hasBatchNo,
 			hasExpiryDate: parsed.hasExpiryDate,
@@ -33,7 +31,6 @@ export const createItem = Workflow.name("products.item.create")
 		) {
 			throw new Error("A template item cannot itself reference another template.");
 		}
-
 		const [templateRow, settingsRow, groupRow] = await Promise.all([
 			parsed.templateItemId === undefined || parsed.templateItemId === null
 				? Promise.resolve(null)
@@ -60,7 +57,6 @@ export const createItem = Workflow.name("products.item.create")
 						.limit(1)
 						.then((rows) => rows[0] ?? null),
 		]);
-
 		if (parsed.templateItemId !== undefined && parsed.templateItemId !== null) {
 			if (!templateRow) {
 				throw new Error(`Template item with id "${parsed.templateItemId}" not found.`);
@@ -75,9 +71,7 @@ export const createItem = Workflow.name("products.item.create")
 			templateItemId: parsed.templateItemId,
 			variantBasedOn: parsed.variantBasedOn,
 		});
-
 		const namingBy = settingsRow?.item_naming_by ?? "item_code";
-
 		let itemCode = parsed.itemCode?.trim();
 		if (!itemCode) {
 			if (namingBy === "naming_series") {
@@ -87,19 +81,15 @@ export const createItem = Workflow.name("products.item.create")
 				throw new Error("itemCode is required when item_naming_by is item_code.");
 			}
 		}
-
 		await assertItemCodeUnique(ctx.db, itemCode);
-
 		const itemName = parsed.itemName?.trim() || itemCode;
 		const shouldClean = settingsRow?.clean_description_html ?? true;
 		const description = parsed.description ?? null;
 		const cleaned = shouldClean ? stripHtmlToText(description) : description;
-
 		const isTemplate = parsed.hasVariants ?? false;
 		if (isTemplate && parsed.variantKey !== undefined && parsed.variantKey !== null) {
 			throw new Error("Template items must not carry a variantKey.");
 		}
-
 		const [item] = await ctx.db
 			.insert(productsItem)
 			.values({
@@ -172,11 +162,9 @@ export const createItem = Workflow.name("products.item.create")
 				weight_uom: parsed.weightUom ?? null,
 			})
 			.returning();
-
 		if (!item) {
 			throw new Error("Failed to create item.");
 		}
-
 		await runAuditNotifyStep(
 			ctx,
 			{
@@ -191,6 +179,5 @@ export const createItem = Workflow.name("products.item.create")
 				item: { id: item.id, itemCode: item.item_code, itemName: item.item_name },
 			},
 		);
-
 		return item;
 	});

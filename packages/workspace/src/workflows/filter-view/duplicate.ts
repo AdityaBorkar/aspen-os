@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { workspaceFilterView } from "#/db-schemas";
 import { FILTER_VIEW_EVENTS } from "#/pubsub";
@@ -8,15 +8,13 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, FILTER_VIEW_ACCESS } from "#/utils/con
 import { fetchFilterViewStep } from "#/workflow-steps/fetch-filter-view";
 import { assertCanAccess, resolveActorId } from "#/workflow-steps/filter-view-access";
 
-const DuplicateInputSchema = object({ id: IdSchema });
-
+const DuplicateInputSchema = z.object({ id: IdSchema });
 export const duplicateFilterView = Workflow.name("workspace.filter-view.duplicate")
 	.input(DuplicateInputSchema)
 	.handler(async ({ id }, ctx) => {
 		const view = await ctx.step.run(fetchFilterViewStep, { id });
 		assertCanAccess(view, ctx.actorId);
 		const ownerId = resolveActorId(ctx.actorId);
-
 		const [duplicate] = await ctx.db
 			.insert(workspaceFilterView)
 			.values({
@@ -33,11 +31,9 @@ export const duplicateFilterView = Workflow.name("workspace.filter-view.duplicat
 				view_type: view.view_type,
 			})
 			.returning();
-
 		if (!duplicate) {
 			throw new Error("Failed to duplicate filter view.");
 		}
-
 		await ctx.audit.write({
 			action: AUDIT_ACTION.DUPLICATED,
 			crudAction: "create",
@@ -45,11 +41,9 @@ export const duplicateFilterView = Workflow.name("workspace.filter-view.duplicat
 			entityType: AUDIT_ENTITY_TYPE.FILTER_VIEW,
 			metadata: { sourceFilterViewId: id },
 		});
-
 		await ctx.pubsub.publish(FILTER_VIEW_EVENTS.DUPLICATED, {
 			duplicateId: duplicate.id,
 			filterViewId: id,
 		});
-
 		return duplicate;
 	});

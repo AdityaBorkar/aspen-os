@@ -1,18 +1,4 @@
-import {
-	boolean,
-	date,
-	integer,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	partial,
-	pick,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import {
 	AuditActionSchema,
@@ -20,38 +6,31 @@ import {
 	ComplianceCategorySchema,
 } from "#/schemas/enums";
 
-export const CreateVerificationRuleSchema = object({
-	assignedReviewer: optional(nullable(string())),
-	category: optional(nullable(ComplianceCategorySchema)),
-	isActive: optional(boolean()),
-	name: pipe(string(), minLength(1, "Rule name is required")),
-	priority: optional(pipe(number(), integer())),
-	requiredReviewerRole: optional(nullable(string())),
-	sourceModule: optional(nullable(string())),
+export const CreateVerificationRuleSchema = z.object({
+	assignedReviewer: z.optional(z.nullable(z.string())),
+	category: z.optional(z.nullable(ComplianceCategorySchema)),
+	isActive: z.optional(z.boolean()),
+	name: z.string().min(1, "Rule name is required"),
+	priority: z.optional(z.number().int()),
+	requiredReviewerRole: z.optional(z.nullable(z.string())),
+	sourceModule: z.optional(z.nullable(z.string())),
 });
-
-export type CreateVerificationRuleInput = InferOutput<typeof CreateVerificationRuleSchema>;
-
-export const UpdateVerificationRuleSchema = partial(
-	pick(CreateVerificationRuleSchema, [
-		"assignedReviewer",
-		"category",
-		"isActive",
-		"name",
-		"priority",
-		"requiredReviewerRole",
-		"sourceModule",
-	]),
-);
-
-export type UpdateVerificationRuleInput = InferOutput<typeof UpdateVerificationRuleSchema>;
-
-export const AuditTrailFiltersSchema = object({
-	action: optional(AuditActionSchema),
-	dateFrom: optional(date()),
-	dateTo: optional(date()),
-	entityType: optional(AuditEntityTypeSchema),
-	performedBy: optional(string()),
+export type CreateVerificationRuleInput = z.infer<typeof CreateVerificationRuleSchema>;
+export const UpdateVerificationRuleSchema = CreateVerificationRuleSchema.pick({
+	assignedReviewer: true,
+	category: true,
+	isActive: true,
+	name: true,
+	priority: true,
+	requiredReviewerRole: true,
+	sourceModule: true,
+}).partial();
+export type UpdateVerificationRuleInput = z.infer<typeof UpdateVerificationRuleSchema>;
+export const AuditTrailFiltersSchema = z.object({
+	action: z.optional(AuditActionSchema),
+	dateFrom: z.optional(z.date()),
+	dateTo: z.optional(z.date()),
+	entityType: z.optional(AuditEntityTypeSchema),
+	performedBy: z.optional(z.string()),
 });
-
-export type AuditTrailFilters = InferOutput<typeof AuditTrailFiltersSchema>;
+export type AuditTrailFilters = z.infer<typeof AuditTrailFiltersSchema>;

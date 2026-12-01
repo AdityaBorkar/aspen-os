@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { overtimeSlip } from "#/db-schemas";
 import { CreateOvertimeSlipSchema } from "#/types";
 import { fetchOvertimeType } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateOvertimeSlipSchema,
 });
-
 export const createOvertimeSlip = Workflow.name("hr.overtime.slip.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
 		const parsed = input;
-
 		// Verify overtime type exists
 		await fetchOvertimeType(ctx.db, parsed.overtimeType);
-
 		const [result] = await ctx.db
 			.insert(overtimeSlip)
 			.values({
@@ -32,6 +29,5 @@ export const createOvertimeSlip = Workflow.name("hr.overtime.slip.create")
 				weekend_hours: parsed.weekendHours ?? "0",
 			})
 			.returning();
-
 		return result;
 	});

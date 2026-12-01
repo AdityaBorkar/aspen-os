@@ -1,27 +1,23 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { minLength, object, pipe, string } from "valibot";
+import { z } from "zod";
 
 import { overtimeType } from "#/db-schemas";
 import { UpdateOvertimeTypeSchema } from "#/types";
 
-const InputSchema = object({
-	id: pipe(string(), minLength(1, "id is required")),
+const InputSchema = z.object({
+	id: z.string().min(1, "id is required"),
 	patch: UpdateOvertimeTypeSchema,
 });
-
 export const updateOvertimeType = Workflow.name("hr.overtime.type.update")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { id, patch } = input;
-
 		const parsed = patch;
-
 		const [updated] = await ctx.db
 			.update(overtimeType)
 			.set({ ...parsed, updated_at: new Date() })
 			.where(eq(overtimeType.id, id))
 			.returning();
-
 		return updated;
 	});

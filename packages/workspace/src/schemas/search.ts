@@ -1,9 +1,7 @@
-import { integer, minLength, number, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
-export const QuickSearchSchema = object({
-	limit: optional(pipe(number(), integer())),
-	query: pipe(string(), minLength(1, "Search query is required")),
+export const QuickSearchSchema = z.object({
+	limit: z.optional(z.number().int()),
+	query: z.string().min(1, "Search query is required"),
 });
-
-export type QuickSearchInput = InferOutput<typeof QuickSearchSchema>;
+export type QuickSearchInput = z.infer<typeof QuickSearchSchema>;

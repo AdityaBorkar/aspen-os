@@ -1,363 +1,302 @@
-import type { InferOutput } from "valibot";
-import {
-	array,
-	boolean,
-	integer,
-	minLength,
-	nullable,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
+import { z } from "zod";
 
 import { LabOrderStatusSchema, RadioOrderStatusSchema } from "#/schemas/enums";
 import { BranchIdSchema, PaginationSchema } from "#/schemas/utils";
 
-const Id = pipe(string(), minLength(1, "ID is required"));
-
-const ReferenceRangeSchema = object({
-	ageMax: optional(number()),
-	ageMin: optional(number()),
-	high: number(),
-	low: number(),
-	sex: optional(picklist(["M", "F", "any"])),
+const Id = z.string().min(1, "ID is required");
+const ReferenceRangeSchema = z.object({
+	ageMax: z.optional(z.number()),
+	ageMin: z.optional(z.number()),
+	high: z.number(),
+	low: z.number(),
+	sex: z.optional(z.enum(["M", "F", "any"])),
 });
-
-export const TestMasterSchema = object({
-	active: optional(boolean()),
+export const TestMasterSchema = z.object({
+	active: z.optional(z.boolean()),
 	branchId: BranchIdSchema,
-	code: pipe(string(), minLength(1, "Test code is required")),
-	method: optional(string()),
-	name: pipe(string(), minLength(1, "Test name is required")),
-	price: optional(number()),
-	ranges: optional(array(ReferenceRangeSchema)),
-	refHigh: optional(number()),
-	refLow: optional(number()),
-	referenceUomCategory: optional(string()),
-	referenceUomId: optional(string()),
-	specimen: optional(string()),
-	turnaroundHrs: optional(number()),
-	units: optional(string()),
+	code: z.string().min(1, "Test code is required"),
+	method: z.optional(z.string()),
+	name: z.string().min(1, "Test name is required"),
+	price: z.optional(z.number()),
+	ranges: z.optional(z.array(ReferenceRangeSchema)),
+	refHigh: z.optional(z.number()),
+	refLow: z.optional(z.number()),
+	referenceUomCategory: z.optional(z.string()),
+	referenceUomId: z.optional(z.string()),
+	specimen: z.optional(z.string()),
+	turnaroundHrs: z.optional(z.number()),
+	units: z.optional(z.string()),
 });
-
-export const PanelSchema = object({
+export const PanelSchema = z.object({
 	branchId: BranchIdSchema,
-	name: pipe(string(), minLength(1, "Panel name is required")),
-	testIds: array(Id),
+	name: z.string().min(1, "Panel name is required"),
+	testIds: z.array(Id),
 });
-
-export const OrderLabsSchema = object({
+export const OrderLabsSchema = z.object({
 	branchId: BranchIdSchema,
-	dx: optional(string()),
-	encounterId: optional(string()),
+	dx: z.optional(z.string()),
+	encounterId: z.optional(z.string()),
 	patientId: Id,
-	payer: optional(string()),
-	priority: picklist(["routine", "urgent", "stat"]),
-	tests: array(Id),
+	payer: z.optional(z.string()),
+	priority: z.enum(["routine", "urgent", "stat"]),
+	tests: z.array(Id),
 });
-
-export const SampleCollectSchema = object({
-	barcode: pipe(string(), minLength(1, "Barcode is required")),
+export const SampleCollectSchema = z.object({
+	barcode: z.string().min(1, "Barcode is required"),
 	branchId: BranchIdSchema,
-	collectedAt: optional(string()),
+	collectedAt: z.optional(z.string()),
 	collectedBy: Id,
 	orderId: Id,
 });
-
-export const SampleReceiveSchema = object({
-	barcode: pipe(string(), minLength(1, "Barcode is required")),
+export const SampleReceiveSchema = z.object({
+	barcode: z.string().min(1, "Barcode is required"),
 	branchId: BranchIdSchema,
-	condition: optional(picklist(["ok", "hemolysed", "insufficient", "clotted", "mislabeled"])),
-	receivedAt: optional(string()),
+	condition: z.optional(z.enum(["ok", "hemolysed", "insufficient", "clotted", "mislabeled"])),
+	receivedAt: z.optional(z.string()),
 	receivedBy: Id,
 });
-
-export const SampleRejectSchema = object({
-	barcode: pipe(string(), minLength(1, "Barcode is required")),
+export const SampleRejectSchema = z.object({
+	barcode: z.string().min(1, "Barcode is required"),
 	branchId: BranchIdSchema,
-	note: optional(string()),
-	reason: picklist(["hemolysed", "insufficient", "clotted", "mislabeled", "other"]),
+	note: z.optional(z.string()),
+	reason: z.enum(["hemolysed", "insufficient", "clotted", "mislabeled", "other"]),
 	rejectedBy: Id,
 });
-
-export const AddOnTestSchema = object({
+export const AddOnTestSchema = z.object({
 	branchId: BranchIdSchema,
 	orderId: Id,
 	requestedBy: Id,
-	tests: array(Id),
+	tests: z.array(Id),
 });
-
-export const TatReportSchema = object({
+export const TatReportSchema = z.object({
 	branchId: BranchIdSchema,
-	from: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	to: optional(string()),
+	from: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	to: z.optional(z.string()),
 });
-
-export const ResultEntrySchema = object({
+export const ResultEntrySchema = z.object({
 	branchId: BranchIdSchema,
 	enteredBy: Id,
-	flag: optional(picklist(["normal", "L", "H", "critical"])),
+	flag: z.optional(z.enum(["normal", "L", "H", "critical"])),
 	orderId: Id,
 	testCode: Id,
-	value: pipe(string(), minLength(1, "Result value is required")),
+	value: z.string().min(1, "Result value is required"),
 });
-
-export const CriticalAckSchema = object({
+export const CriticalAckSchema = z.object({
 	ackBy: Id,
 	branchId: BranchIdSchema,
-	note: optional(string()),
+	note: z.optional(z.string()),
 	orderId: Id,
 	testCode: Id,
 });
-
-export const AuthorizeSchema = object({
+export const AuthorizeSchema = z.object({
 	authorizedBy: Id,
 	branchId: BranchIdSchema,
 	orderId: Id,
-	role: pipe(string(), minLength(1, "Authorizer role is required")),
+	role: z.string().min(1, "Authorizer role is required"),
 });
-
-export const DeliverSchema = object({
+export const DeliverSchema = z.object({
 	branchId: BranchIdSchema,
-	channel: optional(picklist(["print", "whatsapp", "email", "portal"])),
+	channel: z.optional(z.enum(["print", "whatsapp", "email", "portal"])),
 	orderId: Id,
 });
-
-export const RadioBookSchema = object({
+export const RadioBookSchema = z.object({
 	branchId: BranchIdSchema,
 	patientId: Id,
-	referredBy: optional(string()),
-	service: pipe(string(), minLength(1, "Service is required")),
-	slot: pipe(string(), minLength(1, "Slot is required")),
+	referredBy: z.optional(z.string()),
+	service: z.string().min(1, "Service is required"),
+	slot: z.string().min(1, "Slot is required"),
 });
-
-export const RadioRescheduleSchema = object({
+export const RadioRescheduleSchema = z.object({
 	bookingId: Id,
 	branchId: BranchIdSchema,
-	newSlot: pipe(string(), minLength(1, "New slot is required")),
-	reason: optional(string()),
-	supervisorOverrideBy: optional(string()),
+	newSlot: z.string().min(1, "New slot is required"),
+	reason: z.optional(z.string()),
+	supervisorOverrideBy: z.optional(z.string()),
 });
-
-export const RadioCheckinSchema = object({
+export const RadioCheckinSchema = z.object({
 	bookingId: Id,
 	branchId: BranchIdSchema,
 });
-
-export const RadioReportAttachSchema = object({
+export const RadioReportAttachSchema = z.object({
 	bookingId: Id,
 	branchId: BranchIdSchema,
-	dmsFileId: pipe(string(), minLength(1, "dms.file id is required")),
-	impression: optional(string()),
+	dmsFileId: z.string().min(1, "dms.file id is required"),
+	impression: z.optional(z.string()),
 });
-
-export const RadioAuthorizeSchema = object({
+export const RadioAuthorizeSchema = z.object({
 	authorizedBy: Id,
 	bookingId: Id,
 	branchId: BranchIdSchema,
-	version: optional(pipe(number(), integer())),
+	version: z.optional(z.number().int()),
 });
-
-export const QcLogSchema = object({
+export const QcLogSchema = z.object({
 	branchId: BranchIdSchema,
-	deviations: optional(string()),
-	equipment: pipe(string(), minLength(1, "Equipment is required")),
+	deviations: z.optional(z.string()),
+	equipment: z.string().min(1, "Equipment is required"),
 	loggedBy: Id,
-	param: pipe(string(), minLength(1, "Parameter is required")),
-	reagentLots: optional(array(string())),
-	status: picklist(["pass", "flag", "fail"]),
-	testFamily: optional(string()),
-	value: string(),
+	param: z.string().min(1, "Parameter is required"),
+	reagentLots: z.optional(z.array(z.string())),
+	status: z.enum(["pass", "flag", "fail"]),
+	testFamily: z.optional(z.string()),
+	value: z.string(),
 });
-
-export const CancelOrderSchema = object({
-	bookingId: optional(string()),
+export const CancelOrderSchema = z.object({
+	bookingId: z.optional(z.string()),
 	branchId: BranchIdSchema,
 	cancelledBy: Id,
-	orderId: optional(string()),
-	reason: pipe(string(), minLength(1, "Cancel reason is required")),
+	orderId: z.optional(z.string()),
+	reason: z.string().min(1, "Cancel reason is required"),
 });
-
-export const DiagnosticsIdSchema = object({
+export const DiagnosticsIdSchema = z.object({
 	branchId: BranchIdSchema,
 	id: Id,
 });
-
-export const ProcessingStartSchema = object({
+export const ProcessingStartSchema = z.object({
 	branchId: BranchIdSchema,
 	orderId: Id,
 	startedBy: Id,
 });
-
 export const CreateLabTestSchema = TestMasterSchema;
-
-export const UpdateLabTestSchema = object({
+export const UpdateLabTestSchema = z.object({
 	code: Id,
-	name: optional(pipe(string(), minLength(1))),
-	price: optional(nullable(number())),
-	refHigh: optional(nullable(number())),
-	refLow: optional(nullable(number())),
-	referenceUomCategory: optional(nullable(string())),
-	referenceUomId: optional(nullable(string())),
-	specimen: optional(nullable(string())),
-	turnaroundHrs: optional(nullable(number())),
+	name: z.optional(z.string().min(1)),
+	price: z.optional(z.nullable(z.number())),
+	refHigh: z.optional(z.nullable(z.number())),
+	refLow: z.optional(z.nullable(z.number())),
+	referenceUomCategory: z.optional(z.nullable(z.string())),
+	referenceUomId: z.optional(z.nullable(z.string())),
+	specimen: z.optional(z.nullable(z.string())),
+	turnaroundHrs: z.optional(z.nullable(z.number())),
 });
-
-export const LabTestFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	name: optional(string()),
-	offset: optional(pipe(number(), integer())),
+export const LabTestFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	name: z.optional(z.string()),
+	offset: z.optional(z.number().int()),
 });
-
 export const CreateLabPanelSchema = PanelSchema;
-
-export const UpdateLabPanelSchema = object({
+export const UpdateLabPanelSchema = z.object({
 	id: Id,
-	name: optional(pipe(string(), minLength(1))),
-	testIds: optional(array(Id)),
+	name: z.optional(z.string().min(1)),
+	testIds: z.optional(z.array(Id)),
 });
-
-export const LabPanelFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export const LabPanelFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
 export const CreateLabOrderSchema = OrderLabsSchema;
-
-export const UpdateLabOrderSchema = object({
-	dx: optional(nullable(string())),
+export const UpdateLabOrderSchema = z.object({
+	dx: z.optional(z.nullable(z.string())),
 	id: Id,
-	payer: optional(nullable(string())),
-	priority: optional(picklist(["routine", "urgent", "stat"])),
-	status: optional(LabOrderStatusSchema),
+	payer: z.optional(z.nullable(z.string())),
+	priority: z.optional(z.enum(["routine", "urgent", "stat"])),
+	status: z.optional(LabOrderStatusSchema),
 });
-
-export const LabOrderFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
-	priority: optional(picklist(["routine", "urgent", "stat"])),
-	status: optional(LabOrderStatusSchema),
+export const LabOrderFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
+	priority: z.optional(z.enum(["routine", "urgent", "stat"])),
+	status: z.optional(LabOrderStatusSchema),
 });
-
 export const CreateLabSampleSchema = SampleCollectSchema;
-
-export const UpdateLabSampleSchema = object({
+export const UpdateLabSampleSchema = z.object({
 	barcode: Id,
-	receivedAt: optional(string()),
-	status: optional(string()),
+	receivedAt: z.optional(z.string()),
+	status: z.optional(z.string()),
 });
-
-export const LabSampleFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	orderId: optional(string()),
+export const LabSampleFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	orderId: z.optional(z.string()),
 });
-
 export const CreateLabResultSchema = ResultEntrySchema;
-
-export const LabResultFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	orderId: optional(string()),
-	testCode: optional(string()),
+export const LabResultFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	orderId: z.optional(z.string()),
+	testCode: z.optional(z.string()),
 });
-
 export const CreateRadioBookingSchema = RadioBookSchema;
-
-export const UpdateRadioBookingSchema = object({
-	bookingNo: optional(string()),
+export const UpdateRadioBookingSchema = z.object({
+	bookingNo: z.optional(z.string()),
 	id: Id,
-	referredBy: optional(nullable(string())),
-	service: optional(pipe(string(), minLength(1))),
-	slot: optional(pipe(string(), minLength(1))),
-	status: optional(RadioOrderStatusSchema),
+	referredBy: z.optional(z.nullable(z.string())),
+	service: z.optional(z.string().min(1)),
+	slot: z.optional(z.string().min(1)),
+	status: z.optional(RadioOrderStatusSchema),
 });
-
-export const RadioBookingFiltersSchema = object({
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(string()),
-	service: optional(string()),
-	status: optional(RadioOrderStatusSchema),
+export const RadioBookingFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string()),
+	service: z.optional(z.string()),
+	status: z.optional(RadioOrderStatusSchema),
 });
-
 export const CreateRadioReportSchema = RadioReportAttachSchema;
-
-export const UpdateRadioReportSchema = object({
-	bookingId: optional(Id),
+export const UpdateRadioReportSchema = z.object({
+	bookingId: z.optional(Id),
 	id: Id,
-	impression: optional(nullable(string())),
-	status: optional(string()),
+	impression: z.optional(z.nullable(z.string())),
+	status: z.optional(z.string()),
 });
-
-export const RadioReportFiltersSchema = object({
-	bookingId: optional(string()),
-	branchId: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
+export const RadioReportFiltersSchema = z.object({
+	bookingId: z.optional(z.string()),
+	branchId: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
 });
-
 export const CreateQcLogSchema = QcLogSchema;
-
-export const QcLogFiltersSchema = object({
-	branchId: optional(string()),
-	equipment: optional(string()),
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	status: optional(picklist(["pass", "fail"])),
+export const QcLogFiltersSchema = z.object({
+	branchId: z.optional(z.string()),
+	equipment: z.optional(z.string()),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	status: z.optional(z.enum(["pass", "fail"])),
 });
-
-export const LabTestPatchSchema = partial(UpdateLabTestSchema);
-export const LabOrderPatchSchema = partial(UpdateLabOrderSchema);
-export const RadioBookingPatchSchema = partial(UpdateRadioBookingSchema);
-
+export const LabTestPatchSchema = UpdateLabTestSchema.partial();
+export const LabOrderPatchSchema = UpdateLabOrderSchema.partial();
+export const RadioBookingPatchSchema = UpdateRadioBookingSchema.partial();
 export { PaginationSchema };
-
-export type TestMasterInput = InferOutput<typeof TestMasterSchema>;
-export type ReferenceRange = InferOutput<typeof ReferenceRangeSchema>;
-export type PanelInput = InferOutput<typeof PanelSchema>;
-export type OrderLabsInput = InferOutput<typeof OrderLabsSchema>;
-export type SampleCollectInput = InferOutput<typeof SampleCollectSchema>;
-export type SampleReceiveInput = InferOutput<typeof SampleReceiveSchema>;
-export type SampleRejectInput = InferOutput<typeof SampleRejectSchema>;
-export type AddOnTestInput = InferOutput<typeof AddOnTestSchema>;
-export type TatReportInput = InferOutput<typeof TatReportSchema>;
-export type ResultEntryInput = InferOutput<typeof ResultEntrySchema>;
-export type CriticalAckInput = InferOutput<typeof CriticalAckSchema>;
-export type AuthorizeInput = InferOutput<typeof AuthorizeSchema>;
-export type DeliverInput = InferOutput<typeof DeliverSchema>;
-export type RadioBookInput = InferOutput<typeof RadioBookSchema>;
-export type RadioRescheduleInput = InferOutput<typeof RadioRescheduleSchema>;
-export type RadioCheckinInput = InferOutput<typeof RadioCheckinSchema>;
-export type RadioReportAttachInput = InferOutput<typeof RadioReportAttachSchema>;
-export type RadioAuthorizeInput = InferOutput<typeof RadioAuthorizeSchema>;
-export type QcLogInput = InferOutput<typeof QcLogSchema>;
-export type CancelOrderInput = InferOutput<typeof CancelOrderSchema>;
-export type DiagnosticsIdInput = InferOutput<typeof DiagnosticsIdSchema>;
-export type ProcessingStartInput = InferOutput<typeof ProcessingStartSchema>;
-export type UpdateLabTestInput = InferOutput<typeof UpdateLabTestSchema>;
-export type LabTestFilters = InferOutput<typeof LabTestFiltersSchema>;
-export type UpdateLabPanelInput = InferOutput<typeof UpdateLabPanelSchema>;
-export type LabPanelFilters = InferOutput<typeof LabPanelFiltersSchema>;
-export type UpdateLabOrderInput = InferOutput<typeof UpdateLabOrderSchema>;
-export type LabOrderFilters = InferOutput<typeof LabOrderFiltersSchema>;
-export type UpdateLabSampleInput = InferOutput<typeof UpdateLabSampleSchema>;
-export type LabSampleFilters = InferOutput<typeof LabSampleFiltersSchema>;
-export type LabResultFilters = InferOutput<typeof LabResultFiltersSchema>;
-export type UpdateRadioBookingInput = InferOutput<typeof UpdateRadioBookingSchema>;
-export type RadioBookingFilters = InferOutput<typeof RadioBookingFiltersSchema>;
-export type UpdateRadioReportInput = InferOutput<typeof UpdateRadioReportSchema>;
-export type RadioReportFilters = InferOutput<typeof RadioReportFiltersSchema>;
-export type QcLogFilters = InferOutput<typeof QcLogFiltersSchema>;
+export type TestMasterInput = z.infer<typeof TestMasterSchema>;
+export type ReferenceRange = z.infer<typeof ReferenceRangeSchema>;
+export type PanelInput = z.infer<typeof PanelSchema>;
+export type OrderLabsInput = z.infer<typeof OrderLabsSchema>;
+export type SampleCollectInput = z.infer<typeof SampleCollectSchema>;
+export type SampleReceiveInput = z.infer<typeof SampleReceiveSchema>;
+export type SampleRejectInput = z.infer<typeof SampleRejectSchema>;
+export type AddOnTestInput = z.infer<typeof AddOnTestSchema>;
+export type TatReportInput = z.infer<typeof TatReportSchema>;
+export type ResultEntryInput = z.infer<typeof ResultEntrySchema>;
+export type CriticalAckInput = z.infer<typeof CriticalAckSchema>;
+export type AuthorizeInput = z.infer<typeof AuthorizeSchema>;
+export type DeliverInput = z.infer<typeof DeliverSchema>;
+export type RadioBookInput = z.infer<typeof RadioBookSchema>;
+export type RadioRescheduleInput = z.infer<typeof RadioRescheduleSchema>;
+export type RadioCheckinInput = z.infer<typeof RadioCheckinSchema>;
+export type RadioReportAttachInput = z.infer<typeof RadioReportAttachSchema>;
+export type RadioAuthorizeInput = z.infer<typeof RadioAuthorizeSchema>;
+export type QcLogInput = z.infer<typeof QcLogSchema>;
+export type CancelOrderInput = z.infer<typeof CancelOrderSchema>;
+export type DiagnosticsIdInput = z.infer<typeof DiagnosticsIdSchema>;
+export type ProcessingStartInput = z.infer<typeof ProcessingStartSchema>;
+export type UpdateLabTestInput = z.infer<typeof UpdateLabTestSchema>;
+export type LabTestFilters = z.infer<typeof LabTestFiltersSchema>;
+export type UpdateLabPanelInput = z.infer<typeof UpdateLabPanelSchema>;
+export type LabPanelFilters = z.infer<typeof LabPanelFiltersSchema>;
+export type UpdateLabOrderInput = z.infer<typeof UpdateLabOrderSchema>;
+export type LabOrderFilters = z.infer<typeof LabOrderFiltersSchema>;
+export type UpdateLabSampleInput = z.infer<typeof UpdateLabSampleSchema>;
+export type LabSampleFilters = z.infer<typeof LabSampleFiltersSchema>;
+export type LabResultFilters = z.infer<typeof LabResultFiltersSchema>;
+export type UpdateRadioBookingInput = z.infer<typeof UpdateRadioBookingSchema>;
+export type RadioBookingFilters = z.infer<typeof RadioBookingFiltersSchema>;
+export type UpdateRadioReportInput = z.infer<typeof UpdateRadioReportSchema>;
+export type RadioReportFilters = z.infer<typeof RadioReportFiltersSchema>;
+export type QcLogFilters = z.infer<typeof QcLogFiltersSchema>;

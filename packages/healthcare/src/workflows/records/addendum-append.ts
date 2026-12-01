@@ -1,17 +1,16 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareMedicalAddendum } from "#/db-schemas/records";
 import { RECORDS_EVENTS } from "#/pubsub";
 import { AppendAddendumSchema } from "#/schemas/records";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const AddendumAppendInputSchema = object({ input: AppendAddendumSchema });
-
+const AddendumAppendInputSchema = z.object({ input: AppendAddendumSchema });
 export const addendumAppend = Workflow.name("healthcare.records.addendum-append")
 	.input(AddendumAppendInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(AppendAddendumSchema, input);
+		const parsed = z.parse(AppendAddendumSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [row] = await ctx.step.run("insert-addendum", async () =>
 			ctx.db

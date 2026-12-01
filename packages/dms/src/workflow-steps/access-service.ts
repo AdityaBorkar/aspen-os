@@ -1,11 +1,11 @@
 import { getContext } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import * as schemas from "#/db-schemas";
 import type { DmsFolder, SharePermission } from "#/types";
 
-type DB = PostgresJsDatabase;
+type DB = PostgresDatabase;
 
 const MAX_INHERIT_DEPTH = 50;
 

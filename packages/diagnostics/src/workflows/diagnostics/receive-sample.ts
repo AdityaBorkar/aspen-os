@@ -1,20 +1,18 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareLabOrder, healthcareLabSample } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
 import { SampleReceiveSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 
-const ReceiveSampleInputSchema = object({ input: SampleReceiveSchema });
-
+const ReceiveSampleInputSchema = z.object({ input: SampleReceiveSchema });
 export const receiveSample = Workflow.name("diagnostics.receive-sample")
 	.input(ReceiveSampleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(SampleReceiveSchema, input);
+		const parsed = z.parse(SampleReceiveSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const [sample] = await ctx.step.run("load-sample", async () =>
 			ctx.db
 				.select()
@@ -48,11 +46,10 @@ export const receiveSample = Workflow.name("diagnostics.receive-sample")
 			throw new Error("Parent lab order not found; verify the sample linkage.");
 		}
 		const rawDetail = order.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "ordered";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "ordered";
 		if (detail === "cancelled") {
 			throw new Error("Lab order is cancelled; samples cannot be received against it.");
 		}
-
 		const receivedAt = parsed.receivedAt ? new Date(parsed.receivedAt) : new Date();
 		await ctx.step.run("receive", async () => {
 			await ctx.db
@@ -72,7 +69,6 @@ export const receiveSample = Workflow.name("diagnostics.receive-sample")
 				.set({ payload: { ...order.payload, statusDetail: "received" }, status: "received" })
 				.where(eq(healthcareLabOrder.id, order.id));
 		});
-
 		const dto = { barcode: parsed.barcode, orderId: order.id, status: "received" as const };
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({

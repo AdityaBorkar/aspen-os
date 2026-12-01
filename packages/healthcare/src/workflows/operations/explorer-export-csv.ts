@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { QueryExplorerSchema } from "#/schemas/operations";
 import { healthcareExplorerTables, serializeExplorerRow } from "#/workflow-steps/explorer-tables";
 
-const ExplorerExportCsvInputSchema = object({ input: QueryExplorerSchema });
-
+const ExplorerExportCsvInputSchema = z.object({ input: QueryExplorerSchema });
 export const explorerExportCsv = Workflow.name("healthcare.operations.explorer-export-csv")
 	.input(ExplorerExportCsvInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(QueryExplorerSchema, input);
+		const parsed = z.parse(QueryExplorerSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		// SAFETY: the presence check below treats the registry as the allowlist, so the
 		// indexed access only satisfies the keyof constraint for the lookup.

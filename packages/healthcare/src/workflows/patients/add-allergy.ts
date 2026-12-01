@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareAllergy } from "#/db-schemas/patient";
 import { PATIENT_EVENTS } from "#/pubsub";
@@ -7,16 +7,13 @@ import { CreateAllergySchema } from "#/schemas/patients";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchPatientStep } from "#/workflow-steps/fetch-patient";
 
-const AddAllergyInputSchema = object({ input: CreateAllergySchema });
-
+const AddAllergyInputSchema = z.object({ input: CreateAllergySchema });
 export const addAllergy = Workflow.name("healthcare.patients.add-allergy")
 	.input(AddAllergyInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateAllergySchema, input);
+		const parsed = z.parse(CreateAllergySchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const patient = await ctx.step.run(fetchPatientStep, { id: parsed.patientId });
-
 		const [row] = await ctx.step.run("insert-allergy", async () =>
 			ctx.db
 				.insert(healthcareAllergy)
@@ -33,7 +30,6 @@ export const addAllergy = Workflow.name("healthcare.patients.add-allergy")
 		if (!row) {
 			throw new Error("Failed to record allergy.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.CREATED,
@@ -50,7 +46,6 @@ export const addAllergy = Workflow.name("healthcare.patients.add-allergy")
 				id: patient.id,
 			});
 		});
-
 		return {
 			branchId: row.branch_id,
 			createdAt: row.created_at.toISOString(),
@@ -58,9 +53,7 @@ export const addAllergy = Workflow.name("healthcare.patients.add-allergy")
 			name: row.name,
 			note: row.note,
 			patientId: row.patient_id,
-			reaction: is(string(), row.payload.reaction)
-				? row.payload.reaction
-				: (parsed.reaction ?? null),
+			reaction: z.safeParse(z.string(), row.payload.reaction).data ?? parsed.reaction ?? null,
 			severity: row.severity,
 		};
 	});

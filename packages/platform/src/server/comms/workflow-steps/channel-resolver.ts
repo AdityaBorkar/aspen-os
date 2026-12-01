@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { record, safeParse, string } from "valibot";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
+import { z } from "zod";
 
 import { commsChannel } from "#/server/comms/db-schemas";
 import type { CommsChannel } from "#/server/comms/db-schemas/channel";
@@ -13,14 +13,14 @@ export interface ChannelScope {
 	entityId: string;
 	entityType: MasterEntityType;
 }
-
 export interface ChannelResolverDeps {
-	db: PostgresJsDatabase;
+	db: PostgresDatabase;
 	ensureDefaults: {
-		run: (input: { input: EnsureDefaultsInput }) => Promise<{ materialized: number }>;
+		run: (input: { input: EnsureDefaultsInput }) => Promise<{
+			materialized: number;
+		}>;
 	};
 }
-
 export async function resolveDefaultChannel(
 	type: ChannelType,
 	scope: ChannelScope,
@@ -33,12 +33,10 @@ export async function resolveDefaultChannel(
 			return overridden;
 		}
 	}
-
 	const current = await fetchActiveDefault(type, scope, deps.db);
 	if (current) {
 		return current;
 	}
-
 	await deps.ensureDefaults.run({
 		input: {
 			channelTypes: [type],
@@ -46,31 +44,25 @@ export async function resolveDefaultChannel(
 			entityType: scope.entityType,
 		},
 	});
-
 	return fetchActiveDefault(type, scope, deps.db);
 }
-
-async function resolveOverrideId(
-	type: ChannelType,
-	db: PostgresJsDatabase,
-): Promise<string | null> {
+async function resolveOverrideId(type: ChannelType, db: PostgresDatabase): Promise<string | null> {
 	const value = await getSetting(db, SETTING_KEYS.DEFAULT_CHANNELS);
 	if (value === null) {
 		return null;
 	}
 	// Primary validation happens at setting-write time (SetSettingSchema variant);
 	// a parse failure here is treated as unset.
-	const parsed = safeParse(record(string(), string()), value);
+	const parsed = z.safeParse(z.record(z.string(), z.string()), value);
 	if (!parsed.success) {
 		return null;
 	}
-	return parsed.output[type] ?? null;
+	return parsed.data[type] ?? null;
 }
-
 async function fetchActiveById(
 	id: string,
 	scope: ChannelScope,
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 ): Promise<CommsChannel | null> {
 	const [row] = await db
 		.select()
@@ -86,11 +78,10 @@ async function fetchActiveById(
 		.limit(1);
 	return row ?? null;
 }
-
 async function fetchActiveDefault(
 	type: ChannelType,
 	scope: ChannelScope,
-	db: PostgresJsDatabase,
+	db: PostgresDatabase,
 ): Promise<CommsChannel | null> {
 	const [row] = await db
 		.select()

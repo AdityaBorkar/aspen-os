@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsNotification } from "#/server/comms/db-schemas";
 import { NOTIFICATION_EVENTS } from "#/server/comms/pubsub";
@@ -9,8 +9,7 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { fetchNotificationStep } from "#/server/comms/workflow-steps/fetch-notification";
 import { Workflow } from "#/server/workflows";
 
-const DismissInputSchema = object({ input: object({ id: IdSchema }) });
-
+const DismissInputSchema = z.object({ input: z.object({ id: IdSchema }) });
 export const dismiss = Workflow.name("comms.notification.dismiss")
 	.input(DismissInputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -18,18 +17,15 @@ export const dismiss = Workflow.name("comms.notification.dismiss")
 		if (current.status === "dismissed") {
 			return current;
 		}
-
 		const at = new Date();
 		const [updated] = await ctx.db
 			.update(commsNotification)
 			.set({ status: "dismissed", updated_at: at })
 			.where(eq(commsNotification.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Notification with id "${input.id}" not found.`);
 		}
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.DISMISSED,
 			crudAction: "update",
@@ -40,6 +36,5 @@ export const dismiss = Workflow.name("comms.notification.dismiss")
 				topic: NOTIFICATION_EVENTS.DISMISSED,
 			},
 		});
-
 		return updated;
 	});

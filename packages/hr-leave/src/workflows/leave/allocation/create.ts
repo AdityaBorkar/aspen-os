@@ -1,14 +1,13 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { CreateLeaveAllocationSchema } from "#/types";
 import { insertLeaveAllocation } from "#/workflows/leave-accounts";
 import { fetchLeavePeriod, fetchLeaveType } from "#/workflows/utils";
 
-const InputSchema = object({
+const InputSchema = z.object({
 	input: CreateLeaveAllocationSchema,
 });
-
 export const createLeaveAllocation = Workflow.name("hr.leave.allocation.create")
 	.input(InputSchema)
 	.handler(async ({ input }, ctx) => {
@@ -16,7 +15,6 @@ export const createLeaveAllocation = Workflow.name("hr.leave.allocation.create")
 			fetchLeaveType(ctx.db, input.leaveType),
 			fetchLeavePeriod(ctx.db, input.leavePeriod),
 		]);
-
 		return insertLeaveAllocation(ctx.db, {
 			carryForwardedDays: input.carryForwardedDays ?? "0",
 			earnedDays: input.earnedDays ?? "0",

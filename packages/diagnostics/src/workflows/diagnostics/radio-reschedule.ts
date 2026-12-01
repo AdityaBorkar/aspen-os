@@ -1,7 +1,7 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { is, object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { healthcareRadioBooking } from "#/db-schemas/diagnostics";
 import { DIAGNOSTICS_EVENTS } from "#/pubsub";
@@ -9,8 +9,7 @@ import { RadioRescheduleSchema } from "#/schemas/diagnostics";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { fetchRadioBookingStep } from "#/workflow-steps/fetch-diagnostics";
 
-const RadioRescheduleInputSchema = object({ input: RadioRescheduleSchema });
-
+const RadioRescheduleInputSchema = z.object({ input: RadioRescheduleSchema });
 interface RescheduleEntry {
 	[key: string]: string | null;
 	at: string;
@@ -19,32 +18,27 @@ interface RescheduleEntry {
 	supervisorOverrideBy: string | null;
 	to: string;
 }
-
-const RescheduleEntrySchema = object({ at: string(), from: string(), to: string() });
-
+const RescheduleEntrySchema = z.object({ at: z.string(), from: z.string(), to: z.string() });
 function isRescheduleEntry(value: JsonValue): value is RescheduleEntry {
 	if (value instanceof Date || Array.isArray(value)) {
 		return false;
 	}
-	return is(RescheduleEntrySchema, value);
+	return z.safeParse(RescheduleEntrySchema, value).success;
 }
-
 export const radioReschedule = Workflow.name("diagnostics.radio-reschedule")
 	.input(RadioRescheduleInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(RadioRescheduleSchema, input);
+		const parsed = z.parse(RadioRescheduleSchema, input);
 		const branchId = parsed.branchId ?? "main";
-
 		const booking = await ctx.step.run(fetchRadioBookingStep, { id: parsed.bookingId });
 		if (booking.branch_id !== branchId) {
 			throw new Error("Booking belongs to a different branch; verify the booking and retry.");
 		}
 		const rawDetail = booking.payload.statusDetail;
-		const detail = is(string(), rawDetail) ? rawDetail : "booked";
+		const detail = z.safeParse(z.string(), rawDetail).data ?? "booked";
 		if (detail === "cancelled") {
 			throw new Error("Booking is cancelled; it cannot be rescheduled.");
 		}
-
 		const clash = await ctx.step.run("check-target-slot", async () => {
 			const [row] = await ctx.db
 				.select({ id: healthcareRadioBooking.id, payload: healthcareRadioBooking.payload })
@@ -74,7 +68,6 @@ export const radioReschedule = Workflow.name("diagnostics.radio-reschedule")
 				"Supervisor override requires a reason; record why the clash was overridden.",
 			);
 		}
-
 		await ctx.step.run("reschedule", async () => {
 			const rawHistory = booking.payload.rescheduleHistory;
 			const history: RescheduleEntry[] = Array.isArray(rawHistory)
@@ -102,7 +95,6 @@ export const radioReschedule = Workflow.name("diagnostics.radio-reschedule")
 				})
 				.where(eq(healthcareRadioBooking.id, booking.id));
 		});
-
 		const dto = {
 			bookingId: booking.id,
 			overridden: Boolean(parsed.supervisorOverrideBy),

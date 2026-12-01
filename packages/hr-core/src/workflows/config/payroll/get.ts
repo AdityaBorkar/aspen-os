@@ -1,10 +1,9 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { payrollSettings } from "#/db-schemas";
 
-const InputSchema = object({});
-
+const InputSchema = z.object({});
 export const getPayrollSettings = Workflow.name("hr.config.payroll.get")
 	.input(InputSchema)
 	.handler(async (_input, ctx) => {

@@ -68,7 +68,7 @@ export function getContext(overrides?: ContextOverrides): Context {
 	}
 	const audit = overrides.audit ?? ctx?.audit;
 	const auth = overrides.auth ?? ctx?.auth;
-	// SAFETY: overrides.db and Context.db share the same postgres-js drizzle instance type.
+	// SAFETY: overrides.db and Context.db share the same built-in Postgres drizzle instance type.
 	const db = overrides.db ?? ctx?.db;
 	const log = overrides.log ?? ctx?.log;
 	const pubsub = overrides.pubsub ?? ctx?.pubsub;

@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import { inventoryReservationEntry } from "#/db-schemas/reservation-entry";
 import { inventorySetting } from "#/db-schemas/setting";
@@ -8,7 +8,7 @@ import { inventoryWarehouse } from "#/db-schemas/warehouse";
 import { isFrozen, toDateOnly } from "#/services/stock-math";
 import type { ValuationMethod } from "#/utils/constants";
 
-export type DB = PostgresJsDatabase;
+export type DB = PostgresDatabase;
 export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 export type DbOrTx = DB | Tx;
 

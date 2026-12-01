@@ -1,7 +1,7 @@
 import { getContext, Workflow } from "@aspen-os/platform/server";
 import type { JsonValue } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { boolean, nullable, object, optional, string } from "valibot";
+import { z } from "zod";
 
 import { status } from "#/db-schemas/status";
 import { task } from "#/db-schemas/task";
@@ -13,7 +13,7 @@ import { fetchTaskStep } from "#/workflow-steps/fetch-task";
 import { validateTransition } from "#/workflows/status/transition/validate";
 import { addActivity, validateParentTask } from "#/workflows/utils";
 
-const UpdateInputSchema = object({
+const UpdateInputSchema = z.object({
 	id: IdSchema,
 	patch: UpdateTaskSchema,
 	// Pre-resolved transition verdict for split deployments, where the tenant
@@ -21,30 +21,24 @@ const UpdateInputSchema = object({
 	// already validated via `status.validate-transition` (and resolved the
 	// target category via `status.get`) pass the verdict to skip the inline
 	// control-plane reads. Omitted in single-DB deployments (checked inline).
-	transitionCheck: optional(
-		object({
-			allowed: boolean(),
-			toStatusCategory: nullable(string()),
+	transitionCheck: z.optional(
+		z.object({
+			allowed: z.boolean(),
+			toStatusCategory: z.nullable(z.string()),
 		}),
 	),
 });
-
 export const updateTask = Workflow.name("task.update")
 	.input(UpdateInputSchema)
 	.handler(async (input, ctx) => {
 		const current = await ctx.step.run(fetchTaskStep, { id: input.id });
-
 		if (input.patch.parentId === input.id) {
 			throw new Error("A task cannot be its own parent.");
 		}
-
 		const changes: Record<string, JsonValue> = {};
-
 		const statusChanged =
 			input.patch.statusId !== undefined && input.patch.statusId !== current.status_id;
-
 		const parentChanged = input.patch.parentId !== undefined && input.patch.parentId !== null;
-
 		const transitionAllowed =
 			statusChanged && input.patch.statusId
 				? (input.transitionCheck?.allowed ??
@@ -54,7 +48,6 @@ export const updateTask = Workflow.name("task.update")
 						toStatusId: input.patch.statusId,
 					})))
 				: true;
-
 		if (parentChanged && input.patch.parentId) {
 			await validateParentTask(ctx.db, {
 				currentTaskId: input.id,
@@ -62,7 +55,6 @@ export const updateTask = Workflow.name("task.update")
 				projectId: current.project_id,
 			});
 		}
-
 		if (statusChanged && input.patch.statusId) {
 			if (!transitionAllowed) {
 				throw new Error(
@@ -71,22 +63,18 @@ export const updateTask = Workflow.name("task.update")
 			}
 			changes.status_id = { from: current.status_id, to: input.patch.statusId };
 		}
-
 		if (input.patch.title !== undefined && input.patch.title !== current.title) {
 			changes.title = { from: current.title, to: input.patch.title };
 		}
-
 		const dueDateChanged =
 			input.patch.dueDate !== undefined &&
 			(input.patch.dueDate?.getTime() ?? null) !== (current.due_date?.getTime() ?? null);
-
 		if (dueDateChanged) {
 			changes.dueDate = {
 				from: current.due_date ? current.due_date.toISOString() : null,
 				to: input.patch.dueDate ? input.patch.dueDate.toISOString() : null,
 			};
 		}
-
 		const [updated] = await ctx.db
 			.update(task)
 			.set({
@@ -104,11 +92,9 @@ export const updateTask = Workflow.name("task.update")
 			})
 			.where(eq(task.id, input.id))
 			.returning();
-
 		if (!updated) {
 			throw new Error(`Task with id "${input.id}" not found.`);
 		}
-
 		await addActivity(ctx.db, {
 			action: statusChanged ? "status_changed" : "task_updated",
 			newValue: changes,
@@ -116,7 +102,6 @@ export const updateTask = Workflow.name("task.update")
 			taskId: input.id,
 			userId: current.reporter_id,
 		});
-
 		await ctx.step.run("notify", async () => {
 			// Tenant routing for isolated deployments: calendar + comms bridges
 			// re-enter this database from the event.
@@ -127,7 +112,6 @@ export const updateTask = Workflow.name("task.update")
 					task: { id: updated.id, title: updated.title },
 				}),
 			];
-
 			if (statusChanged && input.patch.statusId) {
 				const [statusRow] = await ctx.db
 					.select({ category: status.category })
@@ -149,7 +133,6 @@ export const updateTask = Workflow.name("task.update")
 					}),
 				);
 			}
-
 			if (dueDateChanged) {
 				notifications.push(
 					(async () => {
@@ -157,11 +140,9 @@ export const updateTask = Workflow.name("task.update")
 							.select({ userId: taskAssignee.user_id })
 							.from(taskAssignee)
 							.where(eq(taskAssignee.task_id, input.id));
-
 						const userIds = [
 							...new Set([current.reporter_id, ...assignees.map((assignee) => assignee.userId)]),
 						];
-
 						return ctx.pubsub.publish(TASK_EVENTS.DUE_DATE_CHANGED, {
 							dueDate: input.patch.dueDate ? input.patch.dueDate.toISOString() : null,
 							taskId: updated.id,
@@ -171,9 +152,7 @@ export const updateTask = Workflow.name("task.update")
 					})(),
 				);
 			}
-
 			await Promise.all(notifications);
 		});
-
 		return updated;
 	});

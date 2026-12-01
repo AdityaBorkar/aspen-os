@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, desc, eq } from "drizzle-orm";
-import { object, string } from "valibot";
+import { z } from "zod";
 
 import {
 	accountingPurchaseInvoiceItem,
@@ -11,8 +11,7 @@ import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { parseMoney, toMoney } from "#/utils/money";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ id: string() });
-
+const InputSchema = z.object({ id: z.string() });
 export const updateRateFromLastPurchase = Workflow.name("accounting.purchase-order.update-rate")
 	.input(InputSchema)
 	.handler(async ({ id }, ctx) => {
@@ -31,7 +30,6 @@ export const updateRateFromLastPurchase = Workflow.name("accounting.purchase-ord
 			.select()
 			.from(accountingPurchaseOrderItem)
 			.where(eq(accountingPurchaseOrderItem.purchase_order_id, id));
-
 		for (const item of items) {
 			const [last] = await ctx.db
 				.select({
@@ -51,7 +49,6 @@ export const updateRateFromLastPurchase = Workflow.name("accounting.purchase-ord
 				}
 			}
 		}
-
 		await ctx.step.run("audit", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,
@@ -61,7 +58,6 @@ export const updateRateFromLastPurchase = Workflow.name("accounting.purchase-ord
 				newState: { ratesRefreshed: true },
 			});
 		});
-
 		const [updated] = await ctx.db
 			.select()
 			.from(accountingPurchaseOrder)

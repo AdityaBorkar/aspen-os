@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { object } from "valibot";
+import { z } from "zod";
 
 import { commsChannel } from "#/server/comms/db-schemas";
 import { CHANNEL_EVENTS } from "#/server/comms/pubsub";
@@ -9,13 +9,11 @@ import { auditAndPublish } from "#/server/comms/workflow-steps/audit";
 import { fetchChannelStep } from "#/server/comms/workflow-steps/fetch-channel";
 import { Workflow } from "#/server/workflows";
 
-const SetDefaultInputSchema = object({ input: SetDefaultChannelSchema });
-
+const SetDefaultInputSchema = z.object({ input: SetDefaultChannelSchema });
 export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 	.input(SetDefaultInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const channel = await ctx.step.run(fetchChannelStep, { id: input.id });
-
 		if (channel.status !== "active") {
 			throw new Error(`Channel "${input.id}" must be active before it can be made the default.`);
 		}
@@ -24,7 +22,6 @@ export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 				`Channel "${input.id}" must be verified (channels.test) before it can be made the default.`,
 			);
 		}
-
 		// Both writes happen in one step so concurrent set-default calls cannot
 		// interleave into zero- or two-default states.
 		const updated = await ctx.step.run("set-default", async () => {
@@ -39,19 +36,16 @@ export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 						eq(commsChannel.is_default, true),
 					),
 				);
-
 			const [row] = await ctx.db
 				.update(commsChannel)
 				.set({ is_default: true, updated_at: new Date() })
 				.where(eq(commsChannel.id, input.id))
 				.returning();
-
 			if (!row) {
 				throw new Error(`Channel with id "${input.id}" not found.`);
 			}
 			return row;
 		});
-
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.DEFAULT_SET,
 			crudAction: "update",
@@ -62,6 +56,5 @@ export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 				topic: CHANNEL_EVENTS.DEFAULT_CHANGED,
 			},
 		});
-
 		return updated;
 	});

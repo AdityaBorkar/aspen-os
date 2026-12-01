@@ -1,22 +1,19 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, optional } from "valibot";
+import { z } from "zod";
 
 import { leaveBlockList } from "#/db-schemas";
 import { LeaveBlockListFiltersSchema } from "#/types";
 
-const InputSchema = object({
-	filters: optional(LeaveBlockListFiltersSchema, {}),
+const InputSchema = z.object({
+	filters: z.optional(LeaveBlockListFiltersSchema).default({}),
 });
-
 export const listLeaveBlockLists = Workflow.name("hr.leave.block-list.list")
 	.input(InputSchema)
 	.handler(async (input, ctx) => {
 		const { filters } = input;
-
 		const parsed = filters;
 		const conditions = [];
-
 		if (parsed.company) {
 			conditions.push(eq(leaveBlockList.company, parsed.company));
 		}
@@ -26,8 +23,6 @@ export const listLeaveBlockLists = Workflow.name("hr.leave.block-list.list")
 		if (parsed.scope) {
 			conditions.push(eq(leaveBlockList.scope, parsed.scope));
 		}
-
 		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
 		return ctx.db.select().from(leaveBlockList).where(whereClause);
 	});

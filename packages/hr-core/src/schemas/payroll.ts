@@ -1,13 +1,11 @@
-import { minLength, object, optional, pipe, string } from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
-export const ExportPayrollSchema = object({
-	branch: optional(string()),
-	company: optional(string()),
-	department: optional(string()),
-	employeeId: optional(pipe(string(), minLength(1, "Employee ID is required"))),
-	leavePeriod: optional(string()),
-	month: pipe(string(), minLength(1, "Month is required")),
+export const ExportPayrollSchema = z.object({
+	branch: z.optional(z.string()),
+	company: z.optional(z.string()),
+	department: z.optional(z.string()),
+	employeeId: z.optional(z.string().min(1, "Employee ID is required")),
+	leavePeriod: z.optional(z.string()),
+	month: z.string().min(1, "Month is required"),
 });
-
-export type ExportPayrollInput = InferOutput<typeof ExportPayrollSchema>;
+export type ExportPayrollInput = z.infer<typeof ExportPayrollSchema>;

@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { dmsShare } from "#/db-schemas";
 import { SHARE_EVENTS } from "#/pubsub";
@@ -8,13 +8,11 @@ import { resolveEntity } from "#/services/entity-resolver";
 import { CreateShareSchema, parseShareExpiry } from "#/types";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE, GRANTEE_TYPE } from "#/utils/constants";
 
-const CreateInputSchema = object({ input: CreateShareSchema });
-
+const CreateInputSchema = z.object({ input: CreateShareSchema });
 export const createShare = Workflow.name("dms.share.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(CreateShareSchema, input);
-
+		const parsed = z.parse(CreateShareSchema, input);
 		const entity = await resolveEntity(ctx.db, parsed.entityType, parsed.entityId);
 		if (!entity) {
 			throw new Error(
@@ -27,7 +25,6 @@ export const createShare = Workflow.name("dms.share.create")
 			}
 			throw new Error("Trashed folders cannot be shared. Restore the folder first.");
 		}
-
 		const existing = await ctx.db
 			.select({ id: dmsShare.id })
 			.from(dmsShare)
@@ -40,13 +37,10 @@ export const createShare = Workflow.name("dms.share.create")
 				),
 			)
 			.limit(1);
-
 		if (existing[0]) {
 			throw new Error("This entity is already shared with the specified grantee.");
 		}
-
 		const expiresAt = parseShareExpiry(parsed.expiresAt ?? null);
-
 		const [share] = await ctx.db
 			.insert(dmsShare)
 			.values({
@@ -61,11 +55,9 @@ export const createShare = Workflow.name("dms.share.create")
 				shared_by: parsed.sharedBy,
 			})
 			.returning();
-
 		if (!share) {
 			throw new Error("Failed to create share.");
 		}
-
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.SHARED,
@@ -80,7 +72,6 @@ export const createShare = Workflow.name("dms.share.create")
 					shareId: share.id,
 				},
 			});
-
 			await ctx.pubsub.publish(SHARE_EVENTS.CREATED, {
 				entityId: parsed.entityId,
 				entityType: parsed.entityType,
@@ -89,6 +80,5 @@ export const createShare = Workflow.name("dms.share.create")
 				shareId: share.id,
 			});
 		});
-
 		return share;
 	});

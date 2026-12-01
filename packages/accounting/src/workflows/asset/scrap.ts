@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { eq } from "drizzle-orm";
-import { object, parse, string } from "valibot";
+import { z } from "zod";
 
 import { accountingAsset } from "#/db-schemas/asset";
 import { ASSET_EVENTS } from "#/pubsub";
@@ -9,12 +9,11 @@ import { assertPeriodOpen } from "#/services/fiscal-service";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { assertUpdated } from "#/workflows/utils";
 
-const InputSchema = object({ disposal: DisposeAssetSchema, id: string() });
-
+const InputSchema = z.object({ disposal: DisposeAssetSchema, id: z.string() });
 export const scrapAsset = Workflow.name("accounting.asset.scrap")
 	.input(InputSchema)
 	.handler(async ({ disposal, id }, ctx) => {
-		const parsed = parse(DisposeAssetSchema, disposal);
+		const parsed = z.parse(DisposeAssetSchema, disposal);
 		await assertPeriodOpen({ db: ctx.db, postingDate: parsed.disposalDate });
 		const [asset] = await ctx.db
 			.select()

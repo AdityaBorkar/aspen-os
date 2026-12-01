@@ -1,16 +1,15 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
-import { object, parse } from "valibot";
+import { z } from "zod";
 
 import { healthcareClinicalDocument, healthcareDischargeSummary } from "#/db-schemas/records";
 import { TimelineQuerySchema } from "#/schemas/records";
 
-const RecordsFamilySummaryInputSchema = object({ input: TimelineQuerySchema });
-
+const RecordsFamilySummaryInputSchema = z.object({ input: TimelineQuerySchema });
 export const familySummary = Workflow.name("healthcare.records.family-summary")
 	.input(RecordsFamilySummaryInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const parsed = parse(TimelineQuerySchema, input);
+		const parsed = z.parse(TimelineQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [docs, discharges] = await ctx.step.run("load-family", async () =>
 			Promise.all([

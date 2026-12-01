@@ -1,26 +1,9 @@
-import {
-	array,
-	boolean,
-	integer,
-	maxLength,
-	maxValue,
-	minLength,
-	minValue,
-	number,
-	object,
-	optional,
-	partial,
-	picklist,
-	pipe,
-	string,
-} from "valibot";
-import type { InferOutput } from "valibot";
+import { z } from "zod";
 
 import { BranchIdSchema } from "#/schemas/utils";
 
-const requiredText = (label: string) => pipe(string(), minLength(1, `${label} is required`));
-
-const CreatePsychAssessmentSchema = object({
+const requiredText = (label: string) => z.string().min(1, `${label} is required`);
+const CreatePsychAssessmentSchema = z.object({
 	branchId: BranchIdSchema,
 	chiefComplaint: requiredText("Chief complaint"),
 	encounterId: requiredText("Encounter"),
@@ -29,10 +12,8 @@ const CreatePsychAssessmentSchema = object({
 	mentalStatusExam: requiredText("Mental status exam"),
 	patientId: requiredText("Patient"),
 });
-
-const UpdatePsychAssessmentSchema = partial(CreatePsychAssessmentSchema);
-
-const PsychScaleSchema = picklist([
+const UpdatePsychAssessmentSchema = CreatePsychAssessmentSchema.partial();
+const PsychScaleSchema = z.enum([
 	"PHQ9",
 	"GAD7",
 	"YMRS",
@@ -43,147 +24,125 @@ const PsychScaleSchema = picklist([
 	"AUDIT",
 	"DAST",
 ]);
-
-const CreateScaleResultSchema = object({
-	assessmentId: optional(pipe(string(), minLength(1))),
+const CreateScaleResultSchema = z.object({
+	assessmentId: z.optional(z.string().min(1)),
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
-	maxScore: pipe(number(), minValue(1)),
-	override: optional(boolean()),
-	overrideReason: optional(pipe(string(), maxLength(1000))),
+	maxScore: z.number().min(1),
+	override: z.optional(z.boolean()),
+	overrideReason: z.optional(z.string().max(1000)),
 	patientId: requiredText("Patient"),
 	scale: PsychScaleSchema,
-	score: pipe(number("Score must be a number"), minValue(0)),
+	score: z.number("Score must be a number").min(0),
 });
-
-const CreateRiskScreenSchema = object({
+const CreateRiskScreenSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
-	factors: pipe(
-		array(requiredText("Risk factor")),
-		minLength(1, "Record at least one risk factor"),
-	),
-	level: picklist(["Low", "Moderate", "High"]),
+	factors: z.array(requiredText("Risk factor")).min(1, "Record at least one risk factor"),
+	level: z.enum(["Low", "Moderate", "High"]),
 	patientId: requiredText("Patient"),
 });
-
-const CreateSafetyPlanSchema = object({
+const CreateSafetyPlanSchema = z.object({
 	branchId: BranchIdSchema,
-	contacts: pipe(
-		array(requiredText("Contact")),
-		minLength(1, "Add at least one emergency contact"),
-	),
+	contacts: z.array(requiredText("Contact")).min(1, "Add at least one emergency contact"),
 	copingStrategies: requiredText("Coping strategies"),
 	encounterId: requiredText("Encounter"),
 	meansRestriction: requiredText("Means restriction"),
 	patientId: requiredText("Patient"),
 	warningSigns: requiredText("Warning signs"),
 });
-
-const CreateSeniorAlertSchema = object({
+const CreateSeniorAlertSchema = z.object({
 	branchId: BranchIdSchema,
-	encounterId: optional(pipe(string(), minLength(1))),
+	encounterId: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
 	reason: requiredText("Reason"),
 });
-
-const BookCounsellingSchema = object({
+const BookCounsellingSchema = z.object({
 	branchId: BranchIdSchema,
 	// Deprecated by D5: no consent gate reads this. Retained as an optional
 	// charting note reference so older callers keep validating; the value lands
 	// in payload only and never blocks booking.
-	consentId: optional(pipe(string(), minLength(1))),
+	consentId: z.optional(z.string().min(1)),
 	date: requiredText("Date"),
-	durationMins: picklist([30, 45, 60]),
-	encounterId: optional(pipe(string(), minLength(1))),
-	link: optional(pipe(string(), maxLength(2000))),
-	mode: picklist(["in-person", "tele"]),
-	notes: optional(pipe(string(), maxLength(2000))),
+	durationMins: z.union([z.literal(30), z.literal(45), z.literal(60)]),
+	encounterId: z.optional(z.string().min(1)),
+	link: z.optional(z.string().max(2000)),
+	mode: z.enum(["in-person", "tele"]),
+	notes: z.optional(z.string().max(2000)),
 	patientId: requiredText("Patient"),
-	patientIsMinor: optional(boolean()),
+	patientIsMinor: z.optional(z.boolean()),
 });
-
-const CreateWithdrawalChartSchema = object({
+const CreateWithdrawalChartSchema = z.object({
 	branchId: BranchIdSchema,
-	chartSchedule: optional(pipe(string(), maxLength(500))),
-	encounterId: optional(pipe(string(), minLength(1))),
-	lastUseAt: optional(pipe(string(), minLength(1))),
+	chartSchedule: z.optional(z.string().max(500)),
+	encounterId: z.optional(z.string().min(1)),
+	lastUseAt: z.optional(z.string().min(1)),
 	patientId: requiredText("Patient"),
-	score: pipe(number("Score must be a number"), minValue(0)),
-	substance: optional(pipe(string(), maxLength(500))),
-	substanceHistory: optional(pipe(string(), maxLength(4000))),
-	tool: picklist(["CIWA", "CoWS"]),
+	score: z.number("Score must be a number").min(0),
+	substance: z.optional(z.string().max(500)),
+	substanceHistory: z.optional(z.string().max(4000)),
+	tool: z.enum(["CIWA", "CoWS"]),
 });
-
-const CreateRelapsePlanSchema = object({
+const CreateRelapsePlanSchema = z.object({
 	branchId: BranchIdSchema,
-	followUpDates: optional(array(pipe(string(), minLength(1)))),
+	followUpDates: z.optional(z.array(z.string().min(1))),
 	patientId: requiredText("Patient"),
 	responses: requiredText("Planned responses"),
-	supportContacts: pipe(
-		array(requiredText("Support contact")),
-		minLength(1, "Add at least one support contact"),
-	),
-	triggers: pipe(array(requiredText("Trigger")), minLength(1, "List at least one trigger")),
+	supportContacts: z
+		.array(requiredText("Support contact"))
+		.min(1, "Add at least one support contact"),
+	triggers: z.array(requiredText("Trigger")).min(1, "List at least one trigger"),
 });
-
-const UpdateRelapsePlanSchema = partial(CreateRelapsePlanSchema);
-
-const CreateControlledPrescriptionSchema = object({
+const UpdateRelapsePlanSchema = CreateRelapsePlanSchema.partial();
+const CreateControlledPrescriptionSchema = z.object({
 	branchId: BranchIdSchema,
-	daysSupply: pipe(number(), minValue(1, "Days supply must be at least 1")),
+	daysSupply: z.number().min(1, "Days supply must be at least 1"),
 	encounterId: requiredText("Encounter"),
-	lastRefillAt: optional(pipe(string(), minLength(1))),
-	maxDays: optional(pipe(number(), minValue(1))),
+	lastRefillAt: z.optional(z.string().min(1)),
+	maxDays: z.optional(z.number().min(1)),
 	medicine: requiredText("Medicine"),
-	override: optional(boolean()),
-	overrideReason: optional(pipe(string(), maxLength(1000))),
+	override: z.optional(z.boolean()),
+	overrideReason: z.optional(z.string().max(1000)),
 	patientId: requiredText("Patient"),
-	qty: pipe(number(), minValue(1, "Quantity must be at least 1")),
+	qty: z.number().min(1, "Quantity must be at least 1"),
 });
-
-const CreateSideEffectCheckSchema = object({
+const CreateSideEffectCheckSchema = z.object({
 	branchId: BranchIdSchema,
-	effects: array(pipe(string(), maxLength(300))),
-	eps: optional(picklist(["none", "mild", "moderate", "severe"])),
-	metabolic: optional(picklist(["none", "flagged"])),
+	effects: z.array(z.string().max(300)),
+	eps: z.optional(z.enum(["none", "mild", "moderate", "severe"])),
+	metabolic: z.optional(z.enum(["none", "flagged"])),
 	patientId: requiredText("Patient"),
 	prescriptionId: requiredText("Prescription"),
-	sedation: optional(picklist(["none", "mild", "moderate", "severe"])),
-	severity: picklist(["none", "mild", "moderate", "severe"]),
-	weightKg: optional(pipe(number(), minValue(0))),
+	sedation: z.optional(z.enum(["none", "mild", "moderate", "severe"])),
+	severity: z.enum(["none", "mild", "moderate", "severe"]),
+	weightKg: z.optional(z.number().min(0)),
 });
-
-const CreateInvoluntaryHookSchema = object({
-	authority: optional(pipe(string(), maxLength(500))),
+const CreateInvoluntaryHookSchema = z.object({
+	authority: z.optional(z.string().max(500)),
 	branchId: BranchIdSchema,
-	encounterId: optional(pipe(string(), minLength(1))),
+	encounterId: z.optional(z.string().min(1)),
 	legalRef: requiredText("Legal reference"),
 	patientId: requiredText("Patient"),
 	reason: requiredText("Reason"),
-	reviewDate: optional(pipe(string(), minLength(1))),
+	reviewDate: z.optional(z.string().min(1)),
 });
-
-const RecallListFiltersSchema = object({
+const RecallListFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), minValue(1), maxValue(200, "Limit cannot exceed 200"))),
-	minDaysOverdue: optional(pipe(number(), minValue(0))),
-	riskLevel: optional(picklist(["Low", "Moderate", "High"])),
+	limit: z.optional(z.number().min(1).max(200, "Limit cannot exceed 200")),
+	minDaysOverdue: z.optional(z.number().min(0)),
+	riskLevel: z.optional(z.enum(["Low", "Moderate", "High"])),
 });
-
-const CloseReadinessSchema = object({
+const CloseReadinessSchema = z.object({
 	branchId: BranchIdSchema,
 	encounterId: requiredText("Encounter"),
 	patientId: requiredText("Patient"),
 });
-
-const PsychFiltersSchema = object({
+const PsychFiltersSchema = z.object({
 	branchId: BranchIdSchema,
-	limit: optional(pipe(number(), integer())),
-	offset: optional(pipe(number(), integer())),
-	patientId: optional(pipe(string(), minLength(1))),
+	limit: z.optional(z.number().int()),
+	offset: z.optional(z.number().int()),
+	patientId: z.optional(z.string().min(1)),
 });
-
 export {
 	BookCounsellingSchema,
 	CloseReadinessSchema,
@@ -203,7 +162,6 @@ export {
 	UpdatePsychAssessmentSchema,
 	UpdateRelapsePlanSchema,
 };
-
 export type {
 	CloseReadinessInput,
 	ControlledPrescriptionInput as CreateControlledPrescriptionInput,
@@ -222,20 +180,19 @@ export type {
 	UpdateRelapsePlanInput,
 	WithdrawalChartInput as CreateWithdrawalChartInput,
 };
-
-type PsychAssessmentInput = InferOutput<typeof CreatePsychAssessmentSchema>;
-type UpdatePsychAssessmentInput = InferOutput<typeof UpdatePsychAssessmentSchema>;
-type ScaleResultInput = InferOutput<typeof CreateScaleResultSchema>;
-type RiskScreenInput = InferOutput<typeof CreateRiskScreenSchema>;
-type SafetyPlanInput = InferOutput<typeof CreateSafetyPlanSchema>;
-type SeniorAlertInput = InferOutput<typeof CreateSeniorAlertSchema>;
-type CounsellingBookInput = InferOutput<typeof BookCounsellingSchema>;
-type WithdrawalChartInput = InferOutput<typeof CreateWithdrawalChartSchema>;
-type RelapsePlanInput = InferOutput<typeof CreateRelapsePlanSchema>;
-type UpdateRelapsePlanInput = InferOutput<typeof UpdateRelapsePlanSchema>;
-type ControlledPrescriptionInput = InferOutput<typeof CreateControlledPrescriptionSchema>;
-type SideEffectCheckInput = InferOutput<typeof CreateSideEffectCheckSchema>;
-type InvoluntaryHookInput = InferOutput<typeof CreateInvoluntaryHookSchema>;
-type CloseReadinessInput = InferOutput<typeof CloseReadinessSchema>;
-type RecallListFiltersInput = InferOutput<typeof RecallListFiltersSchema>;
-type PsychFiltersInput = InferOutput<typeof PsychFiltersSchema>;
+type PsychAssessmentInput = z.infer<typeof CreatePsychAssessmentSchema>;
+type UpdatePsychAssessmentInput = z.infer<typeof UpdatePsychAssessmentSchema>;
+type ScaleResultInput = z.infer<typeof CreateScaleResultSchema>;
+type RiskScreenInput = z.infer<typeof CreateRiskScreenSchema>;
+type SafetyPlanInput = z.infer<typeof CreateSafetyPlanSchema>;
+type SeniorAlertInput = z.infer<typeof CreateSeniorAlertSchema>;
+type CounsellingBookInput = z.infer<typeof BookCounsellingSchema>;
+type WithdrawalChartInput = z.infer<typeof CreateWithdrawalChartSchema>;
+type RelapsePlanInput = z.infer<typeof CreateRelapsePlanSchema>;
+type UpdateRelapsePlanInput = z.infer<typeof UpdateRelapsePlanSchema>;
+type ControlledPrescriptionInput = z.infer<typeof CreateControlledPrescriptionSchema>;
+type SideEffectCheckInput = z.infer<typeof CreateSideEffectCheckSchema>;
+type InvoluntaryHookInput = z.infer<typeof CreateInvoluntaryHookSchema>;
+type CloseReadinessInput = z.infer<typeof CloseReadinessSchema>;
+type RecallListFiltersInput = z.infer<typeof RecallListFiltersSchema>;
+type PsychFiltersInput = z.infer<typeof PsychFiltersSchema>;
