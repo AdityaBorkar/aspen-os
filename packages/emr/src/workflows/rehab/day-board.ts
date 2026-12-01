@@ -4,7 +4,7 @@ import { is, object, parse, string } from "valibot";
 
 import { healthcareRehabSitting } from "#/db-schemas/rehab";
 import { RehabFiltersSchema } from "#/schemas/rehab";
-import { REHAB_BOARD_STATUSES, boardBranchOf, boardLimitOf } from "#/workflows/shared/board-query";
+import { boardBranchOf, boardLimitOf, REHAB_BOARD_STATUSES } from "#/workflows/shared/board-query";
 
 const DayBoardInputSchema = object({ input: RehabFiltersSchema });
 

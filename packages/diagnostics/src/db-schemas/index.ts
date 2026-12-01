@@ -24,23 +24,23 @@ export { healthcareObservation } from "#/db-schemas/observation";
 
 import { healthcareCounter } from "#/db-schemas/counter";
 import {
-	healthcareLabTest,
-	healthcareLabPanel,
 	healthcareLabOrder,
-	healthcareLabSample,
+	healthcareLabPanel,
 	healthcareLabResult,
+	healthcareLabSample,
+	healthcareLabTest,
+	healthcareQcLog,
 	healthcareRadioBooking,
 	healthcareRadioReport,
-	healthcareQcLog,
 } from "#/db-schemas/diagnostics";
 import {
+	healthcareClinicOrder,
 	healthcareEncounter,
+	healthcareEncounterAddendum,
 	healthcareEncounterDiagnosis,
+	healthcareFollowUp,
 	healthcarePrescription,
 	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
 } from "#/db-schemas/encounters";
 import { healthcareObservation } from "#/db-schemas/observation";
 

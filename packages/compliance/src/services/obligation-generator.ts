@@ -6,7 +6,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { complianceDocument } from "#/db-schemas";
 import type { ComplianceObligation } from "#/db-schemas";
 import { COMPLIANCE_EVENTS } from "#/pubsub";
-import { MAX_PERIODS_PER_RUN, SCHEDULED_JOBS, expiryPolicyDefaults } from "#/utils/constants";
+import { expiryPolicyDefaults, MAX_PERIODS_PER_RUN, SCHEDULED_JOBS } from "#/utils/constants";
 import { formatMonthLabel, toDateOnly, utcMonthEnd, utcMonthStart } from "#/utils/dates";
 import { documents, obligations } from "#/workflows";
 import { monthsPerFrequency } from "#/workflows/utils";

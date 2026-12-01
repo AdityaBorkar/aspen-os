@@ -4,7 +4,7 @@ import type { InferOutput } from "valibot";
 import type { HealthcareClinicalDocument } from "#/db-schemas/records";
 import type { FhirExtensionInput } from "./fhir-extension";
 import { DOC_STATUS_MAP, DOCREF_STATUS_MAP } from "./registries";
-import type { DocStatusCanonical, DocrefStatusCanonical } from "./registries";
+import type { DocrefStatusCanonical, DocStatusCanonical } from "./registries";
 
 export interface FhirDocumentFile {
 	contentType: string | null;

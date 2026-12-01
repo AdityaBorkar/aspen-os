@@ -7,8 +7,8 @@ import {
 	number,
 	object,
 	optional,
-	pipe,
 	picklist,
+	pipe,
 	string,
 	union,
 } from "valibot";

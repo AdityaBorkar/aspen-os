@@ -1,5 +1,6 @@
 import {
 	boolean,
+	integer,
 	minLength,
 	nullable,
 	number,
@@ -8,7 +9,6 @@ import {
 	pipe,
 	record,
 	string,
-	integer,
 } from "valibot";
 import type { InferOutput } from "valibot";
 

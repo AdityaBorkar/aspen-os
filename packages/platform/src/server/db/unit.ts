@@ -7,12 +7,12 @@ import type { Sql } from "postgres";
 import * as db_schemas from "#/server/db/schema";
 import type {
 	DatabaseConfig,
+	TenantConnectionOverrides,
 	TenantDbConfig,
 	TenantProvisioningResult,
-	TenantConnectionOverrides,
 } from "#/server/db/types";
 import { resolveTenantConnection } from "#/server/db/types";
-import type { TenantResolver, SchemaMap } from "#/server/types";
+import type { SchemaMap, TenantResolver } from "#/server/types";
 import { context } from "#/server/utils";
 
 export type DrizzleDB = PostgresJsDatabase;

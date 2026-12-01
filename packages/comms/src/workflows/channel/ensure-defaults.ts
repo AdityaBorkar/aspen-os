@@ -11,8 +11,8 @@ import {
 	AUDIT_ACTION,
 	AUDIT_ENTITY_TYPE,
 	DEFAULT_CHANNEL_TYPES,
-	SETTING_KEYS,
 	providerKindsForChannelType,
+	SETTING_KEYS,
 } from "#/utils/constants";
 import { auditAndPublish } from "#/workflow-steps/audit";
 import { getSetting } from "#/workflow-steps/settings-service";

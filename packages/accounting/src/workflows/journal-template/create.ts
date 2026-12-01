@@ -1,5 +1,5 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { minLength, nullable, number, object, optional, parse, pipe, string, array } from "valibot";
+import { array, minLength, nullable, number, object, optional, parse, pipe, string } from "valibot";
 
 import { accountingJournalTemplate } from "#/db-schemas/settings";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";

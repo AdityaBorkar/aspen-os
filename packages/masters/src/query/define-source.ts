@@ -6,7 +6,7 @@ import type {
 	SortOrder,
 } from "@adistack/query/backend";
 
-import type { QuerySourceId, QuerySearchAnnex } from "#/query/model";
+import type { QuerySearchAnnex, QuerySourceId } from "#/query/model";
 
 /** Scope contract for one source: how callers narrow the record set. */
 export type QueryScopeDecl =

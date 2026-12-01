@@ -7,7 +7,7 @@ import {
 	ValuationMethodSchema,
 	VariantBasedOnSchema,
 } from "#/schemas/enums";
-import { IdSchema, ListPaginationSchema, clearable } from "#/schemas/utils";
+import { clearable, IdSchema, ListPaginationSchema } from "#/schemas/utils";
 
 export const CreateItemSchema = object({
 	allowNegativeStock: optional(nullable(boolean())),

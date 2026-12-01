@@ -13,12 +13,12 @@ import {
 import type { InferOutput } from "valibot";
 
 import {
+	NotificationChannelTypeSchema,
 	NotificationSeveritySchema,
 	NotificationStatusSchema,
 	RecipientTypeSchema,
-	NotificationChannelTypeSchema,
 } from "#/schemas/enums";
-import { MetadataSchema, JsonValueSchema } from "#/schemas/json";
+import { JsonValueSchema, MetadataSchema } from "#/schemas/json";
 import { EmailSchema, IdSchema, NameSchema, PhoneSchema } from "#/schemas/utils";
 
 export const RecipientSchema = object({

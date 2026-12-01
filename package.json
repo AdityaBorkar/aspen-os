@@ -2,60 +2,52 @@
 	"name": "aspen-os",
 	"workspaces": {
 		"catalog": {
-			"@aws-sdk/client-ses": "3.1156.0",
+			"@aws-sdk/client-ses": "3.1179.0",
 			"@standard-schema/spec": "1.1.0",
 			"@standard-schema/utils": "0.3.0",
-			"@types/bun": "1.4.4",
+			"@types/bun": "1.4.5",
 			"@types/web-push": "3.6.4",
-			"bun": "1.4.4",
-			"drizzle-kit": "1.0.0-rc.4",
-			"drizzle-orm": "1.0.0-rc.4",
+			"bun": "1.4.5",
+			"drizzle-kit": "1.0.0-rc.6",
+			"drizzle-orm": "1.0.0-rc.6",
 			"fflate": "0.8.3",
 			"typescript": "7.0.2",
 			"valibot": "1.5.0",
-			"web-push": "3.6.7"
+			"web-push": "4.0.0"
 		},
 		"packages": [
+			"./kernels/*",
+			"./external/*",
 			"./packages/*",
-			"./examples/*",
 			"./docs"
 		]
 	},
 	"type": "module",
 	"scripts": {
 		"build": "nx run-many -t build --exclude=docs --no-tui",
-		"check:format": "oxfmt",
+		"check:format": "bun fmt",
 		"check:lint": "oxlint",
 		"check:tailwind": "bunx tailwind-lint",
 		"check:types": "tsrs -b",
-		"clean": "bunx rimraf --glob \"**/{node_modules,.nx,.output,.local,bun.lockb}\"",
-		"prepare": "husky",
+		"clean": "bunx rimraf --glob \"**/{node_modules,.nx,.output,.local,bun.lock}\"",
 		"update-deps": "taze -rw --maturity-period 3 && bun install",
 		"verify": "bun check:format && bun check:lint && bun check:types && bun run build"
 	},
 	"dependencies": {
-		"@commitlint/cli": "21.2.4",
-		"@commitlint/config-conventional": "21.2.4",
-		"@nx/web": "24.0.0",
-		"@oxlint/plugins": "1.89.0",
+		"@nx/web": "24.1.0",
 		"@tailwindcss/language-server": "0.16.0",
-		"@types/bun": "1.4.4",
+		"@types/bun": "1.4.5",
 		"@typescript/native": "npm:typescript@7.0.2",
-		"commitlint": "21.2.4",
 		"deepmerge": "4.3.1",
 		"fast-glob": "3.3.3",
-		"husky": "9.1.7",
-		"ignore": "7.0.13",
+		"ignore": "7.0.17",
 		"jiti": "2.7.0",
-		"nx": "24.0.0",
-		"oxfmt": "0.74.0",
-		"oxlint": "1.89.0",
-		"oxlint-tsgolint": "7.0.2005",
+		"nx": "24.1.0",
+		"oxlint": "1.95.0",
 		"taze": "21.3.0",
 		"tiktoken": "1.0.22",
-		"tsrs": "0.18.0-ts7.1.0-dev.20260929",
+		"tsrs": "7.1.0-beta.tsrs5",
 		"typescript": "npm:typescript@7.0.2",
-		"typescript-coverage-report": "2.1.2",
-		"vite": "8.3.5"
+		"typescript-coverage-report": "2.1.2"
 	}
 }

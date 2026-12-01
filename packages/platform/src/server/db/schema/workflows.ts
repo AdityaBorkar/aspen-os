@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgSchema, index, integer, jsonb, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
 
 import { uuidv7 } from "#/server/db/schema/data-types";
 

@@ -12,8 +12,8 @@ import { acl } from "#/auth";
 import { control_plane_schemas, tenant_schemas } from "#/db-schemas";
 import { events } from "#/pubsub";
 import {
-	registerMessageSweepHandler,
 	registerMessageSweeper,
+	registerMessageSweepHandler,
 	unregisterMessageSweeper,
 } from "#/services/delivery-worker";
 import { registerEventBridgeSubscriptions, unregisterEventBridge } from "#/services/event-bridge";

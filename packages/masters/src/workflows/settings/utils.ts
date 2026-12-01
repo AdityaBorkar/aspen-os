@@ -5,7 +5,7 @@ import { safeParse, string } from "valibot";
 
 import { masterSetting } from "#/db-schemas";
 import { OrgBrandingSchema, ThemeSettingSchema } from "#/schemas/setting";
-import { SETTING_KEYS, SETTING_KEY_PREFIX } from "#/utils/constants";
+import { SETTING_KEY_PREFIX, SETTING_KEYS } from "#/utils/constants";
 
 /** Keys under the org. prefix are tenant-wide; every other key is per-user. */
 export function isTenantSettingKey(key: string): boolean {

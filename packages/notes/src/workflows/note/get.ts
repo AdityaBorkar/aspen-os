@@ -1,4 +1,4 @@
-import { Workflow, WithIdSchema } from "@aspen-os/platform/server";
+import { WithIdSchema, Workflow } from "@aspen-os/platform/server";
 
 import { assertCanAccess } from "#/workflow-steps/access-service";
 import { fetchNoteStep } from "#/workflow-steps/fetch-note";

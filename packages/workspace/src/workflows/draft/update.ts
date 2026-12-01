@@ -66,8 +66,7 @@ export const updateDraft = Workflow.name("workspace.draft.update")
 		// SAFETY: diff() compares JsonValue-typed state snapshots. New/old values
 		// Are JSON-safe and fit both the audit entry and event contracts.
 		const changes = ctx.audit.diff(previousState, newState) as
-			| Record<string, JsonValue>
-			| undefined;
+			Record<string, JsonValue> | undefined;
 
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,

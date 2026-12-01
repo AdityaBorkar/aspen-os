@@ -26,9 +26,7 @@ export interface HealthDocumentComposition {
 }
 
 export type HealthDocumentRecordEntry =
-	| FhirDocumentReferenceView
-	| FhirEncounterView
-	| FhirPatientView;
+	FhirDocumentReferenceView | FhirEncounterView | FhirPatientView;
 
 export interface HealthDocumentRecordInput {
 	date: string;

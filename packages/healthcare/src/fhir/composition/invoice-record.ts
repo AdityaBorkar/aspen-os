@@ -26,10 +26,7 @@ export interface InvoiceComposition {
 }
 
 export type InvoiceRecordEntry =
-	| FhirChargeItemView
-	| FhirEncounterView
-	| FhirInvoiceView
-	| FhirPatientView;
+	FhirChargeItemView | FhirEncounterView | FhirInvoiceView | FhirPatientView;
 
 export interface InvoiceRecordInput {
 	chargeItems: FhirChargeItemView[];

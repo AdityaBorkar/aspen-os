@@ -16,14 +16,7 @@ export type SchemaMap = Record<
 >;
 
 export type JsonValue =
-	| boolean
-	| number
-	| string
-	| null
-	| undefined
-	| Date
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	boolean | number | string | null | undefined | Date | JsonValue[] | { [key: string]: JsonValue };
 
 export interface TenantResolver {
 	resolve: (tenantId: string) => Promise<string>;

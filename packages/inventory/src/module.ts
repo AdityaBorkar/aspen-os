@@ -10,7 +10,7 @@ import type {
 import { acl } from "#/auth";
 import { control_plane_schemas, tenant_schemas } from "#/db-schemas";
 import { events } from "#/pubsub";
-import { REORDER_SCAN_CRON, registerReorderScan } from "#/services/reorder-scanner";
+import { registerReorderScan, REORDER_SCAN_CRON } from "#/services/reorder-scanner";
 import type { InventoryModuleConfig } from "#/types";
 import * as wf from "#/workflows";
 

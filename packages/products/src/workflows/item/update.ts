@@ -6,9 +6,9 @@ import { productsItem, productsSetting } from "#/db-schemas";
 import { ITEM_EVENTS } from "#/pubsub";
 import { UpdateItemSchema } from "#/schemas";
 import {
-	ITEM_IMMUTABLE_AFTER_TRANSACTIONS,
 	assertImmutableAfterTransactions,
 	assertItemFlags,
+	ITEM_IMMUTABLE_AFTER_TRANSACTIONS,
 } from "#/services/item-invariants";
 import { stripHtmlToText } from "#/services/item-text";
 import { toDateKey } from "#/services/pricing-dates";

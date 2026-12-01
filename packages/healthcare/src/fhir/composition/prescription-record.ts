@@ -26,9 +26,7 @@ export interface PrescriptionComposition {
 }
 
 export type PrescriptionRecordEntry =
-	| FhirEncounterView
-	| FhirMedicationRequestView
-	| FhirPatientView;
+	FhirEncounterView | FhirMedicationRequestView | FhirPatientView;
 
 export interface PrescriptionRecordInput {
 	encounter: FhirEncounterView;

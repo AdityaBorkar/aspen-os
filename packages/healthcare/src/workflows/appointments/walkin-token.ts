@@ -7,7 +7,7 @@ import { APPOINTMENT_EVENTS } from "#/pubsub";
 import { WalkinTokenSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toQueueTokenDto } from "#/workflow-steps/fetch-appointment";
-import { QUEUE_WAITING_STATUS, boardBranchOf } from "#/workflows/shared/board-query";
+import { boardBranchOf, QUEUE_WAITING_STATUS } from "#/workflows/shared/board-query";
 
 const WalkinInputSchema = object({ input: WalkinTokenSchema });
 

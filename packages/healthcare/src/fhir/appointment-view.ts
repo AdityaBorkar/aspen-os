@@ -7,11 +7,7 @@ import { APPOINTMENT_STATUS_MAP } from "./registries";
 import type { AppointmentStatusCanonical } from "./registries";
 
 export type FhirSlotStatus =
-	| "busy"
-	| "busy-tentative"
-	| "busy-unavailable"
-	| "entered-in-error"
-	| "free";
+	"busy" | "busy-tentative" | "busy-unavailable" | "entered-in-error" | "free";
 
 export interface FhirAppointmentParticipant {
 	actor: string;

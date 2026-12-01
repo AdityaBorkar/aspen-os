@@ -2,7 +2,7 @@ import { minLength, nullable, number, object, optional, pipe, string } from "val
 import type { InferOutput } from "valibot";
 
 import { SearchSortOrderSchema } from "#/schemas/search";
-import { HexColorSchema, FileNameSchema } from "#/schemas/utils";
+import { FileNameSchema, HexColorSchema } from "#/schemas/utils";
 
 export const CreateFolderSchema = object({
 	color: optional(nullable(HexColorSchema)),

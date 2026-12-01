@@ -1,13 +1,6 @@
 /** A value that survives JSON serialization (Dates become ISO strings; undefined fields are dropped). */
 export type JsonValue =
-	| boolean
-	| number
-	| string
-	| null
-	| undefined
-	| Date
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	boolean | number | string | null | undefined | Date | JsonValue[] | { [key: string]: JsonValue };
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 

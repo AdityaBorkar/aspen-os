@@ -2,32 +2,28 @@
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
 	"categories": {
 		"correctness": "error",
-		"perf": "warn",
-		"style": "warn",
-		"suspicious": "warn"
-		// "restriction": "warn",
-		// "pedantic": "warn"
+		"pedantic": "error",
+		"perf": "error",
+		"suspicious": "error",
+		"style": "warn"
 	},
 	"ignorePatterns": [".agents/**", "tools/**"],
 	"overrides": [
 		{
-			// TanStack Router derives `$param` names from route filenames, which must be
-			// valid JS identifiers and therefore cannot always be kebab-case.
 			"files": ["**/$*.ts", "**/$*.tsx"],
 			"rules": { "unicorn/filename-case": "off" }
 		}
 	],
-	// "jsPlugins": [{ "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" }],
 	"env": {
 		"browser": true,
 		"es2022": true,
 		"node": true,
 		"vue": false
 	},
-	"options": {
-		"typeAware": true,
-		"typeCheck": true
-	},
+	// "options": {
+	// 	"typeAware": true,
+	// 	"typeCheck": true
+	// },
 	"globals": {
 		"Bun": "readonly"
 	},
@@ -44,21 +40,6 @@
 		"unicorn"
 	],
 	"rules": {
-		// "anti-slop/no-chained-type-assertions": "error",
-		// "anti-slop/no-conditional-empty-object-spread": "error",
-		// "anti-slop/no-known-value-widening": "error",
-		// "anti-slop/no-module-mocking": "error",
-		// "anti-slop/no-object-parameters": "error",
-		// "anti-slop/no-reflect-apply": "error",
-		// "anti-slop/no-reflect-get": "error",
-		// "anti-slop/no-runtime-typeof": "error",
-		// "anti-slop/no-shape-in-symbol-names": "error",
-		// "anti-slop/no-unknown-parameters": "error",
-		// "anti-slop/no-unknown-returns": "error",
-		// "anti-slop/no-unknown-type-aliases": "error",
-		// "anti-slop/no-unsafe-dictionary-type": "error",
-		// "anti-slop/no-widen-then-assert": "error",
-		// "anti-slop/require-safety-comment-for-type-assertion": "error",
 		"eslint/func-style": "off",
 		"eslint/capitalized-comments": "off",
 		"eslint/max-statements": "off",

@@ -1,12 +1,7 @@
 import { ITEM_PRICE_STATUS, ITEM_STATUS } from "#/utils/constants";
 
 export type LifecycleEntity =
-	| "group"
-	| "item"
-	| "item-price"
-	| "price-list"
-	| "reorder-rule"
-	| "variant";
+	"group" | "item" | "item-price" | "price-list" | "reorder-rule" | "variant";
 
 const DELETED_TARGET = "deleted";
 

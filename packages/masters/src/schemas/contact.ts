@@ -12,7 +12,7 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 
-import { MasterEntityTypeSchema, ContactTypeSchema } from "#/schemas/enums";
+import { ContactTypeSchema, MasterEntityTypeSchema } from "#/schemas/enums";
 import { EmailSchema, IdSchema, MetadataSchema, NameSchema } from "#/schemas/utils";
 
 export const CreateContactSchema = pipe(

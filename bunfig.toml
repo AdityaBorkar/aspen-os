@@ -7,7 +7,6 @@ depth = 10
 [install]
 auto = "disable"
 minimumReleaseAge = "3d"
-saveTextLockfile = false
 ignore-scripts = true
 exact = true
 
@@ -16,3 +15,25 @@ bun = true
 shell = "bun"
 silent = false
 noOrphans = true
+
+[fmt]
+ignorePatterns = ["**/*.mdx"]
+printWidth = 100
+useTabs = true
+sortPackageJson = { sortScripts = true }
+
+[fmt.sortImports]
+customGroups = [{ elementNamePattern = ["bun", "bun:*", "bun:*/*"], groupName = "bun" }]
+groups = [
+	["builtin", "bun"],
+	"external",
+	"internal",
+	["parent", "sibling", "index", "subpath"],
+	["style", "side_effect_style", "side_effect"],
+	"unknown",
+]
+ignoreCase = false
+
+# [fmt.sortTailwindcss]
+# stylesheet = "packages/webapp/src/styles.css"
+# functions = ["cn"]

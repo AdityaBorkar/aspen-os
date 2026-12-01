@@ -5,12 +5,12 @@ import {
 	integer,
 	maxLength,
 	nullable,
+	number as valibotNumber,
 	object,
 	optional,
 	pipe,
 	string,
 	union,
-	number as valibotNumber,
 } from "valibot";
 import type { InferOutput } from "valibot";
 

@@ -72,74 +72,74 @@ export {
 } from "#/db-schemas/patient";
 
 import {
-	healthcareSoapNote,
-	healthcareExamFinding,
 	healthcareChronicLog,
+	healthcareExamFinding,
 	healthcareImmunization,
-	healthcareRegisterEntry,
-	healthcareTriageEntry,
 	healthcareProblem,
+	healthcareRegisterEntry,
+	healthcareSoapNote,
+	healthcareTriageEntry,
 } from "#/db-schemas/allopathy";
 import {
 	healthcareAyushCaseSheet,
+	healthcareDietPlan,
 	healthcareRepertorization,
 	healthcareTherapyPackage,
 	healthcareTherapySitting,
-	healthcareDietPlan,
 	healthcareYogaBatch,
 	healthcareYogaEnrollment,
 } from "#/db-schemas/ayush";
 import { healthcareCondition } from "#/db-schemas/condition";
 import {
+	healthcareChairSlot,
 	healthcareDentalChart,
-	healthcareTreatmentPlan,
+	healthcareDentalConsent,
+	healthcareLabJob,
 	healthcarePlanStage,
 	healthcareQuote,
-	healthcareDentalConsent,
-	healthcareChairSlot,
-	healthcareLabJob,
+	healthcareTreatmentPlan,
 } from "#/db-schemas/dental";
 import {
+	healthcareClinicOrder,
 	healthcareEncounter,
+	healthcareEncounterAddendum,
 	healthcareEncounterDiagnosis,
+	healthcareFollowUp,
 	healthcarePrescription,
 	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
 } from "#/db-schemas/encounters";
 import { healthcareObservation } from "#/db-schemas/observation";
 import {
-	healthcarePatient,
-	healthcareFamilyLink,
 	healthcareAllergy,
+	healthcareCommunication,
 	healthcareConsent,
+	healthcareFamilyLink,
 	healthcareFlag,
 	healthcareMergeRequest,
-	healthcareCommunication,
+	healthcarePatient,
 	healthcareRecall,
 	healthcareShareSlip,
 } from "#/db-schemas/patient";
 import {
+	healthcareAddictionChart,
+	healthcareCaregiverConsent,
+	healthcareControlledPrescription,
+	healthcareCounsellingSession,
 	healthcarePsychAssessment,
-	healthcareScaleResult,
+	healthcareRelapsePlan,
 	healthcareRiskFlag,
 	healthcareSafetyPlan,
-	healthcareCounsellingSession,
-	healthcareAddictionChart,
-	healthcareRelapsePlan,
-	healthcareControlledPrescription,
+	healthcareScaleResult,
 	healthcareSideEffectCheck,
-	healthcareCaregiverConsent,
 } from "#/db-schemas/psych";
 import {
-	healthcareRehabEpisode,
-	healthcareRehabAssessment,
-	healthcareRehabGoal,
-	healthcareRehabSitting,
 	healthcareExerciseSheet,
 	healthcareOutcomeScore,
+	healthcareRehabAssessment,
 	healthcareRehabDischarge,
+	healthcareRehabEpisode,
+	healthcareRehabGoal,
+	healthcareRehabSitting,
 } from "#/db-schemas/rehab";
 
 export const emrTables: SchemaMap = {

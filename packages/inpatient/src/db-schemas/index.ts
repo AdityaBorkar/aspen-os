@@ -45,47 +45,47 @@ export {
 export { healthcareCounter } from "#/db-schemas/counter";
 
 import {
+	healthcareAdvance,
+	healthcareCreditDebitNote,
 	healthcareInvoice,
-	healthcareReceipt,
 	healthcarePackageBalance,
 	healthcarePricelist,
-	healthcareCreditDebitNote,
-	healthcareAdvance,
+	healthcareReceipt,
 } from "#/db-schemas/billing";
 import { healthcareCounter } from "#/db-schemas/counter";
 import {
+	healthcareClinicOrder,
 	healthcareEncounter,
+	healthcareEncounterAddendum,
 	healthcareEncounterDiagnosis,
+	healthcareFollowUp,
 	healthcarePrescription,
 	healthcareVitals,
-	healthcareClinicOrder,
-	healthcareFollowUp,
-	healthcareEncounterAddendum,
 } from "#/db-schemas/encounters";
 import {
-	healthcareNursingTask,
-	healthcareNursingNote,
-	healthcareNursingVitals,
-	healthcareIoEntry,
-	healthcarePainScore,
-	healthcareNursingRiskScreen,
-	healthcareDrugAdministration,
-	healthcareNursingEscalation,
 	healthcareDaycareSitting,
-	healthcareNursingChecklist,
+	healthcareDrugAdministration,
 	healthcareHandover,
+	healthcareIoEntry,
+	healthcareNursingChecklist,
+	healthcareNursingEscalation,
+	healthcareNursingNote,
+	healthcareNursingRiskScreen,
+	healthcareNursingTask,
+	healthcareNursingVitals,
+	healthcarePainScore,
 	healthcareTriageTag,
 } from "#/db-schemas/nursing";
 import { healthcareObservation } from "#/db-schemas/observation";
 import {
-	healthcareResident,
 	healthcareBedAssignment,
+	healthcareDailyLog,
 	healthcareGeriatricScore,
 	healthcarePolypharmacyReview,
-	healthcareDailyLog,
+	healthcareResident,
 	healthcareRound,
-	healthcareVisitLog,
 	healthcareStayCharge,
+	healthcareVisitLog,
 } from "#/db-schemas/residents";
 
 export const inpatientTables: SchemaMap = {

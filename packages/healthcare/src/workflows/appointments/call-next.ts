@@ -9,9 +9,9 @@ import { CallNextSchema } from "#/schemas/appointments";
 import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
 import { toQueueTokenDto } from "#/workflow-steps/fetch-appointment";
 import {
+	boardBranchOf,
 	QUEUE_CALLED_STATUS,
 	QUEUE_WAITING_STATUS,
-	boardBranchOf,
 } from "#/workflows/shared/board-query";
 
 const CallNextInputSchema = object({ input: CallNextSchema });

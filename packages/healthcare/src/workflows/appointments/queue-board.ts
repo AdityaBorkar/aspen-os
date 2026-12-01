@@ -5,7 +5,7 @@ import { object, parse } from "valibot";
 import { healthcareQueueToken } from "#/db-schemas/appointments";
 import { QueueQuerySchema } from "#/schemas/appointments";
 import { toQueueTokenDto } from "#/workflow-steps/fetch-appointment";
-import { QUEUE_BOARD_STATUSES, boardBranchOf } from "#/workflows/shared/board-query";
+import { boardBranchOf, QUEUE_BOARD_STATUSES } from "#/workflows/shared/board-query";
 
 const QueueBoardInputSchema = object({ input: QueueQuerySchema });
 

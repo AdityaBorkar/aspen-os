@@ -11,7 +11,7 @@ import type {
 import { acl } from "#/auth";
 import { control_plane_schemas, tenant_schemas } from "#/db-schemas";
 import { events } from "#/pubsub";
-import { setDmsConfig, setDmsStorage, resetDmsRuntime } from "#/runtime";
+import { resetDmsRuntime, setDmsConfig, setDmsStorage } from "#/runtime";
 import {
 	registerContactShareBridge,
 	unregisterContactShareBridge,

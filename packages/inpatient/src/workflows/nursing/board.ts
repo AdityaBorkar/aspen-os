@@ -4,7 +4,7 @@ import { object, parse } from "valibot";
 
 import { healthcareNursingTask } from "#/db-schemas/nursing";
 import { NursingBoardSchema } from "#/schemas/nursing";
-import { NURSING_OPEN_STATUS, boardBranchOf, boardLimitOf } from "#/workflows/shared/board-query";
+import { boardBranchOf, boardLimitOf, NURSING_OPEN_STATUS } from "#/workflows/shared/board-query";
 
 const NursingBoardInputSchema = object({ input: NursingBoardSchema });
 

@@ -75,8 +75,7 @@ export const updateFilterView = Workflow.name("workspace.filter-view.update")
 		const newState = { domain: updated.domain, name: updated.name };
 		// SAFETY: diff() compares JsonValue-typed state snapshots.
 		const changes = ctx.audit.diff(previousState, newState) as
-			| Record<string, JsonValue>
-			| undefined;
+			Record<string, JsonValue> | undefined;
 
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,

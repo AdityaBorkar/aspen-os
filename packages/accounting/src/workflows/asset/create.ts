@@ -17,7 +17,7 @@ import {
 	DEPRECIATION_METHOD,
 } from "#/utils/constants";
 import type { DepreciationFrequency, DepreciationMethod } from "#/utils/constants";
-import { roundMoney, toMoney, todayDateOnly } from "#/utils/money";
+import { roundMoney, todayDateOnly, toMoney } from "#/utils/money";
 
 const InputSchema = object({ input: CreateAssetSchema });
 

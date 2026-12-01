@@ -1,6 +1,6 @@
 import type {
-	ContactType,
 	ConnectionStatus,
+	ContactType,
 	IntegrationType,
 	MasterEntityKind,
 	MasterEntityType,

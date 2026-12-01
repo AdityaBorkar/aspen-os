@@ -2,7 +2,7 @@ import { boolean, nullable, object, optional, string } from "valibot";
 import type { InferOutput } from "valibot";
 
 import { PriceListApplicabilitySchema } from "#/schemas/enums";
-import { IdSchema, ListPaginationSchema, NameSchema, clearable } from "#/schemas/utils";
+import { clearable, IdSchema, ListPaginationSchema, NameSchema } from "#/schemas/utils";
 
 export const CreatePriceListSchema = object({
 	applicability: optional(PriceListApplicabilitySchema, "both"),

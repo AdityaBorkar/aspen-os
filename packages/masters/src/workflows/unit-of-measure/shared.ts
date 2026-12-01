@@ -2,7 +2,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
-import { masterUomAlias, masterUnitOfMeasure, masterUomVersion } from "#/db-schemas";
+import { masterUnitOfMeasure, masterUomAlias, masterUomVersion } from "#/db-schemas";
 import type { MasterUnitOfMeasure } from "#/db-schemas/unit-of-measure";
 
 type DrizzleDB = PostgresJsDatabase;

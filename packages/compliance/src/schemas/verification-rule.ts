@@ -1,5 +1,6 @@
 import {
 	boolean,
+	date,
 	integer,
 	minLength,
 	nullable,
@@ -10,7 +11,6 @@ import {
 	pick,
 	pipe,
 	string,
-	date,
 } from "valibot";
 import type { InferOutput } from "valibot";
 

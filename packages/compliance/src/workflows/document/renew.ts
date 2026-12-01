@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { complianceDocument } from "#/db-schemas";
 import { COMPLIANCE_EVENTS } from "#/pubsub";
 import type { CreateComplianceDocumentInput } from "#/schemas";
-import { VERIFICATION_STATUS, DEFAULT_EXPIRY_POLICY_DAYS_EXPIRY } from "#/utils/constants";
+import { DEFAULT_EXPIRY_POLICY_DAYS_EXPIRY, VERIFICATION_STATUS } from "#/utils/constants";
 import { fetchDocumentStep } from "#/workflow-steps/fetch-document";
 import { toDbDate } from "#/workflows/document/shared";
 import { assertTransitionAllowed } from "#/workflows/document/transition";

@@ -839,8 +839,7 @@ The client framework (`@aspen-os/platform/client`) is for browser-side use with 
 No `DatabaseUnit`, `PubSubUnit`, `StorageUnit`, or `KvStoreUnit` on the client. The client `Platform` has a `run(fn)` method that sets context (not AsyncLocalStorage — uses a module-level variable).
 
 ```ts
-import { Framework } from "@aspen-os/platform/client";
-import { createAccessControl } from "@aspen-os/platform/client";
+import { createAccessControl, Framework } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
 	organization: ["create", "read", "update", "delete"],
@@ -1815,8 +1814,7 @@ The client framework (`@aspen-os/platform/client`) is for browser-side use with 
 No `DatabaseUnit`, `PubSubUnit`, `StorageUnit`, or `KvStoreUnit` on the client. The client `Platform` has a `run(fn)` method that sets context (not AsyncLocalStorage — uses a module-level variable).
 
 ```ts
-import { Framework } from "@aspen-os/platform/client";
-import { createAccessControl } from "@aspen-os/platform/client";
+import { createAccessControl, Framework } from "@aspen-os/platform/client";
 
 const access_control = createAccessControl({
 	organization: ["create", "read", "update", "delete"],

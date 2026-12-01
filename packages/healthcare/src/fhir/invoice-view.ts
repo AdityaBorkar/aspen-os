@@ -13,13 +13,7 @@ export interface FhirInvoiceBundle {
 }
 
 export type FhirChargeItemStatus =
-	| "aborted"
-	| "billable"
-	| "billed"
-	| "entered-in-error"
-	| "not-billable"
-	| "planned"
-	| "unknown";
+	"aborted" | "billable" | "billed" | "entered-in-error" | "not-billable" | "planned" | "unknown";
 
 export interface FhirMoney {
 	currency: string;

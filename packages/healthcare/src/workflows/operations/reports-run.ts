@@ -4,7 +4,7 @@ import { object, parse } from "valibot";
 
 import { healthcareReportDefinition } from "#/db-schemas/operations";
 import { RunReportSchema } from "#/schemas/operations";
-import { serializeExplorerRow, healthcareExplorerTables } from "#/workflow-steps/explorer-tables";
+import { healthcareExplorerTables, serializeExplorerRow } from "#/workflow-steps/explorer-tables";
 
 const ReportsRunInputSchema = object({ input: RunReportSchema });
 

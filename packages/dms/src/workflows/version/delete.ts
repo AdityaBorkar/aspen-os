@@ -1,6 +1,6 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq, ne } from "drizzle-orm";
-import { integer, object, pipe, number as valibotNumber } from "valibot";
+import { integer, number as valibotNumber, object, pipe } from "valibot";
 
 import { dmsFileVersion } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";

@@ -9,9 +9,9 @@ import {
 	healthcareReceipt,
 } from "#/db-schemas/billing";
 import {
+	healthcareDrugAdministration,
 	healthcareNursingChecklist,
 	healthcareNursingTask,
-	healthcareDrugAdministration,
 } from "#/db-schemas/nursing";
 import { healthcareClinicalDocument, healthcareMedicalRegister } from "#/db-schemas/records";
 import {
