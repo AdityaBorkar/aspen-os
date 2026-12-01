@@ -42,7 +42,8 @@ export const updateDashboard = Workflow.name("workspace.dashboard.update")
 		const newState = { access: updated.access, name: updated.name };
 		// SAFETY: diff() compares JsonValue-typed state snapshots.
 		const changes = ctx.audit.diff(previousState, newState) as
-			Record<string, JsonValue> | undefined;
+			| Record<string, JsonValue>
+			| undefined;
 
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,

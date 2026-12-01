@@ -88,7 +88,7 @@ The existing write path has six problems that make replay untrustworthy:
   be linked to audit entries as optional provenance (which workflow caused this
   record change), but they are not a substitute for record-state replay.
 - Shared-mode `runWithTenant` sets `SET LOCAL app.tenant_id` + `SET LOCAL ROLE
-tenant_role` and creates a tx-scoped drizzle instance — an audit insert via
+  tenant_role` and creates a tx-scoped drizzle instance — an audit insert via
   `db.db` inside it rides the same transaction for free.
 - RLS auto-applies to any table with a `tenant_id` column
   (`db/unit.ts:387-402`, `discoverTenantTables`), so the `audit_log` table with
@@ -163,7 +163,7 @@ Add an `AuditUnit` to `@aspen-os/platform/server`, mirroring `LogUnit`:
 - Public surface: `p.audit.write(entry, tx?)`, `p.audit.query(filters)`,
   `p.audit.count(filters)`, `p.audit.withTransaction(entry, fn)`,
   `p.audit.diff(before, after)`, `p.audit.reconstructState(entityType,
-entityId)`. (Note: implemented `withTransaction` takes an audit entry first
+  entityId)`. (Note: implemented `withTransaction` takes an audit entry first
   and runs `fn` + write in one `db.transaction()`; `export()` is not
   implemented.)
 

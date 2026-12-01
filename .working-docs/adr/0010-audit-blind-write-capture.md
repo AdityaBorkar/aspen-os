@@ -50,7 +50,7 @@ and shares the replay contract (`seq`-ordered, full-state, idempotent).
   at `prepareInfra()` time. There are no migration files (ADR-0004). Any DDL
   Layer 2 needs (trigger functions, event tables) must be applied in the same
   push window, or via post-push `db.execute(sql\`...\`)` like RLS does today
-(`applyRlsPolicies`, `db/unit.ts:290-314`).
+  (`applyRlsPolicies`, `db/unit.ts:290-314`).
 - **Three tenancy modes** (ADR-0007) with different DB topologies:
   - **single** — one DB; `audit_log` already there from Layer 1.
   - **shared** — one DB, RLS via `SET LOCAL app.tenant_id` + `tenant_role`
@@ -106,7 +106,7 @@ need an opt-in table registry so not every table is captured; recursion guard
 - `applyAuditTriggers` creates one generic PL/pgSQL function
   `audit.capture_change()` and a per-table trigger `audit_<table>_chg`
   via `db.execute(sql\`...\`)`, exactly like `applyRlsPolicies` does for RLS
-policies (`db/unit.ts:293-301`).
+  policies (`db/unit.ts:293-301`).
 - In isolated mode, triggers are applied in `provisionTenant`
   (`db/unit.ts:212-217`, right after `pushSchemasTo(tenantDb, ...)`) and in
   `$prepareTenant` for already-existing tenants.
@@ -289,7 +289,7 @@ A trigger row has no actor or domain action. To attribute it:
   workflow.
 - For genuinely uncorrelated blind writes (a script, `db-studio`), the
   trigger row stands alone with `actor_id = 'system'`, `metadata.source =
-'trigger'`, `request_id = NULL` — which is the honest representation.
+  'trigger'`, `request_id = NULL` — which is the honest representation.
 
 **6. Replay semantics (shared with Layer 1).**
 Because both layers write to the same `audit_log` ordered by `seq`,

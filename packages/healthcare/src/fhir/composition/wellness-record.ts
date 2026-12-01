@@ -27,7 +27,10 @@ export interface WellnessComposition {
 }
 
 export type WellnessRecordEntry =
-	FhirConditionView | FhirEncounterView | FhirObservationView | FhirPatientView;
+	| FhirConditionView
+	| FhirEncounterView
+	| FhirObservationView
+	| FhirPatientView;
 
 export interface WellnessRecordInput {
 	conditions: FhirConditionView[];

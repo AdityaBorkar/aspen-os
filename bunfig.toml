@@ -25,11 +25,23 @@ sortPackageJson = { sortScripts = true }
 [fmt.sortImports]
 customGroups = [{ elementNamePattern = ["bun", "bun:*", "bun:*/*"], groupName = "bun" }]
 groups = [
-	["builtin", "bun"],
+	[
+		"builtin",
+		"bun",
+	],
 	"external",
 	"internal",
-	["parent", "sibling", "index", "subpath"],
-	["style", "side_effect_style", "side_effect"],
+	[
+		"parent",
+		"sibling",
+		"index",
+		"subpath",
+	],
+	[
+		"style",
+		"side_effect_style",
+		"side_effect",
+	],
 	"unknown",
 ]
 ignoreCase = false

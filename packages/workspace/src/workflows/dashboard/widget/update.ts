@@ -55,7 +55,8 @@ export const updateWidget = Workflow.name("workspace.widget.update")
 		const newState = { title: updated.title, type: updated.type };
 		// SAFETY: diff() compares JsonValue-typed state snapshots.
 		const changes = ctx.audit.diff(previousState, newState) as
-			Record<string, JsonValue> | undefined;
+			| Record<string, JsonValue>
+			| undefined;
 
 		await ctx.audit.write({
 			action: AUDIT_ACTION.UPDATED,

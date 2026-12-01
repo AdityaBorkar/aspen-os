@@ -266,7 +266,13 @@ async function main() {
 		const workspaceExternals = dependencyNames
 			.filter((dep) => dep.startsWith("@aspen-os/"))
 			.flatMap((dep) => [dep, `${dep}/*`]);
-		const external = [...new Set([...workspaceExternals, "@aspen-os/*"])];
+		// drizzle-kit lazily imports optional drivers (Aurora DSQL connectors,
+		// per-platform duckdb bindings) behind checkPackage guards. Those are never
+		// installed, so bundling it always fails; it is a direct dependency where
+		// used, so keep it external and resolve it at runtime.
+		const external = [
+			...new Set([...workspaceExternals, "@aspen-os/*", "drizzle-kit", "drizzle-kit/*"]),
+		];
 		await Promise.all(
 			entries.map(async ({ name, src, outdir, target }) => {
 				const result = await build({

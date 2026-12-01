@@ -25,7 +25,7 @@
 		"types": ["bun", "@types/bun"],
 		"verbatimModuleSyntax": true
 	},
-	"exclude": ["**/node_modules", "**/.output", "**/.tanstack", "tools/**"],
+	"exclude": ["**/node_modules", "**/.output", "**/.tanstack"],
 	"references": [
 		{ "path": "./docs" },
 		{ "path": "./packages/calendar" },

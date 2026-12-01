@@ -17,7 +17,6 @@
 		},
 		"packages": [
 			"./kernels/*",
-			"./external/*",
 			"./packages/*",
 			"./docs"
 		]
@@ -43,11 +42,12 @@
 		"ignore": "7.0.17",
 		"jiti": "2.7.0",
 		"nx": "24.1.0",
+		"oxfmt": "0.80.0",
 		"oxlint": "1.95.0",
 		"taze": "21.3.0",
 		"tiktoken": "1.0.22",
 		"tsrs": "7.1.0-beta.tsrs5",
-		"typescript": "npm:typescript@7.0.2",
+		"typescript": "npm:@typescript/typescript6@6.0.2",
 		"typescript-coverage-report": "2.1.2"
 	}
 }
