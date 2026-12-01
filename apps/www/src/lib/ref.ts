@@ -8,7 +8,7 @@ export type DbSchemaRow = RefData["dbSchemas"][number];
 export type WorkflowRow = RefData["workflows"][number];
 export type WorkflowStepRow = RefData["workflowSteps"][number];
 
-// Mirrors EventEntry in scripts/generate-ref.ts. Derived as an explicit interface because
+// Mirrors EventEntry in apps/www/scripts/generate-ref.ts. Derived as an explicit interface because
 // ref.json currently contains zero events, so RefData["events"][number] collapses to never.
 export interface EventRow {
 	constant: string;

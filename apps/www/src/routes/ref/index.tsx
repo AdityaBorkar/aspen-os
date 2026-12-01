@@ -13,8 +13,8 @@ function RefOverviewPage() {
 		<DocsPage>
 			<DocsTitle>Reference</DocsTitle>
 			<DocsDescription>
-				Auto-generated from <code>packages/*</code> via <code>scripts/generate-ref.ts</code>. Pick a
-				section.
+				Auto-generated from <code>packages/*</code> via{" "}
+				<code>apps/www/scripts/generate-ref.ts</code>. Pick a section.
 			</DocsDescription>
 			<DocsBody>
 				<ul>

@@ -5,7 +5,7 @@ import { join, relative, resolve } from "node:path";
 
 import fg from "fast-glob";
 
-const ROOT = resolve(import.meta.dir, "..");
+const ROOT = resolve(import.meta.dir, "../../..");
 const OUTPUT_PATH = join(ROOT, "apps/www/.generated/ref.json");
 const CHECK_FLAG = process.argv.includes("--check");
 

@@ -10,8 +10,8 @@
 		"deploy": "wrangler deploy",
 		"dev": "bun run gen:ref && vite dev --port 3005",
 		"gen:cf-types": "wrangler types",
-		"gen:ref": "bun run ../../scripts/generate-ref.ts",
-		"gen:ref:check": "bun run ../../scripts/generate-ref.ts --check",
+		"gen:ref": "bun run ./scripts/generate-ref.ts",
+		"gen:ref:check": "bun run ./scripts/generate-ref.ts --check",
 		"postinstall": "fumadocs-mdx",
 		"preview": "nx vite:preview",
 		"start": "nx vite:preview"
