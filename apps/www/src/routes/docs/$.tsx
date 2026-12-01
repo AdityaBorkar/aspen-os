@@ -1,3 +1,5 @@
+import { ChatIcon } from "@pikaicons/core-free";
+import { PikaIcon } from "@pikaicons/react";
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import type * as PageTree from "fumadocs-core/page-tree";
@@ -14,7 +16,6 @@ import {
 } from "fumadocs-ui/layouts/docs/page";
 import { getLayoutTabs } from "fumadocs-ui/layouts/shared";
 import type { LayoutTab } from "fumadocs-ui/layouts/shared";
-import { MessageCircleIcon } from "lucide-react";
 import { cloneElement, isValidElement, Suspense } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -152,7 +153,7 @@ function Page() {
 					)}
 					position="float"
 				>
-					<MessageCircleIcon className="size-4.5" />
+					<PikaIcon icon={ChatIcon} className="size-4.5" />
 					Ask AI
 				</AISearchTrigger>
 			</AISearch>

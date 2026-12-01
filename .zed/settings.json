@@ -1,7 +1,6 @@
 {
 	"file_scan_exclusions": [
 		"**/.nx",
-		"**/.agents",
 		"**/.git",
 		"**/.local",
 		"**/.output",
@@ -10,7 +9,6 @@
 		"**/.wrangler",
 		"**/.tanstack",
 		"**/node_modules",
-		"codedb.snapshot",
 		"tsconfig.tsbuildinfo"
 	],
 	"format_on_save": "on",

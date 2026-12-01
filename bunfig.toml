@@ -46,6 +46,6 @@ groups = [
 ]
 ignoreCase = false
 
-# [fmt.sortTailwindcss]
-# stylesheet = "packages/webapp/src/styles.css"
-# functions = ["cn"]
+[fmt.sortTailwindcss]
+stylesheet = "apps/console/src/styles.css"
+functions = ["cn"]

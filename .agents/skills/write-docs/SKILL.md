@@ -49,7 +49,7 @@ Docs live in `packages/{package}/docs/` as `.mdx` files. Register new pages in t
 ---
 title: Short Name
 description: One sentence — what this documents and for whom.
-icon: IconName # Tabler icon, camelCase (e.g. IconDatabase)
+icon: IconName # docs icon key, rendered with Pikaicons (e.g. IconDatabase)
 display: Custom Label # optional, overrides sidebar label
 ---
 ```

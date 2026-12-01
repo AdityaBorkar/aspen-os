@@ -1,15 +1,315 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-* {
-	box-sizing: border-box;
+@import "@fontsource-variable/strichpunkt-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+	/* Warm paper neutrals. */
+	--color-page: #f0f4ef;
+	--color-background: #ffffff;
+	--color-card: #ffffff;
+	--color-container: #f0eeea;
+	--color-container-hover: #e7e5e0;
+	--color-popover: #ffffff;
+	--color-surface-inset: #f0f4ef;
+
+	--color-foreground: #131619;
+	--color-foreground-secondary: #3d3a35;
+	--color-label: #56534c;
+	--color-muted-foreground: #67635c;
+
+	/* shadcn semantic tokens. */
+	--color-card-foreground: var(--color-foreground);
+	--color-popover-foreground: var(--color-foreground);
+	--color-primary: #cc2d58;
+	--color-primary-foreground: #f0f4ef;
+	--color-secondary: #f0eeea;
+	--color-secondary-foreground: #131619;
+	--color-muted: #f0eeea;
+	--color-accent: #e7e5e0;
+	--color-accent-foreground: #131619;
+	--color-destructive: var(--color-danger);
+	--color-input: #8a857d;
+
+	--color-border: #e7e5e0;
+	--color-border-control: #8a857d;
+	--color-border-strong: #b8b4ad;
+	--color-ring: #e5446d;
+
+	--color-success: #1c7337;
+	--color-info: #2e51ed;
+	--color-warning: #955210;
+	--color-danger: #ba2a2d;
+	--color-neutral: #736f67;
+
+	/* Brand hues. */
+	--color-brand: #cc2d58;
+	--color-brand-hover: #b5244c;
+	--color-brand-strong: #a61e43;
+
+	--color-variable: #736f67;
+
+	/* Translucent chrome and floating material. Opaque fallbacks live at the end. */
+	--color-chrome: #ffffff99;
+	--color-material: #ffffffd1;
+	--color-material-edge: #13161924;
+	--blur-chrome: 16px;
+	--blur-floating: 28px;
+	--blur-scrim: 6px;
+
+	/* Modal backdrop: foreground ink, never pure black. */
+	--color-scrim: #13161938;
+
+	/* Pills for controls, rounded panels for surfaces. */
+	--radius: 10px;
+	--radius-xs: 4px;
+	--radius-sm: 6px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+	--radius-3xl: 30px;
+	--radius-control: 10px;
+	--radius-card: 20px;
+	--radius-popover: 16px;
+	--radius-dialog: 20px;
+	--radius-panel: 30px;
+	--radius-pill: 999px;
+
+	/* Elevation: xs controls, sm cards, floating for anything above the page. */
+	--shadow-xs: 0 1px 2px #1316190a;
+	--shadow-sm: 0 2px 4px #33373b14, 0 1px 10px #33373b0f;
+	--shadow-md: 0 10px 20px -5px #1316190f;
+	--shadow-lg: 0 12px 40px -12px #1316191f;
+	--shadow-floating: 0 16px 24px #00000012, 0 6px 30px #0000000f, 0 8px 10px #0000001a;
+
+	--font-sans: "Strichpunkt Sans Variable", system-ui, sans-serif;
+	--font-display: "Strichpunkt Sans Variable", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+	--text-2xs: 0.6875rem;
+	--text-2xs--line-height: 1.2;
+	--text-display: clamp(2.5rem, 1.8864rem + 2.7273vw, 4rem);
+	--text-display--line-height: 1;
+	--text-display--letter-spacing: -0.04em;
+	--text-display-lg: clamp(2rem, 1.5909rem + 1.8182vw, 3rem);
+	--text-display-lg--line-height: 1.05;
+	--text-display-lg--letter-spacing: -0.03em;
+	--text-display-sm: clamp(1.5rem, 1.2955rem + 0.9091vw, 2rem);
+	--text-display-sm--line-height: 1.1;
+	--text-display-sm--letter-spacing: -0.02em;
+
+	--tracking-tight: -0.02em;
+	--tracking-tighter: -0.04em;
+	--tracking-wide: 0.02em;
+	--tracking-wider: 0.08em;
+
+	--max-width-8xl: 88rem;
+	--max-width-content: 70rem;
+
+	/* Motion tokens: quick UI feedback, slower editorial entrances. */
+	--ease-default: cubic-bezier(0.2, 0, 0, 1);
+	--default-transition-timing-function: var(--ease-default);
+	--ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+	--animate-fade-in-up: fade-in-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+	--animate-route-in: route-in 0.26s var(--ease-spring) both;
+	--animate-content-in: content-in 0.18s var(--ease-default) both;
+
+	@keyframes content-in {
+		from {
+			opacity: 0;
+			transform: translateY(2px);
+		}
+	}
+
+	@keyframes route-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px) scale(0.996);
+		}
+	}
+
+	@keyframes fade-in-up {
+		from {
+			opacity: 0;
+			transform: translateY(18px);
+		}
+
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
 }
 
-html,
-body,
-#app {
-	min-height: 100%;
+/* Spring-ish settle. linear() overshoots ~4.5 % so panels and presses settle instead of stopping. */
+@supports (transition-timing-function: linear(0, 1)) {
+	:root {
+		--ease-spring: linear(
+			0,
+			0.006,
+			0.025 2.8%,
+			0.101 6.1%,
+			0.539 18.9%,
+			0.721 25.3%,
+			0.92 35%,
+			1.02 45%,
+			1.045 55%,
+			1.03 65%,
+			1.008 80%,
+			1
+		);
+	}
+}
+
+html {
+	color-scheme: light;
+	/* Clears the sticky 73px AppShell header when focus or anchors scroll. */
+	scroll-padding-top: 73px;
+	scrollbar-color: var(--color-border-strong) var(--color-page);
+}
+
+html[data-theme="dark"] {
+	color-scheme: dark;
+	--color-page: #12181f;
+	--color-background: #1e242c;
+	--color-card: #1e242c;
+	--color-container: #272f38;
+	--color-container-hover: #3b434c;
+	--color-popover: #272f38;
+	--color-surface-inset: #12181f;
+	--color-foreground: #e6ecf2;
+	--color-foreground-secondary: #abb5bf;
+	--color-label: #abb5bf;
+	--color-muted-foreground: #959ea8;
+	--color-secondary: #272f38;
+	--color-secondary-foreground: #e6ecf2;
+	--color-muted: #272f38;
+	--color-accent: #3b434c;
+	--color-accent-foreground: #e6ecf2;
+	--color-border: #3b434c;
+	--color-border-control: #707983;
+	--color-border-strong: #7e8792;
+	--color-input: #707983;
+	--color-success: #64d87f;
+	--color-info: #8ae7f1;
+	--color-warning: #fbb13d;
+	--color-danger: #ff7971;
+	--color-neutral: #abb5bf;
+	--color-primary: #cc2d58;
+	--color-primary-foreground: #f0f4ef;
+	--color-brand: #cc2d58;
+	--color-brand-hover: #b5244c;
+	--color-brand-strong: #ff9db4;
+	--color-scrim: #000000a6;
+	--color-chrome: #1e242cb3;
+	--color-material: #272f38d1;
+	--color-material-edge: #ffffff2e;
+	--shadow-xs: 0 1px 2px #00000040;
+	--shadow-sm: 0 2px 4px #0000004d, 0 1px 10px #00000033;
+	--shadow-md: 0 10px 20px -5px #00000066;
+	--shadow-lg: 0 12px 40px -12px #00000080;
+	--shadow-floating: 0 16px 24px #00000066, 0 6px 30px #00000059, 0 8px 10px #00000080;
+}
+
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+	transition: none !important;
 }
 
 body {
-	margin: 0;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	text-wrap: balance;
+}
+
+/* Base layer so utilities such as `border-transparent` and `border-material-edge` can override it. */
+@layer base {
+	* {
+		border-color: var(--color-border);
+	}
+}
+
+::selection {
+	background: color-mix(in oklab, var(--color-brand) 45%, transparent);
+	color: var(--color-foreground);
+}
+
+:focus-visible {
+	/* Transparent outline keeps a ring in forced-colors mode, where box-shadow is dropped. */
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+	box-shadow:
+		0 0 0 2px var(--color-page),
+		0 0 0 4px var(--color-ring);
+}
+
+/* Mono eyebrow: uppercase section label above a heading or group. */
+@utility eyebrow {
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--color-muted-foreground);
+}
+
+@utility thin-scrollbar {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* Translucent chrome and floating layers. Opaque values are the fallback, see @supports below. */
+@utility material-chrome {
+	background-color: var(--color-chrome);
+	-webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(160%);
+	backdrop-filter: blur(var(--blur-chrome)) saturate(160%);
+}
+
+@utility material {
+	background-color: var(--color-material);
+	-webkit-backdrop-filter: blur(var(--blur-floating)) saturate(190%);
+	backdrop-filter: blur(var(--blur-floating)) saturate(190%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+
+	/* A spinner is a status signal, not decoration: keep it turning, slower. */
+	.animate-spin {
+		animation-duration: 1.5s !important;
+		animation-iteration-count: infinite !important;
+	}
+}
+
+/* No backdrop-filter ⇒ a translucent fill would be see-through wallpaper: flatten to the surface. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	:root,
+	html[data-theme="dark"] {
+		--color-chrome: var(--color-background);
+		--color-material: var(--color-popover);
+	}
 }

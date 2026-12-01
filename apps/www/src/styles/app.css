@@ -2,12 +2,12 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "@xyflow/react/dist/style.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/fira-code";
+@import "@fontsource-variable/strichpunkt-sans";
+@import "@fontsource-variable/jetbrains-mono";
 
 :root {
-	--font-sans: "Inter Variable", sans-serif;
-	--font-mono: "Fira Code Variable", monospace;
+	--font-sans: "Strichpunkt Sans Variable", sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
 	--color-fd-primary: hsl(168, 70%, 40%);
 	--color-fd-primary-foreground: hsl(168, 100%, 12%);

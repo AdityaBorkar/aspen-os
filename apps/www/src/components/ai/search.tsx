@@ -1,8 +1,15 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
+import {
+	ChatIcon,
+	MultipleCrossCancelIcon,
+	RefreshIcon,
+	SearchIcon,
+	SendPlaneHorizontalIcon,
+} from "@pikaicons/core-free";
+import { PikaIcon } from "@pikaicons/react";
 import { DefaultChatTransport } from "ai";
 import type { Tool, UIToolInvocation } from "ai";
-import { Loader2, MessageCircleIcon, RefreshCw, SearchIcon, Send, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ComponentProps, KeyboardEvent, ReactNode, SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
@@ -26,14 +33,14 @@ export function AISearchPanelHeader({ className, ...props }: ComponentProps<"div
 	return (
 		<div
 			className={cn(
-				"sticky top-0 flex items-start gap-2 rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm",
+				"bg-fd-secondary text-fd-secondary-foreground sticky top-0 flex items-start gap-2 rounded-xl border shadow-sm",
 				className,
 			)}
 			// oxlint-disable-next-line react/jsx-props-no-spreading
 			{...props}
 		>
 			<div className="flex-1 px-3 py-2">
-				<p className="mb-2 font-medium text-sm">AI Chat</p>
+				<p className="mb-2 text-sm font-medium">AI Chat</p>
 				<p className="text-fd-muted-foreground text-xs">
 					AI can be inaccurate, please verify the answers.
 				</p>
@@ -52,7 +59,7 @@ export function AISearchPanelHeader({ className, ...props }: ComponentProps<"div
 				tabIndex={-1}
 				type="button"
 			>
-				<X />
+				<PikaIcon icon={MultipleCrossCancelIcon} />
 			</button>
 		</div>
 	);
@@ -85,7 +92,7 @@ export function AISearchInputActions() {
 					onClick={handleRegenerate}
 					type="button"
 				>
-					<RefreshCw className="size-4" />
+					<PikaIcon icon={RefreshIcon} className="size-4" />
 					Retry
 				</button>
 			)}
@@ -190,7 +197,7 @@ export function AISearchInput(props: ComponentProps<"form">) {
 					onClick={stop}
 					type="button"
 				>
-					<Loader2 className="size-4 animate-spin text-fd-muted-foreground" />
+					<PikaIcon icon={RefreshIcon} className="text-fd-muted-foreground size-4 animate-spin" />
 					Abort Answer
 				</button>
 			) : (
@@ -205,7 +212,7 @@ export function AISearchInput(props: ComponentProps<"form">) {
 					key="bn"
 					type="submit"
 				>
-					<Send className="size-4" />
+					<PikaIcon icon={SendPlaneHorizontalIcon} className="size-4" />
 				</button>
 			)}
 		</form>
@@ -267,7 +274,7 @@ function Input(props: ComponentProps<"textarea">) {
 				// oxlint-disable-next-line react/jsx-props-no-spreading
 				{...props}
 				className={cn(
-					"resize-none bg-transparent placeholder:text-fd-muted-foreground focus-visible:outline-none",
+					"placeholder:text-fd-muted-foreground resize-none bg-transparent focus-visible:outline-none",
 					shared,
 				)}
 			/>
@@ -315,7 +322,7 @@ function Message({ message, ...props }: { message: ChatUIMessage } & ComponentPr
 		<div {...props}>
 			<p
 				className={cn(
-					"mb-1 font-medium text-fd-muted-foreground text-sm",
+					"text-fd-muted-foreground mb-1 text-sm font-medium",
 					message.role === "assistant" && "text-fd-primary",
 				)}
 			>
@@ -327,10 +334,10 @@ function Message({ message, ...props }: { message: ChatUIMessage } & ComponentPr
 
 			{searchCalls.map((call) => (
 				<div
-					className="mt-3 flex flex-row items-center gap-2 rounded-lg border bg-fd-secondary p-2 text-fd-muted-foreground text-xs"
+					className="bg-fd-secondary text-fd-muted-foreground mt-3 flex flex-row items-center gap-2 rounded-lg border p-2 text-xs"
 					key={call.toolCallId}
 				>
-					<SearchIcon className="size-4" />
+					<PikaIcon icon={SearchIcon} className="size-4" />
 					{call.state === "output-error" || call.state === "output-denied" ? (
 						<p className="text-fd-error">{call.errorText ?? "Failed to search"}</p>
 					) : (
@@ -441,7 +448,7 @@ export function AISearchPanel() {
 				<button
 					aria-label="Close search dialog"
 					className={cn(
-						"fixed inset-0 z-30 bg-fd-overlay backdrop-blur-xs lg:hidden",
+						"bg-fd-overlay fixed inset-0 z-30 backdrop-blur-xs lg:hidden",
 						open ? "animate-fd-fade-in" : "animate-fd-fade-out",
 					)}
 					onAnimationEnd={handleAnimationEnd}
@@ -454,9 +461,9 @@ export function AISearchPanel() {
 			{actualOpen ? (
 				<div
 					className={cn(
-						"z-30 overflow-hidden bg-fd-card text-fd-card-foreground [--ai-chat-width:400px] 2xl:[--ai-chat-width:460px]",
+						"bg-fd-card text-fd-card-foreground z-30 overflow-hidden [--ai-chat-width:400px] 2xl:[--ai-chat-width:460px]",
 						"max-lg:fixed max-lg:inset-x-2 max-lg:inset-y-4 max-lg:rounded-2xl max-lg:border max-lg:shadow-xl",
-						"lg:sticky lg:top-0 lg:in-[#nd-notebook-layout]:col-start-5 lg:in-[#nd-notebook-layout]:row-span-full lg:ms-auto lg:h-dvh lg:border-s lg:in-[#nd-docs-layout]:[grid-area:toc]",
+						"lg:sticky lg:top-0 lg:ms-auto lg:h-dvh lg:border-s lg:in-[#nd-docs-layout]:[grid-area:toc] lg:in-[#nd-notebook-layout]:col-start-5 lg:in-[#nd-notebook-layout]:row-span-full",
 						open
 							? "animate-fd-dialog-in lg:animate-[ask-ai-open_200ms]"
 							: "animate-fd-dialog-out lg:animate-[ask-ai-close_200ms]",
@@ -466,7 +473,7 @@ export function AISearchPanel() {
 					<div className="flex size-full flex-col p-2 lg:w-(--ai-chat-width) lg:p-3">
 						<AISearchPanelHeader />
 						<AISearchPanelList className="flex-1" />
-						<div className="rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm has-focus-visible:shadow-md">
+						<div className="bg-fd-secondary text-fd-secondary-foreground rounded-xl border shadow-sm has-focus-visible:shadow-md">
 							<AISearchInput />
 							<div className="flex items-center gap-1.5 p-1 empty:hidden">
 								<AISearchInputActions />
@@ -500,15 +507,15 @@ export function AISearchPanelList({ className, style, ...props }: ComponentProps
 			{...props}
 		>
 			{messages.length === 0 ? (
-				<div className="flex size-full flex-col items-center justify-center gap-2 text-center text-fd-muted-foreground/80 text-sm">
-					<MessageCircleIcon fill="currentColor" stroke="none" />
+				<div className="text-fd-muted-foreground/80 flex size-full flex-col items-center justify-center gap-2 text-center text-sm">
+					<PikaIcon icon={ChatIcon} />
 					<p>Start a new chat below.</p>
 				</div>
 			) : (
 				<div className="flex flex-col gap-4 px-3">
 					{chat.error ? (
-						<div className="rounded-lg border bg-fd-secondary p-2 text-fd-secondary-foreground">
-							<p className="mb-1 text-fd-muted-foreground text-xs">
+						<div className="bg-fd-secondary text-fd-secondary-foreground rounded-lg border p-2">
+							<p className="text-fd-muted-foreground mb-1 text-xs">
 								Request Failed: {chat.error.name}
 							</p>
 							<p className="text-sm">{chat.error.message}</p>

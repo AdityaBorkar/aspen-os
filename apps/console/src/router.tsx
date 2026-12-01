@@ -5,7 +5,8 @@ import { routeTree } from "./routeTree.gen";
 export function getRouter() {
 	const router = createTanStackRouter({
 		defaultPreload: "intent",
-		defaultPreloadStaleTime: 0,
+		// 0 instantly invalidates intent preloads, so every navigation refetched.
+		defaultPreloadStaleTime: 30_000,
 		routeTree,
 		scrollRestoration: true,
 	});
