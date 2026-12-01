@@ -1,15 +1,17 @@
 import { Workflow } from "@aspen-os/platform/server";
 import { and, eq } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { PostgresBulkUpdateValue } from "drizzle-orm/postgres";
 import { z } from "zod";
 
+import { inventoryBatch } from "#/db-schemas/batch";
 import { inventoryReconciliation } from "#/db-schemas/reconciliation";
 import { inventoryReconciliationItem } from "#/db-schemas/reconciliation-item";
 import { inventorySerial } from "#/db-schemas/serial";
 import { inventoryStockLedger } from "#/db-schemas/stock-ledger";
 import { RECONCILIATION_EVENTS, STOCK_EVENTS } from "#/pubsub";
 import { toDateOnly } from "#/services/stock-math";
-import { ensureBatchExists, reverseVoucher } from "#/services/stock-posting";
+import { reverseVoucher } from "#/services/stock-posting";
 import {
 	assertFreezeAllowed,
 	getEffectiveSetting,
@@ -187,8 +189,19 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 			serialsToDeliver.push(...built.serialsToDeliver);
 		}
 		const ledgerIds = await ctx.db.transaction(async (tx) => {
-			for (const batch of batchesToEnsure.values()) {
-				await ensureBatchExists(tx, batch.itemId, batch.batchNo);
+			// One multi-row upsert for every distinct batch instead of one round
+			// trip per batch; conflicts are no-ops so concurrent submissions stay safe.
+			if (batchesToEnsure.size > 0) {
+				await tx
+					.insert(inventoryBatch)
+					.values(
+						[...batchesToEnsure.values()].map((batch) => ({
+							batch_id: batch.batchNo,
+							item_id: batch.itemId,
+							status: "active" as const,
+						})),
+					)
+					.onConflictDoNothing({ target: [inventoryBatch.item_id, inventoryBatch.batch_id] });
 			}
 			const inserted =
 				allLegs.length === 0
@@ -212,7 +225,9 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 							)
 							.returning({ id: inventoryStockLedger.id });
 			if (serialsToCreate.length > 0) {
-				await tx.insert(inventorySerial).values(
+				// Chunked, pipelined bulk insert: no RETURNING is needed here.
+				await tx.bulkInsert(
+					inventorySerial,
 					serialsToCreate.map((entry) => ({
 						batch_no: entry.batchNo,
 						item_id: entry.itemId,
@@ -224,16 +239,28 @@ export const submitReconciliation = Workflow.name("inventory.reconciliation.subm
 					})),
 				);
 			}
-			for (const serialNo of serialsToDeliver) {
-				await tx
-					.update(inventorySerial)
-					.set({
+			if (serialsToDeliver.length > 0) {
+				// One driver-side UNNEST update matched by serial number instead
+				// of one round trip per serial.
+				const now = new Date();
+				// SAFETY: the bulk-key type structurally matches every same-shaped
+				// text column and demands them, but `bulkUpdate` only SETs columns
+				// present in every row (plus $onUpdateFn). Unprovided columns are
+				// excluded from SET, matching the previous per-row updates exactly.
+				await tx.bulkUpdate(
+					inventorySerial,
+					serialsToDeliver.map((serialNo) => ({
 						delivery_id: header.id,
-						status: "delivered",
-						updated_at: new Date(),
-						warehouse_id: null,
-					})
-					.where(eq(inventorySerial.serial_no, serialNo));
+						serial_no: serialNo,
+						status: "delivered" as const,
+						updated_at: now,
+						warehouse_id: null as string | null,
+					})) as PostgresBulkUpdateValue<
+						typeof inventorySerial,
+						typeof inventorySerial.serial_no
+					>[],
+					{ by: inventorySerial.serial_no },
+				);
 			}
 			await tx
 				.update(inventoryReconciliation)

@@ -35,26 +35,23 @@ export const duplicateDashboard = Workflow.name("workspace.dashboard.duplicate")
 		}
 		const idMap = new Map<string, string>();
 		await ctx.step.run("copy-widgets", async () => {
-			const results = await Promise.all(
-				widgets.map(async (widget) => {
-					const [inserted] = await ctx.db
-						.insert(workspaceWidget)
-						.values({
-							config: widget.config,
-							dashboard_id: duplicate.id,
-							domain: widget.domain,
-							filter: widget.filter,
-							title: widget.title,
-							type: widget.type,
-							view_id: widget.view_id,
-						})
-						.returning();
-					return { inserted, originalId: widget.id };
-				}),
-			);
-			for (const result of results) {
-				if (result.inserted) {
-					idMap.set(result.originalId, result.inserted.id);
+			// One multi-row statement instead of one round trip per widget.
+			// RETURNING preserves VALUES order, so rows pair back by index.
+			const values = widgets.map((widget) => ({
+				config: widget.config,
+				dashboard_id: duplicate.id,
+				domain: widget.domain,
+				filter: widget.filter,
+				title: widget.title,
+				type: widget.type,
+				view_id: widget.view_id,
+			}));
+			const inserted =
+				values.length === 0 ? [] : await ctx.db.insert(workspaceWidget).values(values).returning();
+			for (const [index, row] of inserted.entries()) {
+				const originalId = widgets[index]?.id;
+				if (originalId) {
+					idMap.set(originalId, row.id);
 				}
 			}
 		});

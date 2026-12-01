@@ -14,7 +14,7 @@ export const expiryAlerts = Workflow.name("pharmacy.expiry-alerts")
 		const withinDays = parsed.withinDays ?? 90;
 		const cutoff = Date.now() + withinDays * 86_400_000;
 		const [batches, items] = await ctx.step.run("load-batches", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcarePharmacyBatch)

@@ -13,7 +13,7 @@ export const search = Workflow.name("healthcare.records.search")
 		const branchId = parsed.branchId ?? "main";
 		const query = parsed.q.toLowerCase();
 		const [docs, registers] = await ctx.step.run("load-search", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareClinicalDocument)

@@ -18,7 +18,7 @@ export const getService = Workflow.name("healthcare.services.get")
 		const parsed = z.parse(ServiceIdSchema, input);
 		const service = await ctx.step.run(fetchServiceStep, { id: parsed.id });
 		const [prices, discountRules] = await ctx.step.run("fetch-aggregate", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareServicePrice)

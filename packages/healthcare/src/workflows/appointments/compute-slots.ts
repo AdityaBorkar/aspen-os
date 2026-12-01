@@ -40,7 +40,7 @@ export const computeSlots = Workflow.name("healthcare.appointments.compute-slots
 			if (parsed.facilityId) {
 				scheduleConditions.push(eq(healthcarePractitionerSchedule.facility_id, parsed.facilityId));
 			}
-			const [schedules, leaves, blocks, booked] = await Promise.all([
+			const [schedules, leaves, blocks, booked] = await ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcarePractitionerSchedule)

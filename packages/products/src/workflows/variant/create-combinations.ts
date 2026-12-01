@@ -1,11 +1,10 @@
 import { Workflow } from "@aspen-os/platform/server";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { productsItem, productsTemplateAttribute } from "#/db-schemas";
 import type { ProductsItem } from "#/db-schemas/item";
 import { VARIANT_EVENTS } from "#/pubsub";
 import { CreateVariantCombinationsSchema } from "#/schemas";
-import { assertItemCodeUnique } from "#/services/item-codes";
 import { assertTemplateCreatable } from "#/services/item-invariants";
 import {
 	buildVariantInsert,
@@ -40,7 +39,22 @@ export const createVariantCombinations = Workflow.name("products.variant.create-
 			const variantKey = buildVariantKey(attributes);
 			return { itemCode: variantItemCode(template.item_code, variantKey), variantKey };
 		});
-		await Promise.all(planned.map(async (entry) => assertItemCodeUnique(ctx.db, entry.itemCode)));
+		// One lookup for all planned codes instead of one round trip per
+		// combination; every collision is reported together.
+		const existing = await ctx.db
+			.select({ itemCode: productsItem.item_code })
+			.from(productsItem)
+			.where(
+				inArray(
+					productsItem.item_code,
+					planned.map((entry) => entry.itemCode),
+				),
+			);
+		if (existing.length > 0) {
+			throw new Error(
+				`Item codes already exist: ${existing.map((row) => row.itemCode).join(", ")}.`,
+			);
+		}
 		// One transaction for the whole batch: a failure inserts nothing instead
 		// of leaving half the combinations behind.
 		const created: ProductsItem[] = await ctx.db.transaction(async (tx) => {

@@ -46,7 +46,7 @@ export const timeline = Workflow.name("healthcare.records.timeline")
 			visits,
 			scores,
 		] = await ctx.step.run("load-timeline", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareClinicalDocument)

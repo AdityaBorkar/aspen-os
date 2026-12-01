@@ -23,7 +23,7 @@ export const compileStayBill = Workflow.name("inpatient.residents.compile-stay-b
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.residentId });
 		const uptoDate = parsed.uptoDate ?? new Date().toISOString().slice(0, 10);
 		const [charges, advances, notes] = await ctx.step.run("load-compile", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareStayCharge)

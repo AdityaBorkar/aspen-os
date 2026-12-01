@@ -34,12 +34,13 @@ export const seedWarehouseTypes = Workflow.name("inventory.warehouse-type.seed")
 			.select({ code: inventoryWarehouseType.code })
 			.from(inventoryWarehouseType);
 		const known = new Set(existing.map((row) => row.code));
-		const inserted = await Promise.all(
-			SEED_TYPES.filter((seed) => !known.has(seed.code)).map((seed) =>
-				ctx.db.insert(inventoryWarehouseType).values(seed).returning(),
-			),
-		);
-		const created = inserted.flatMap(([row]) => (row ? [row] : []));
+		// One multi-row statement for every missing seed instead of one round
+		// trip per seed; concurrent seeders still collapse on the unique index.
+		const missing = SEED_TYPES.filter((seed) => !known.has(seed.code));
+		const created =
+			missing.length === 0
+				? []
+				: await ctx.db.insert(inventoryWarehouseType).values(missing).returning();
 		await ctx.audit.write({
 			action: AUDIT_ACTION.CREATED,
 			crudAction: "create",

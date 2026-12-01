@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import type { PostgresBulkUpdateValue } from "drizzle-orm/postgres";
 
 import { inventorySerial } from "#/db-schemas/serial";
 import { inventoryStockEntry } from "#/db-schemas/stock-entry";
@@ -48,21 +49,39 @@ export async function reverseVoucher(db: DbOrTx, reversal: VoucherReversal): Pro
 	const serialed = originals.filter(
 		(original): original is typeof original & { serial_no: string } => original.serial_no !== null,
 	);
-	for (const original of serialed) {
-		const restore = original.qty_delta < 0;
-		await db
-			.update(inventorySerial)
-			.set(
-				restore
-					? {
-							delivery_id: null,
-							status: "available",
-							updated_at: new Date(),
-							warehouse_id: original.warehouse_id,
-						}
-					: { status: "cancelled", updated_at: new Date() },
-			)
-			.where(eq(inventorySerial.serial_no, original.serial_no));
+	// Two driver-side UNNEST updates (restores and cancels set different
+	// columns) instead of one round trip per serial.
+	const now = new Date();
+	const restores = serialed.filter((original) => original.qty_delta < 0);
+	const cancels = serialed.filter((original) => original.qty_delta >= 0);
+	if (restores.length > 0) {
+		// SAFETY: the bulk-key type structurally matches every same-shaped text
+		// column and demands them, but `bulkUpdate` only SETs columns present in
+		// every row (plus $onUpdateFn). Unprovided columns are excluded from SET,
+		// so this updates exactly the per-row columns the loop set before.
+		await db.bulkUpdate(
+			inventorySerial,
+			restores.map((original) => ({
+				delivery_id: null as string | null,
+				serial_no: original.serial_no,
+				status: "available" as const,
+				updated_at: now,
+				warehouse_id: original.warehouse_id,
+			})) as PostgresBulkUpdateValue<typeof inventorySerial, typeof inventorySerial.serial_no>[],
+			{ by: inventorySerial.serial_no },
+		);
+	}
+	if (cancels.length > 0) {
+		// SAFETY: same as above — only the listed columns reach SET.
+		await db.bulkUpdate(
+			inventorySerial,
+			cancels.map((original) => ({
+				serial_no: original.serial_no,
+				status: "cancelled" as const,
+				updated_at: now,
+			})) as PostgresBulkUpdateValue<typeof inventorySerial, typeof inventorySerial.serial_no>[],
+			{ by: inventorySerial.serial_no },
+		);
 	}
 
 	return inserted.map((row) => row.id);

@@ -1,5 +1,5 @@
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Toaster } from "sonner";
 
@@ -59,6 +59,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 			</head>
 			<body className="m-0 min-h-screen cursor-default bg-page p-0 font-sans text-foreground antialiased select-none">
+				<header className="border-b">
+					<div className="mx-auto flex w-full max-w-content items-center justify-between px-6 py-3">
+						<Link to="/" className="font-semibold">
+							Aspen OS Console
+						</Link>
+						<span className="font-mono text-2xs text-muted-foreground">static preview</span>
+					</div>
+				</header>
 				{children}
 				<Toaster position="bottom-center" theme="light" closeButton toastOptions={toasterOptions} />
 				<TanStackDevtools config={devtoolsConfig} plugins={devtoolsPlugins} />

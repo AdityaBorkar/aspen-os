@@ -14,7 +14,7 @@ export const familySummaryMulti = Workflow.name("healthcare.records.family-summa
 		const summaries = await ctx.step.run("load-summaries", async () =>
 			Promise.all(
 				parsed.patientIds.map(async (patientId) => {
-					const [docs, discharges] = await Promise.all([
+					const [docs, discharges] = await ctx.db.batch([
 						ctx.db
 							.select()
 							.from(healthcareClinicalDocument)

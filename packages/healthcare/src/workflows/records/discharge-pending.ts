@@ -18,7 +18,7 @@ export const dischargePending = Workflow.name("healthcare.records.discharge-pend
 		const parsed = z.parse(DischargePendingInputSchema, { input }).input;
 		const branchId = parsed.branchId ?? "main";
 		const [summaries, docs] = await ctx.step.run("load-pending", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareDischargeSummary)

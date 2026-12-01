@@ -1,6 +1,6 @@
 # Conventions Format
 
-`CODING_CONVENTIONS.md` has exactly three sections, in this order. Never add a fourth; put every code fact in exactly one section. Two language laws bind all prose: **imperatives, not suggestions**, and **negative rules** (forbidden patterns named explicitly, paired with what to do instead).
+`.agents/skills/coding-conventions/SKILL.md` has exactly three sections, in this order. Never add a fourth; put every code fact in exactly one section. Two language laws bind all prose: **imperatives, not suggestions**, and **negative rules** (forbidden patterns named explicitly, paired with what to do instead).
 
 ## Section 1 — Tech stack
 

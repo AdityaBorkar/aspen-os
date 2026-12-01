@@ -10,7 +10,7 @@ export const getUnitOfMeasure = Workflow.name("masters.unit-of-measure.get")
 	.handler(async (input, ctx) => {
 		const unit = await ctx.step.run(fetchUnitOfMeasureStep, { id: input.id });
 		const [versions, aliases] = await ctx.step.run("fetch-history", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(masterUomVersion)

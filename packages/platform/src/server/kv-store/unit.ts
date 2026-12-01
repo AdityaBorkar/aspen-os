@@ -1,4 +1,4 @@
-import { eq, like, sql } from "drizzle-orm";
+import { eq, inArray, like, sql } from "drizzle-orm";
 import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { DatabaseUnit } from "#/server/db";
@@ -148,11 +148,10 @@ export class KvStoreUnit {
 		} while (cursor !== "0");
 		// oxlint-enable eslint/no-await-in-loop
 
-		await Promise.all(
-			keys.map(async (key) => {
-				await this.db.delete(db_schema.kvStore).where(eq(db_schema.kvStore.key, key));
-			}),
-		);
+		// One statement clears the whole prefix: no per-key round trips.
+		if (keys.length > 0) {
+			await this.db.delete(db_schema.kvStore).where(inArray(db_schema.kvStore.key, keys));
+		}
 	}
 
 	private getTenantPrefix(tenantId: string): string {

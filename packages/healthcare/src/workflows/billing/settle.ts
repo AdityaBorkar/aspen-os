@@ -12,7 +12,7 @@ export const settle = Workflow.name("healthcare.billing.settle")
 		const parsed = z.parse(SettleTabSchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [invoices, advances] = await ctx.step.run("load-settle", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareInvoice)

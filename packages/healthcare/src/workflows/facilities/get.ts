@@ -18,7 +18,7 @@ export const getFacility = Workflow.name("healthcare.facilities.get")
 		const parsed = z.parse(FacilityIdSchema, input);
 		const facility = await ctx.step.run(fetchFacilityStep, { id: parsed.id });
 		const [blocks, sterilizationLogs] = await ctx.step.run("fetch-aggregate", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareFacilityBlock)

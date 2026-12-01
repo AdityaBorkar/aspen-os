@@ -44,22 +44,10 @@ export class AuditUnit {
 		return Object.keys(changes).length > 0 ? changes : undefined;
 	}
 
-	private resolveContextEntry(entry: AuditEntry): AuditEntry {
-		const store = context.getStore();
-		return {
-			...entry,
-			actorId: entry.actorId ?? store?.actorId ?? "system",
-			requestId: entry.requestId ?? store?.requestId,
-			traceId: entry.traceId ?? store?.traceId,
-		};
-	}
-
-	/** Write an audit entry, optionally within a provided transaction handle. */
-	async write(entry: AuditEntry, db?: AuditDatabase): Promise<void> {
-		const target = db ?? this.db;
+	private toRow(entry: AuditEntry) {
 		const store = context.getStore();
 		const resolved = this.resolveContextEntry(entry);
-		await target.insert(auditLog).values({
+		return {
 			action: resolved.action,
 			actor_id: resolved.actorId ?? "system",
 			changes: resolved.changes ?? null,
@@ -77,7 +65,49 @@ export class AuditUnit {
 			tenant_id: store?.tenantId,
 			trace_id: resolved.traceId ?? null,
 			workflow_run_id: resolved.workflowRunId ?? null,
-		});
+		};
+	}
+	private resolveContextEntry(entry: AuditEntry): AuditEntry {
+		const store = context.getStore();
+		return {
+			...entry,
+			actorId: entry.actorId ?? store?.actorId ?? "system",
+			requestId: entry.requestId ?? store?.requestId,
+			traceId: entry.traceId ?? store?.traceId,
+		};
+	}
+
+	/** Write an audit entry, optionally within a provided transaction handle. */
+	async write(entry: AuditEntry, db?: AuditDatabase): Promise<void> {
+		const target = db ?? this.db;
+		await target.insert(auditLog).values(this.toRow(entry));
+	}
+
+	/**
+	 * Write many audit entries in one atomic batch round trip. Transaction
+	 * handles have no batch support, so they fall back to sequential inserts
+	 * inside their own transaction.
+	 */
+	async writeMany(entries: AuditEntry[], db?: AuditDatabase): Promise<void> {
+		if (entries.length === 0) {
+			return;
+		}
+		const target = db ?? this.db;
+		const rows = entries.map((entry) => this.toRow(entry));
+		if ("batch" in target) {
+			const statements = rows.map((values) => target.insert(auditLog).values(values));
+			const [head, ...tail] = statements;
+			if (!head) {
+				return;
+			}
+			await target.batch([head, ...tail]);
+			return;
+		}
+		// oxlint-disable eslint/no-await-in-loop
+		for (const values of rows) {
+			await target.insert(auditLog).values(values);
+		}
+		// oxlint-enable eslint/no-await-in-loop
 	}
 
 	/** Run fn and write one or more audit entries in the same transaction. */

@@ -102,15 +102,17 @@ export async function deleteFilePermanently(
 	db: PostgresDatabase,
 	fileId: string,
 ): Promise<string[]> {
-	const [current] = await db
-		.select({ storageKey: dmsFile.storage_key })
-		.from(dmsFile)
-		.where(eq(dmsFile.id, fileId))
-		.limit(1);
-	const versionKeys = await db
-		.select({ storageKey: dmsFileVersion.storage_key })
-		.from(dmsFileVersion)
-		.where(eq(dmsFileVersion.file_id, fileId));
+	const [[current], versionKeys] = await db.batch([
+		db
+			.select({ storageKey: dmsFile.storage_key })
+			.from(dmsFile)
+			.where(eq(dmsFile.id, fileId))
+			.limit(1),
+		db
+			.select({ storageKey: dmsFileVersion.storage_key })
+			.from(dmsFileVersion)
+			.where(eq(dmsFileVersion.file_id, fileId)),
+	]);
 	const keys = [current?.storageKey, ...versionKeys.map((version) => version.storageKey)].filter(
 		(key): key is string => Boolean(key),
 	);
@@ -123,22 +125,22 @@ export async function deleteFilePermanently(
 			}
 		}),
 	);
-	await db.transaction(async (tx) => {
-		await Promise.all([
-			tx
-				.delete(dmsEntityLabel)
-				.where(and(eq(dmsEntityLabel.entity_type, "file"), eq(dmsEntityLabel.entity_id, fileId))),
-			tx
-				.delete(dmsShare)
-				.where(and(eq(dmsShare.entity_type, "file"), eq(dmsShare.entity_id, fileId))),
-			tx
-				.delete(dmsPublicLink)
-				.where(and(eq(dmsPublicLink.entity_type, "file"), eq(dmsPublicLink.entity_id, fileId))),
-			tx.delete(dmsFileVersion).where(eq(dmsFileVersion.file_id, fileId)),
-			tx.delete(dmsLegalHold).where(eq(dmsLegalHold.file_id, fileId)),
-			tx.delete(dmsFile).where(eq(dmsFile.id, fileId)),
-		]);
-	});
+	// One atomic batch: all six cascades commit together or roll back together,
+	// in a single round trip instead of a transaction wrapping six statements.
+	await db.batch([
+		db
+			.delete(dmsEntityLabel)
+			.where(and(eq(dmsEntityLabel.entity_type, "file"), eq(dmsEntityLabel.entity_id, fileId))),
+		db
+			.delete(dmsShare)
+			.where(and(eq(dmsShare.entity_type, "file"), eq(dmsShare.entity_id, fileId))),
+		db
+			.delete(dmsPublicLink)
+			.where(and(eq(dmsPublicLink.entity_type, "file"), eq(dmsPublicLink.entity_id, fileId))),
+		db.delete(dmsFileVersion).where(eq(dmsFileVersion.file_id, fileId)),
+		db.delete(dmsLegalHold).where(eq(dmsLegalHold.file_id, fileId)),
+		db.delete(dmsFile).where(eq(dmsFile.id, fileId)),
+	]);
 	return keys;
 }
 /**
@@ -162,15 +164,17 @@ export async function deleteFolderPermanently(
 		return { files: [], folders: [] };
 	}
 	const prefix = `${folder.path}/%`;
-	const descendantFolderRows = await db
-		.select({ id: dmsFolder.id })
-		.from(dmsFolder)
-		.where(sql`${dmsFolder.path} like ${prefix}`);
+	const [descendantFolderRows, descendantFiles] = await db.batch([
+		db
+			.select({ id: dmsFolder.id })
+			.from(dmsFolder)
+			.where(sql`${dmsFolder.path} like ${prefix}`),
+		db
+			.select({ id: dmsFile.id })
+			.from(dmsFile)
+			.where(sql`${dmsFile.path} like ${prefix}`),
+	]);
 	const allFolderIds = [folderId, ...descendantFolderRows.map((row) => row.id)];
-	const descendantFiles = await db
-		.select({ id: dmsFile.id })
-		.from(dmsFile)
-		.where(sql`${dmsFile.path} like ${prefix}`);
 	const filesPurged: string[] = [];
 	const heldIds = await getHeldFileIds(
 		db,

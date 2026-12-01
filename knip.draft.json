@@ -1,0 +1,34 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"workspaces": {
+		".": {
+			"entry": ["scripts/*.ts"],
+			"project": ["scripts/**/*.ts"],
+			"ignoreBinaries": ["tailwind-lint"]
+		},
+		"packages/*": {
+			"entry": ["src/index.ts", "src/pubsub.ts"],
+			"project": ["src/**/*.{ts,tsx}"]
+		},
+		"packages/platform": {
+			"entry": [
+				"src/client/index.ts",
+				"src/server/index.ts",
+				"src/server/db/schema/index.ts",
+				"src/server/comms/pubsub.ts",
+				"src/server/auth/~config.ts",
+				"src/cli/index.ts"
+			],
+			"project": ["src/**/*.{ts,tsx}"],
+			"ignore": ["src/server/db/schema/auth.gen.ts"]
+		},
+		"apps/console": {
+			"entry": ["src/router.tsx", "src/routes/**/*.{ts,tsx}"],
+			"project": ["src/**/*.{ts,tsx}"]
+		},
+		"apps/www": {
+			"entry": ["src/router.tsx", "src/start.ts", "src/routes/**/*.{ts,tsx}"],
+			"project": ["src/**/*.{ts,tsx}"]
+		}
+	}
+}

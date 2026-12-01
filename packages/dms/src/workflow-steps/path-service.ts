@@ -150,38 +150,43 @@ export async function cascadePaths(
 	const now = new Date();
 	const prefix = `${escapeLike(oldPath)}/%`;
 
-	const descendantFolders = await db
-		.select({ id: schemas.dmsFolder.id, path: schemas.dmsFolder.path })
-		.from(schemas.dmsFolder)
-		.where(sql`${schemas.dmsFolder.path} like ${prefix} escape '\'`);
+	// Both subtree scans share only the prefix, so they run as one batch;
+	// both rewrites then land as two UNNEST bulk updates instead of one
+	// round trip per descendant.
+	const [descendantFolders, descendantFiles] = await db.batch([
+		db
+			.select({ id: schemas.dmsFolder.id, path: schemas.dmsFolder.path })
+			.from(schemas.dmsFolder)
+			.where(sql`${schemas.dmsFolder.path} like ${prefix} escape '\'`),
+		db
+			.select({ id: schemas.dmsFile.id, path: schemas.dmsFile.path })
+			.from(schemas.dmsFile)
+			.where(sql`${schemas.dmsFile.path} like ${prefix} escape '\'`),
+	]);
 
-	await Promise.all(
-		descendantFolders.map(async (folder) => {
-			const updatedPath = newPath + folder.path.slice(oldPath.length);
-			await db
-				.update(schemas.dmsFolder)
-				.set({ path: updatedPath, updated_at: now })
-				.where(eq(schemas.dmsFolder.id, folder.id));
-		}),
+	const folderRows = descendantFolders.map((folder) => ({
+		id: folder.id,
+		path: newPath + folder.path.slice(oldPath.length),
+		updated_at: now,
+	}));
+	if (folderRows.length > 0) {
+		await db.bulkUpdate(schemas.dmsFolder, folderRows, { by: schemas.dmsFolder.id });
+	}
+
+	const fileRows = descendantFiles.flatMap((file) =>
+		file.path
+			? [
+					{
+						id: file.id,
+						path: newPath + file.path.slice(oldPath.length),
+						updated_at: now,
+					},
+				]
+			: [],
 	);
-
-	const descendantFiles = await db
-		.select({ id: schemas.dmsFile.id, path: schemas.dmsFile.path })
-		.from(schemas.dmsFile)
-		.where(sql`${schemas.dmsFile.path} like ${prefix} escape '\'`);
-
-	await Promise.all(
-		descendantFiles.map(async (file) => {
-			if (!file.path) {
-				return;
-			}
-			const updatedPath = newPath + file.path.slice(oldPath.length);
-			await db
-				.update(schemas.dmsFile)
-				.set({ path: updatedPath, updated_at: now })
-				.where(eq(schemas.dmsFile.id, file.id));
-		}),
-	);
+	if (fileRows.length > 0) {
+		await db.bulkUpdate(schemas.dmsFile, fileRows, { by: schemas.dmsFile.id });
+	}
 }
 
 export async function wouldCreateCycle({

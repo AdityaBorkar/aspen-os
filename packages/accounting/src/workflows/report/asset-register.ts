@@ -7,7 +7,7 @@ export const assetRegister = Workflow.name("accounting.report.asset-register")
 	.input(OverdueQuerySchema)
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
-			const [assets, schedules] = await Promise.all([
+			const [assets, schedules] = await ctx.db.batch([
 				ctx.db.select().from(accountingAsset),
 				ctx.db.select().from(accountingDepreciationSchedule),
 			]);

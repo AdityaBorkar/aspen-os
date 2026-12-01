@@ -10,7 +10,11 @@ export const getFolder = Workflow.name("dms.folder.get")
 	.handler(async ({ id }, ctx) => {
 		const fetched = await ctx.step.run(fetchFolderStep, { id });
 
-		const [[childFolders], [childFiles], [sizes]] = await Promise.all([
+		// Pipelined on a single pooled connection: three tiny aggregates that
+		// need no transactional snapshot. Each runs in its own autocommit and
+		// settles independently, so failures are rethrown to preserve the
+		// previous fail-fast behavior.
+		const outcomes = await ctx.db.pipeline([
 			ctx.db
 				.select({ value: count() })
 				.from(dmsFolder)
@@ -24,6 +28,15 @@ export const getFolder = Workflow.name("dms.folder.get")
 				.from(dmsFile)
 				.where(sql`${dmsFile.path} like ${`${fetched.path}/%`} AND ${dmsFile.status} != 'trashed'`),
 		]);
+		const values = outcomes.map((outcome) => {
+			if (outcome.status === "rejected") {
+				throw outcome.reason;
+			}
+			return outcome.value;
+		});
+		const childFolders = values[0]?.[0];
+		const childFiles = values[1]?.[0];
+		const sizes = values[2]?.[0];
 
 		return {
 			...fetched,

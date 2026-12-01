@@ -199,58 +199,72 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 	const now = new Date();
 	const pushOutcomes = await dispatchPush(ctx);
 	const channelDecisions = routed.filter((decision) => decision.channelType !== CHANNEL_TYPE.PUSH);
-	const channelOutcomes = await Promise.all(
-		channelDecisions.map(async (decision): Promise<EnqueueOutcome> => {
-			const skip = (reason: string): EnqueueOutcome => ({
-				dispatched: null,
-				skipped: { channelType: decision.channelType, reason },
-			});
-			if (!decision.channel) {
-				return skip("no_channel");
-			}
-			const to = addressFor(decision.channelType, resolved.to);
-			if (!to) {
-				return skip("no_address");
-			}
-			if (decision.channelType === "whatsapp" && !template?.provider_template_id) {
-				return skip("whatsapp_requires_provider_template");
-			}
-			const body = template ? renderTemplate(template.body, params) : (parsed.body ?? parsed.title);
-			const subject = template?.subject != null ? renderTemplate(template.subject, params) : null;
-			const [row] = await db
-				.insert(commsMessage)
-				.values({
-					body,
-					channel_id: decision.channel.id,
-					channel_type: decision.channelType,
-					metadata: parsed.metadata ?? null,
-					notification_id: notificationId,
-					provider_id: decision.channel.provider_id ?? null,
-					queued_at: now,
-					status: "queued",
-					subject,
-					template_id: template?.id ?? parsed.templateId ?? null,
-					tenant_id: tenantId ?? null,
-					to,
-				})
-				.returning();
-			if (!row) {
-				return skip("insert_failed");
-			}
+	// Partition skips before touching the database so one multi-row statement
+	// carries every outbox row for this notification.
+	const skipped: DispatchSkipped[] = [];
+	const pending: {
+		body: string;
+		channel: NonNullable<RoutedOutOfBand["channel"]>;
+		channelType: ChannelType;
+		subject: string | null;
+		to: string;
+	}[] = [];
+	for (const decision of channelDecisions) {
+		const skip = (reason: string): void => {
+			skipped.push({ channelType: decision.channelType, reason });
+		};
+		if (!decision.channel) {
+			skip("no_channel");
+			continue;
+		}
+		const to = addressFor(decision.channelType, resolved.to);
+		if (!to) {
+			skip("no_address");
+			continue;
+		}
+		if (decision.channelType === "whatsapp" && !template?.provider_template_id) {
+			skip("whatsapp_requires_provider_template");
+			continue;
+		}
+		const body = template ? renderTemplate(template.body, params) : (parsed.body ?? parsed.title);
+		const subject = template?.subject != null ? renderTemplate(template.subject, params) : null;
+		pending.push({
+			body,
+			channel: decision.channel,
+			channelType: decision.channelType,
+			subject,
+			to,
+		});
+	}
+	const messageValues: (typeof commsMessage.$inferInsert)[] = pending.map((item) => ({
+		body: item.body,
+		channel_id: item.channel.id,
+		channel_type: item.channelType,
+		metadata: parsed.metadata ?? null,
+		notification_id: notificationId,
+		provider_id: item.channel.provider_id ?? null,
+		queued_at: now,
+		status: "queued",
+		subject: item.subject,
+		template_id: template?.id ?? parsed.templateId ?? null,
+		tenant_id: tenantId ?? null,
+		to: item.to,
+	}));
+	const inserted: (typeof commsMessage.$inferSelect)[] =
+		messageValues.length === 0
+			? []
+			: await db.insert(commsMessage).values(messageValues).returning();
+	const dispatched: DispatchedMessage[] = await Promise.all(
+		inserted.map(async (row): Promise<DispatchedMessage> => {
 			await pubsub.publish(MESSAGE_EVENTS.QUEUED, {
 				channelType: row.channel_type,
 				messageId: row.id,
 				to: row.to,
 			});
-			return {
-				dispatched: { channelType: row.channel_type, messageId: row.id },
-				skipped: null,
-			};
+			return { channelType: row.channel_type, messageId: row.id };
 		}),
 	);
-	const dispatched: DispatchedMessage[] = [];
-	const skipped: DispatchSkipped[] = [];
-	for (const outcome of [...channelOutcomes, ...pushOutcomes]) {
+	for (const outcome of pushOutcomes) {
 		if (outcome.dispatched) {
 			dispatched.push(outcome.dispatched);
 		}
@@ -317,45 +331,48 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 	}
 	const { tenantId } = getContext();
 	const now = new Date();
-	return Promise.all(
-		outcomes.map(async (outcome): Promise<EnqueueOutcome> => {
-			const [row] = await db
-				.insert(commsMessage)
-				.values({
-					body: payload.body ?? parsed.title,
-					channel_type: CHANNEL_TYPE.PUSH,
-					delivered_at: outcome.ok ? now : null,
-					last_error: outcome.ok ? null : (outcome.error ?? "push_failed"),
-					metadata: { pushSubscriptionId: outcome.subscriptionId },
-					notification_id: notificationId,
-					sent_at: outcome.ok ? now : null,
-					status: outcome.ok ? "delivered" : "failed",
-					subject: payload.title,
-					template_id: template?.id ?? parsed.templateId ?? null,
-					tenant_id: tenantId ?? null,
-					to: outcome.endpoint,
-				})
-				.returning();
-			if (outcome.ok) {
-				return {
-					dispatched: {
-						channelType: CHANNEL_TYPE.PUSH,
-						messageId: row?.id ?? outcome.subscriptionId,
-					},
-					skipped: null,
-				};
-			}
+	// One multi-row statement for every device outcome; rows pair back to
+	// outcomes by index (multi-row RETURNING preserves VALUES order).
+	const pushValues: (typeof commsMessage.$inferInsert)[] = outcomes.map((outcome) => ({
+		body: payload.body ?? parsed.title,
+		channel_type: CHANNEL_TYPE.PUSH,
+		delivered_at: outcome.ok ? now : null,
+		last_error: outcome.ok ? null : (outcome.error ?? "push_failed"),
+		metadata: { pushSubscriptionId: outcome.subscriptionId },
+		notification_id: notificationId,
+		sent_at: outcome.ok ? now : null,
+		status: outcome.ok ? "delivered" : "failed",
+		subject: payload.title,
+		template_id: template?.id ?? parsed.templateId ?? null,
+		tenant_id: tenantId ?? null,
+		to: outcome.endpoint,
+	}));
+	const inserted: (typeof commsMessage.$inferSelect)[] = await db
+		.insert(commsMessage)
+		.values(pushValues)
+		.returning();
+	return inserted.map((row, index): EnqueueOutcome => {
+		const outcome = outcomes[index];
+		if (outcome?.ok) {
 			return {
-				dispatched: null,
-				skipped: {
+				dispatched: {
 					channelType: CHANNEL_TYPE.PUSH,
-					reason: outcome.statusCode
+					messageId: row?.id ?? outcome.subscriptionId,
+				},
+				skipped: null,
+			};
+		}
+		return {
+			dispatched: null,
+			skipped: {
+				channelType: CHANNEL_TYPE.PUSH,
+				reason:
+					outcome && !outcome.ok && outcome.statusCode
 						? `push_delivery_failed_${outcome.statusCode}`
 						: "push_delivery_failed",
-				},
-			};
-		}),
-	);
+			},
+		};
+	});
 }
 function addressFor(
 	channelType: ChannelType,

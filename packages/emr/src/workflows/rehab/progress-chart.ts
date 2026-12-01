@@ -15,7 +15,7 @@ export const progressChart = Workflow.name("emr.rehab.progress-chart")
 			id: parsed.episodeId,
 		});
 		const [assessments, scores] = await ctx.step.run("load-scores", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareRehabAssessment)

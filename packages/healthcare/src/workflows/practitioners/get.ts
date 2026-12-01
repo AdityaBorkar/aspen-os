@@ -34,7 +34,7 @@ export const getPractitioner = Workflow.name("healthcare.practitioners.get")
 		const [registrations, education, postings, schedules, fees, leaves] = await ctx.step.run(
 			"fetch-aggregate",
 			async () =>
-				Promise.all([
+				ctx.db.batch([
 					ctx.db
 						.select()
 						.from(healthcarePractitionerRegistration)

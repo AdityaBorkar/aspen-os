@@ -9,7 +9,7 @@ export const pendingDeliveryBilling = Workflow.name("accounting.report.pending")
 	.input(OverdueQuerySchema)
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
-			const [sales, purchases] = await Promise.all([
+			const [sales, purchases] = await ctx.db.batch([
 				ctx.db.select().from(accountingSalesOrder),
 				ctx.db.select().from(accountingPurchaseOrder),
 			]);

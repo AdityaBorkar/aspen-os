@@ -68,7 +68,7 @@ export const stockLedger = Workflow.name("pharmacy.stock-ledger")
 		const branchId = parsed.branchId ?? "main";
 		const perTable = Math.min(parsed.limit ?? 100, 500);
 		const [sales, returns, transfers, grns] = await ctx.step.run("load-movements", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcarePharmacySale)

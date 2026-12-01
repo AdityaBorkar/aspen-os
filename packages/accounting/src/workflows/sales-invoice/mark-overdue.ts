@@ -34,15 +34,17 @@ export const markSalesOverdue = Workflow.name("accounting.sales-invoice.mark-ove
 			.set({ status: "overdue", updated_at: new Date() })
 			.where(inArray(accountingSalesInvoice.id, ids));
 
-		for (const id of ids) {
-			await ctx.audit.write({
+		await ctx.audit.writeMany(
+			ids.map((id) => ({
 				action: AUDIT_ACTION.UPDATED,
 				crudAction: "update",
 				entityId: id,
 				entityType: AUDIT_ENTITY_TYPE.SALES_INVOICE,
 				newState: { status: "overdue" },
-			});
-			await ctx.pubsub.publish(SALES_INVOICE_EVENTS.OVERDUE, { salesInvoiceId: id });
-		}
+			})),
+		);
+		await Promise.all(
+			ids.map((id) => ctx.pubsub.publish(SALES_INVOICE_EVENTS.OVERDUE, { salesInvoiceId: id })),
+		);
 		return ids;
 	});

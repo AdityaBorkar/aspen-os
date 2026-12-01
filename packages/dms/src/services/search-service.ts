@@ -277,7 +277,7 @@ export async function quickSearch(
 	});
 
 	const pattern = `%${escapeLike(query)}%`;
-	const [classRows, labelRows] = await Promise.all([
+	const [classRows, labelRows] = await db.batch([
 		db.select({ name: dmsClass.name }).from(dmsClass).where(ilike(dmsClass.name, pattern)).limit(5),
 		// DMS-local projection of the masters label taxonomy, synced via the
 		// label bridge (`masters.label_*` events). Never read `master_label` here.

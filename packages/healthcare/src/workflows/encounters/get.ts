@@ -32,7 +32,7 @@ export const getEncounter = Workflow.name("healthcare.encounters.get")
 		});
 		const aggregate = await ctx.step.run("fetch-aggregate", async () => {
 			const encounterFilter = eq(healthcareEncounterDiagnosis.encounter_id, parsed.id);
-			const [diagnoses, prescriptions, vitals, orders, followUps, addenda] = await Promise.all([
+			const [diagnoses, prescriptions, vitals, orders, followUps, addenda] = await ctx.db.batch([
 				ctx.db.select().from(healthcareEncounterDiagnosis).where(encounterFilter),
 				ctx.db
 					.select()

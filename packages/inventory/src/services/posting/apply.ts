@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { PostgresBulkUpdateValue } from "drizzle-orm/postgres";
 
 import { inventoryBatch } from "#/db-schemas/batch";
 import { inventoryReservationEntry } from "#/db-schemas/reservation-entry";
@@ -109,6 +110,8 @@ async function insertLedgerLegs(
 }
 
 async function ensureReceiptBatches(db: DbOrTx, receiptLegs: PricedLeg[]): Promise<void> {
+	// One multi-row upsert for every distinct batch instead of one round trip
+	// per batch; conflicts are no-ops so concurrent submissions stay safe.
 	const batchesToEnsure = new Map<string, { batchNo: string; itemId: string }>();
 	for (const leg of receiptLegs) {
 		if (leg.batchNo) {
@@ -118,9 +121,19 @@ async function ensureReceiptBatches(db: DbOrTx, receiptLegs: PricedLeg[]): Promi
 			});
 		}
 	}
-	for (const batch of batchesToEnsure.values()) {
-		await ensureBatchExists(db, batch.itemId, batch.batchNo);
+	if (batchesToEnsure.size === 0) {
+		return;
 	}
+	await db
+		.insert(inventoryBatch)
+		.values(
+			[...batchesToEnsure.values()].map((batch) => ({
+				batch_id: batch.batchNo,
+				item_id: batch.itemId,
+				status: "active" as const,
+			})),
+		)
+		.onConflictDoNothing({ target: [inventoryBatch.item_id, inventoryBatch.batch_id] });
 }
 
 async function insertReceiptSerials(
@@ -151,20 +164,32 @@ async function deliverIssueSerials(
 	legs: PricedLeg[],
 	entry: StockEntryRow,
 ): Promise<void> {
-	const serialDeliveries = legs.filter((leg) => leg.movement === "out" && leg.isSerialTracked);
-	for (const leg of serialDeliveries) {
-		for (const serialNo of leg.serialNos) {
-			await db
-				.update(inventorySerial)
-				.set({
-					delivery_id: entry.id,
-					status: "delivered",
-					updated_at: new Date(),
-					warehouse_id: null,
-				})
-				.where(eq(inventorySerial.serial_no, serialNo));
-		}
+	// One driver-side UNNEST update matched by serial number instead of one
+	// round trip per serial.
+	const now = new Date();
+	const rows = legs
+		.filter((leg) => leg.movement === "out" && leg.isSerialTracked)
+		.flatMap((leg) =>
+			leg.serialNos.map((serialNo) => ({
+				delivery_id: entry.id,
+				serial_no: serialNo,
+				status: "delivered" as const,
+				updated_at: now,
+				warehouse_id: null as string | null,
+			})),
+		);
+	if (rows.length === 0) {
+		return;
 	}
+	// SAFETY: the bulk-key type structurally matches every same-shaped text
+	// column and demands them, but `bulkUpdate` only SETs columns present in
+	// every row (plus $onUpdateFn). Unprovided columns are excluded from SET,
+	// so this updates exactly the per-row columns the loop set before.
+	await db.bulkUpdate(
+		inventorySerial,
+		rows as PostgresBulkUpdateValue<typeof inventorySerial, typeof inventorySerial.serial_no>[],
+		{ by: inventorySerial.serial_no },
+	);
 }
 
 async function insertAutoReservations(
@@ -199,13 +224,16 @@ async function insertAutoReservations(
 }
 
 async function backfillItemRates(db: DbOrTx, legs: PricedLeg[]): Promise<void> {
-	const rates = weightedRateByEntryItem(legs);
-	for (const [entryItemId, rate] of rates) {
-		await db
-			.update(inventoryStockEntryItem)
-			.set({ valuation_rate: rate })
-			.where(eq(inventoryStockEntryItem.id, entryItemId));
+	// One driver-side UNNEST update matched by row id instead of one round
+	// trip per entry item.
+	const rows = [...weightedRateByEntryItem(legs)].map(([entryItemId, rate]) => ({
+		id: entryItemId,
+		valuation_rate: rate,
+	}));
+	if (rows.length === 0) {
+		return;
 	}
+	await db.bulkUpdate(inventoryStockEntryItem, rows, { by: inventoryStockEntryItem.id });
 }
 
 export async function applyPosting(

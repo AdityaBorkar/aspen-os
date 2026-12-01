@@ -27,7 +27,7 @@ export const encounterGet = Workflow.name("healthcare.records.encounter-get")
 		const branchId = parsed.branchId ?? "main";
 		const [encounter, vitals, soap, diagnoses, prescriptions, orders, addenda, discharges, docs] =
 			await ctx.step.run("load-encounter", async () =>
-				Promise.all([
+				ctx.db.batch([
 					ctx.db
 						.select()
 						.from(healthcareEncounter)

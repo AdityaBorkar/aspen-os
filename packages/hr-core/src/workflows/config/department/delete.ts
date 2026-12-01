@@ -13,7 +13,7 @@ export const deleteDepartment = Workflow.name("hr.config.department.delete")
 	.handler(async (input, ctx) => {
 		const { id } = input;
 		await fetchDepartmentById(ctx.db, id);
-		const [children, activeEmployees] = await Promise.all([
+		const [children, activeEmployees] = await ctx.db.batch([
 			ctx.db
 				.select({ id: department.id })
 				.from(department)

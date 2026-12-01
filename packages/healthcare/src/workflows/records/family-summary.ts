@@ -12,7 +12,7 @@ export const familySummary = Workflow.name("healthcare.records.family-summary")
 		const parsed = z.parse(TimelineQuerySchema, input);
 		const branchId = parsed.branchId ?? "main";
 		const [docs, discharges] = await ctx.step.run("load-family", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareClinicalDocument)

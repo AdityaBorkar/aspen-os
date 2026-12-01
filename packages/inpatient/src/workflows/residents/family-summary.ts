@@ -18,7 +18,7 @@ export const familySummary = Workflow.name("inpatient.residents.family-summary")
 		const branchId = parsed.branchId ?? "main";
 		const resident = await ctx.step.run(fetchResidentStep, { id: parsed.id });
 		const [scores, logs, rounds] = await ctx.step.run("load-summary", async () =>
-			Promise.all([
+			ctx.db.batch([
 				ctx.db
 					.select()
 					.from(healthcareGeriatricScore)

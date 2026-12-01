@@ -31,29 +31,22 @@ export const importDashboard = Workflow.name("workspace.dashboard.import")
 		}
 		const idMap = new Map<string, string>();
 		await ctx.step.run("insert-widgets", async () => {
-			const results = await Promise.all(
-				parsed.widgets.map(async (snapshot, index) => {
-					const config = parseWidgetConfig(snapshot.type, snapshot.config);
-					const [inserted] = await ctx.db
-						.insert(workspaceWidget)
-						.values({
-							config,
-							dashboard_id: dashboard.id,
-							domain: snapshot.domain ?? null,
-							filter: snapshot.filter ?? null,
-							title: snapshot.title,
-							type: snapshot.type,
-							view_id: snapshot.viewId ?? null,
-						})
-						.returning();
-					return { index, inserted };
-				}),
-			);
-			for (const result of results) {
-				if (result.inserted) {
-					const sourceId = parsed.widgets[result.index]?.id ?? `index:${result.index}`;
-					idMap.set(sourceId, result.inserted.id);
-				}
+			// One multi-row statement instead of one round trip per widget.
+			// RETURNING preserves VALUES order, so rows pair back by index.
+			const values = parsed.widgets.map((snapshot) => ({
+				config: parseWidgetConfig(snapshot.type, snapshot.config),
+				dashboard_id: dashboard.id,
+				domain: snapshot.domain ?? null,
+				filter: snapshot.filter ?? null,
+				title: snapshot.title,
+				type: snapshot.type,
+				view_id: snapshot.viewId ?? null,
+			}));
+			const inserted =
+				values.length === 0 ? [] : await ctx.db.insert(workspaceWidget).values(values).returning();
+			for (const [index, row] of inserted.entries()) {
+				const sourceId = parsed.widgets[index]?.id ?? `index:${index}`;
+				idMap.set(sourceId, row.id);
 			}
 		});
 		// oxlint-disable eslint/id-length

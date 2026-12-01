@@ -11,7 +11,7 @@ export const delayedReceiptDelivery = Workflow.name("accounting.report.delayed")
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
 			const asOf = input.asOf ?? todayDateOnly();
-			const [sales, purchases] = await Promise.all([
+			const [sales, purchases] = await ctx.db.batch([
 				ctx.db
 					.select()
 					.from(accountingSalesOrder)

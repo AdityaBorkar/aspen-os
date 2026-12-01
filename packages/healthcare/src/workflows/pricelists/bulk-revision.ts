@@ -144,28 +144,28 @@ export const applyBulkRevision = Workflow.name("healthcare.pricelists.apply-bulk
 		if (lines.length === 0) {
 			throw new Error("Nothing to revise: no services matched rows or uplift.");
 		}
-		const saved = await ctx.step.run("insert-prices", async () =>
-			Promise.all(
-				lines.map(async (line) => {
-					const [row] = await ctx.db
-						.insert(healthcareServicePrice)
-						.values({
-							amount: String(line.amount),
-							branch_id: parsed.branchId,
-							effective_from: parsed.effectiveFrom,
-							id: crypto.randomUUID(),
-							pricelist: pricelist.code,
-							pricelist_id: pricelist.id,
-							service_id: line.serviceId,
-						})
-						.returning();
-					if (!row) {
-						throw new Error(`Failed to save revised price for "${line.serviceCode}".`);
-					}
-					return toServicePriceDto(row);
-				}),
-			),
-		);
+		const saved = await ctx.step.run("insert-prices", async () => {
+			// One multi-row statement instead of one round trip per revised line.
+			// RETURNING preserves VALUES order; a short return fails the batch.
+			const inserted = await ctx.db
+				.insert(healthcareServicePrice)
+				.values(
+					lines.map((line) => ({
+						amount: String(line.amount),
+						branch_id: parsed.branchId,
+						effective_from: parsed.effectiveFrom,
+						id: crypto.randomUUID(),
+						pricelist: pricelist.code,
+						pricelist_id: pricelist.id,
+						service_id: line.serviceId,
+					})),
+				)
+				.returning();
+			if (inserted.length !== lines.length) {
+				throw new Error("Failed to save all revised prices.");
+			}
+			return inserted.map((row) => toServicePriceDto(row));
+		});
 		await ctx.step.run("audit-and-notify", async () => {
 			await ctx.audit.write({
 				action: AUDIT_ACTION.UPDATED,

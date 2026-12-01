@@ -1,4 +1,7 @@
-# Coding Conventions
+---
+name: coding-conventions
+description: Exhaustive code-facts reference for Aspen OS — Use when writing or reviewing code, naming anything, adding tables or columns, adding validation, events, workflows, auth, pubsub, module shape, platform lifecycle, or build/typecheck/verify.
+---
 
 Exhaustive code-facts reference. `AGENTS.md` is lean pointer; detail lives here. Every rule below matches code — grep-verified.
 
@@ -8,7 +11,7 @@ Task routing: write new module → `.agents/skills/write-module/SKILL.md` + §3 
 
 Runtime: Bun (not Node.js). Language: TypeScript, ESM only (`"type": "module"` in every package and root). Package manager: Bun workspaces (`bun install`); binary lockfile `bun.lockb` (`saveTextLockfile = false`).
 
-Workspace layout: `packages/*`, `apps/*`, `docs/adr`, `examples/*`. `packages/` holds 26 real packages. `examples/` holds only the empty dir `examples/recruiter/seaweedfs-s3.json/` (no manifest, not a build participant, safe to ignore). `apps/www` is the Fumadocs site. There is no `website/` directory on disk and no root `README.md`; `CONTEXT.md` (ubiquitous language), `docs/adr/`, and this file are the docs.
+Workspace layout: `packages/*`, `apps/*`, `docs/adr`, `examples/*`. `packages/` holds 26 real packages. `examples/` holds only the empty dir `examples/recruiter/seaweedfs-s3.json/` (no manifest, not a build participant, safe to ignore). `apps/www` is the Fumadocs site. There is no `website/` directory on disk and no root `README.md`; `CONTEXT.md` (ubiquitous language), `docs/adr/`, and this skill are the docs.
 
 Build-step packages (have `build` script `bun run ../../scripts/build.ts` → `.output/`, 19 total): `platform`, `foundation`, `notes`, `calendar`, `management`, `dms`, `workspace`, `healthcare`, `tasks`, `hr-core`, `hr-attendance`, `hr-leave`, `diagnostics`, `emr`, `inpatient`, `pharmacy`, `accounting`, `products`, `inventory`. Raw-src packages (no build, export `./src/index.ts`, 2 total): `announcement`, `compliance`. Stub packages (`crm`, `fleet`, `reports`): `package.json` holds only `name`; `src/index.ts` is empty (0 bytes); each has only `docs/` plus `package.json`/`src/index.ts`/`tsconfig.json` tracked (`reports` additionally tracks a `README.md`).
 
@@ -113,7 +116,7 @@ Every item below is imperative or explicit prohibition. Pair each prohibition wi
 - Never forget to unregister schedules/subscriptions in `$cleanup()` — runtime-wired modules must implement `$cleanup()` that `unschedule`/`unsubscribe` every topic/schedule registered in `$prepareRuntime()`, using `Promise.allSettled` where appropriate.
 - Use `Record<string, Unit>` with `isUnit(unit, "db")` type guards when injection shape varies, never unguarded casts; typed `{ db, auth, pubsub }` is allowed when module's `$initialize` narrows to required units.
 - Expose workflow groups as `readonly <entity> = <workflows>` properties, never getters for pure composition; use getters only when binding unit state (e.g. `management.tenants` creating `createX(this.#db)`, `masters.connections` binding `#kvStore`, `comms.channels` memoizing `db`/`kvStore`).
-- Follow file structure exactly, never deviate without updating this document:
+- Follow file structure exactly, never deviate without updating this skill:
   ```
   packages/<module>/
     docs/                 # Fumadocs source: index.mdx, overview.mdx, meta.json + domain pages
@@ -236,5 +239,5 @@ Pair each prohibition with its replacement:
 ### Maintenance
 
 - When rule starts being enforced by `oxlint`/`oxfmt`/`tsc`, move it from §3 to §2; when check stops enforcing, move it down to §3.
-- Keep `AGENTS.md` as pointer and this file as exhaustive home; never create third copy of convention.
+- Keep `AGENTS.md` as pointer and this skill as exhaustive home; never create third copy of convention.
 - Keep Naming summary and this section in sync when any naming rule changes.

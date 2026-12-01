@@ -10,7 +10,7 @@ export const paymentTermsOutstanding = Workflow.name("accounting.report.payment-
 	.input(OverdueQuerySchema)
 	.handler(async (_input, ctx) =>
 		ctx.step.run("query", async () => {
-			const [sales, purchases] = await Promise.all([
+			const [sales, purchases] = await ctx.db.batch([
 				ctx.db
 					.select()
 					.from(accountingSalesInvoice)

@@ -56,23 +56,27 @@ export const assignItemPriceToParties = Workflow.name("products.item-price.assig
 		});
 		// One durable step for the whole batch: per-row step names would collide on replay.
 		await ctx.step.run("audit-and-notify", async () => {
-			await Promise.all(
-				created.map(async (row) => {
+			await ctx.audit.writeMany(
+				created.map((row) => {
 					const party =
 						row.customer_id !== null
 							? { customerId: row.customer_id }
 							: { supplierId: row.supplier_id };
-					await ctx.audit.write({
+					return {
 						action: AUDIT_ACTION.CREATED,
 						crudAction: "create",
 						entityId: row.id,
 						entityType: AUDIT_ENTITY_TYPE.ITEM_PRICE,
 						newState: { ...party, itemId: row.item_id, priceListId: row.price_list_id },
-					});
-					await ctx.pubsub.publish(ITEM_PRICE_EVENTS.CREATED, {
-						itemPrice: { id: row.id, itemId: row.item_id, priceListId: row.price_list_id },
-					});
+					};
 				}),
+			);
+			await Promise.all(
+				created.map((row) =>
+					ctx.pubsub.publish(ITEM_PRICE_EVENTS.CREATED, {
+						itemPrice: { id: row.id, itemId: row.item_id, priceListId: row.price_list_id },
+					}),
+				),
 			);
 		});
 		return { count: created.length, createdIds: created.map((row) => row.id) };

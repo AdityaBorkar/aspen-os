@@ -23,7 +23,7 @@ export const deleteFolder = Workflow.name("dms.folder.delete")
 			}
 			return row;
 		});
-		const [[childFolder], [childFile]] = await Promise.all([
+		const [[childFolder], [childFile]] = await ctx.db.batch([
 			ctx.db
 				.select({ id: dmsFolder.id })
 				.from(dmsFolder)

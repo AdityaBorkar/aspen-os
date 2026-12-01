@@ -1,6 +1,8 @@
 import { Workflow } from "@aspen-os/platform/server";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { dmsSetting } from "#/db-schemas";
 import { FILE_EVENTS } from "#/pubsub";
 import { getDmsConfig } from "#/runtime";
 import { resolveDownloadExpiry } from "#/services/download-link-service";
@@ -19,10 +21,19 @@ export const downloadFile = Workflow.name("dms.file.download")
 	.handler(async ({ id, options }, ctx) => {
 		const file = await ctx.step.run(fetchFileStep, { id });
 		const config = getDmsConfig();
-		const [defaultExpirySetting, maxExpirySetting] = await Promise.all([
-			getSetting(ctx.db, SETTING_KEYS.PRESIGNED_URL_DEFAULT_EXPIRY),
-			getSetting(ctx.db, SETTING_KEYS.PRESIGNED_URL_MAX_EXPIRY),
+		// One named prepared statement, bound twice and run as a single batch:
+		// the server parses the shape once per connection and reuses the plan.
+		const settingByKey = ctx.db
+			.select({ value: dmsSetting.value })
+			.from(dmsSetting)
+			.where(eq(dmsSetting.key, sql.placeholder("key")))
+			.prepare("dms_setting_by_key");
+		const [defaultRows, maxRows] = await ctx.db.batch([
+			settingByKey.bind({ key: SETTING_KEYS.PRESIGNED_URL_DEFAULT_EXPIRY }),
+			settingByKey.bind({ key: SETTING_KEYS.PRESIGNED_URL_MAX_EXPIRY }),
 		]);
+		const defaultExpirySetting = defaultRows[0]?.value ?? null;
+		const maxExpirySetting = maxRows[0]?.value ?? null;
 		const defaultExpiryParsed = z.safeParse(z.number(), defaultExpirySetting);
 		const maxExpiryParsed = z.safeParse(z.number(), maxExpirySetting);
 		const defaultExpiry = defaultExpiryParsed.success

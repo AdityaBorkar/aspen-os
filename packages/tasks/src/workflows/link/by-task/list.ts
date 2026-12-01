@@ -9,7 +9,7 @@ export const listLinksByTask = Workflow.name("link.list-by-task")
 	.input(z.object({ taskId: IdSchema }))
 	.handler(async ({ taskId }, ctx) =>
 		ctx.step.run("query", async () => {
-			const [outgoing, incoming] = await Promise.all([
+			const [outgoing, incoming] = await ctx.db.batch([
 				ctx.db.select().from(taskLink).where(eq(taskLink.source_id, taskId)),
 				ctx.db.select().from(taskLink).where(eq(taskLink.target_id, taskId)),
 			]);

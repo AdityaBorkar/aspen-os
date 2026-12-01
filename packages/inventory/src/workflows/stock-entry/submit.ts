@@ -17,7 +17,7 @@ export const getStockEntry = Workflow.name("inventory.stock-entry.get")
 	.input(z.object({ id: IdSchema }))
 	.handler(async (input, ctx) => {
 		const entry = await ctx.step.run(fetchStockEntryStep, { id: input.id });
-		const [items, costs] = await Promise.all([
+		const [items, costs] = await ctx.db.batch([
 			ctx.db
 				.select()
 				.from(inventoryStockEntryItem)
