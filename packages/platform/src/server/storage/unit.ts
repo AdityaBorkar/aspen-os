@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { DatabaseUnit } from "#/server/db";
-import { context } from "#/server/utils";
+import { context, isGlobalTenantId } from "#/server/utils";
 import { FileMetadataService } from "./file-metadata-service";
 import { S3Adapter } from "./s3-adapter";
 import { StorageConfigSchema } from "./types";
@@ -13,14 +13,25 @@ import type {
 	SignedUrlOptions,
 	StorageConfig,
 } from "./types";
+
+function sanitizeBucketSegment(tenantId: string): string {
+	const cleaned = tenantId
+		.toLowerCase()
+		.replace(/[^a-z0-9-]/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-+|-+$/g, "");
+	return cleaned || "tenant";
+}
+
 /**
- * S3-compatible object storage with Postgres metadata tracking.
+ * S3-compatible object storage with Postgres metadata tracking and one
+ * bucket per tenant (mirroring isolated Postgres databases).
  *
  * Key contract: every public method takes and returns **logical keys**
  * (caller-owned paths such as `documents/report.pdf`; never the config
- * prefix or tenant). The unit maps them to physical S3 keys of the form
- * `<prefix>/<tenantId>/<logical>` and `file_metadata.key` stores the
- * logical key. Callers must never embed the tenant or prefix themselves.
+ * prefix). The unit maps them to physical S3 keys as `<prefix>/<logical>`
+ * inside the caller tenant's bucket. Callers must never embed the tenant
+ * or prefix themselves.
  */
 export class StorageUnit {
 	readonly $name = "storage";
@@ -37,18 +48,87 @@ export class StorageUnit {
 	) {
 		this.config = z.parse(StorageConfigSchema, config);
 		this.metadata = new FileMetadataService(db.db);
+		const getBucket = (): string =>
+			this.resolveBucketName(context.getStore()?.tenantId ?? "$global");
 		const getKey = (key: string): string => {
-			const tenantId = context.getStore()?.tenantId ?? "default";
 			const prefix = this.config.prefix ? `${this.config.prefix}/` : "";
-			return `${prefix}${tenantId}/${key}`;
+			return `${prefix}${key}`;
 		};
 		this.ops = new S3Adapter({
 			...this.config,
+			getBucket,
 			getKey,
 			getKeyPrefix: () => getKey(""),
 		});
 	}
 	async $cleanup(): Promise<void> {}
+
+	/** Control-plane bucket used for `$global` context. */
+	get controlBucket(): string {
+		return this.config.bucket;
+	}
+
+	/** Base name tenant buckets are derived from; defaults to the control bucket. */
+	get tenantBucketPrefix(): string {
+		return this.config.tenantBucketPrefix ?? this.config.bucket;
+	}
+
+	/**
+	 * Single source of truth for isolated tenant buckets, mirroring
+	 * `DatabaseUnit.resolveDatabaseName`. `$global` (and `default`) map to the
+	 * control bucket; every other tenant maps to
+	 * `<tenantBucketPrefix>-<sanitizedTenantId>` (S3-safe, max 63 chars).
+	 * Already-resolved bucket names pass through idempotently.
+	 */
+	resolveBucketName(tenantId: string): string {
+		if (isGlobalTenantId(tenantId) || tenantId === "default" || tenantId === this.config.bucket) {
+			return this.config.bucket;
+		}
+		const base = this.tenantBucketPrefix;
+		if (tenantId.startsWith(`${base}-`)) {
+			return tenantId;
+		}
+		const candidate = `${base}-${sanitizeBucketSegment(tenantId)}`;
+		if (candidate.length <= 63) {
+			return candidate;
+		}
+		return candidate.slice(0, 63).replace(/-+$/g, "") || base;
+	}
+
+	/** Buckets managed by this repo: control bucket + tenant prefix. */
+	isManagedBucket(bucket: string): boolean {
+		return bucket === this.config.bucket || bucket.startsWith(`${this.tenantBucketPrefix}-`);
+	}
+
+	/** Bucket for the ambient context tenant (or `$global` outside a scope). */
+	getBucketForCurrentContext(): string {
+		return this.resolveBucketName(context.getStore()?.tenantId ?? "$global");
+	}
+
+	/** Create the tenant's bucket when missing; returns the bucket name. */
+	async provisionTenantBucket(tenantId: string): Promise<string> {
+		const bucket = this.resolveBucketName(tenantId);
+		await this.ops.ensureBucket(bucket);
+		return bucket;
+	}
+
+	async ensureControlBucket(): Promise<string> {
+		await this.ops.ensureBucket(this.config.bucket);
+		return this.config.bucket;
+	}
+
+	async bucketExists(bucket: string): Promise<boolean> {
+		return this.ops.bucketExists(bucket);
+	}
+
+	async listBuckets(): Promise<string[]> {
+		return this.ops.listBuckets();
+	}
+
+	async getBucketUsage(bucket: string): Promise<{ objectCount: number; totalBytes: number }> {
+		return this.ops.getBucketUsage(bucket, this.config.prefix);
+	}
+
 	async archive(key: string, archiveKey?: string): Promise<FileObject> {
 		const destKey = archiveKey ?? `archive/${key}`;
 		await this.ops.copy(key, destKey);
@@ -82,7 +162,7 @@ export class StorageUnit {
 	async getSignedPutUrl(key: string, options?: SignedPutUrlOptions): Promise<string> {
 		return this.ops.getSignedPutUrl(key, options);
 	}
-	/** Lists logical keys under a logical prefix; bare `list()` scopes to the caller tenant. */
+	/** Lists logical keys under a logical prefix; bare `list()` scopes to the caller tenant bucket. */
 	async list(
 		prefix?: string,
 		options?: ListOptions,
@@ -103,7 +183,7 @@ export class StorageUnit {
 	}
 	private async syncDestMetadata(key: string, file: FileObject): Promise<void> {
 		await this.metadata.upsertMetadata({
-			bucket: this.config.bucket,
+			bucket: this.getBucketForCurrentContext(),
 			contentType: file.contentType,
 			etag: file.etag,
 			key,
@@ -114,7 +194,7 @@ export class StorageUnit {
 	async upload(input: FileUploadInput): Promise<FileObject> {
 		const { head } = await this.ops.upload(input);
 		await this.metadata.upsertMetadata({
-			bucket: this.config.bucket,
+			bucket: this.getBucketForCurrentContext(),
 			contentType: input.contentType,
 			etag: head.etag,
 			key: input.key,

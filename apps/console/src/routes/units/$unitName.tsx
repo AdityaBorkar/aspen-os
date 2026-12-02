@@ -9,7 +9,7 @@ function UnitDetail() {
 	const unit = UNITS[unitName];
 	if (!unit) {
 		return (
-			<main className="mx-auto w-full max-w-content px-6 py-10">
+			<div>
 				<p className="eyebrow">Not found</p>
 				<h1 className="mt-2 text-display-sm font-semibold tracking-tight">
 					Unknown unit “{unitName}”
@@ -17,17 +17,14 @@ function UnitDetail() {
 				<Link to="/" className="mt-4 inline-block text-sm text-brand underline">
 					← Back to units
 				</Link>
-			</main>
+			</div>
 		);
 	}
 	const preview = PREVIEWS[unitName];
 
 	return (
-		<main className="mx-auto w-full max-w-content px-6 py-10">
-			<Link to="/" className="text-sm text-brand underline">
-				← All units
-			</Link>
-			<div className="mt-2 flex items-center gap-3">
+		<div>
+			<div className="flex items-center gap-3">
 				<h1 className="text-display-sm font-semibold tracking-tight">{unit.title}</h1>
 				<code className="rounded-pill bg-muted px-2 py-0.5 font-mono text-2xs text-muted-foreground">
 					${unit.name}
@@ -36,7 +33,7 @@ function UnitDetail() {
 			<p className="mt-2 max-w-prose text-muted-foreground">{unit.description}</p>
 
 			<div className="mt-8 grid gap-4 md:grid-cols-2">
-				<section className="rounded-card border bg-card p-5 shadow-sm">
+				<section className="rounded-card border bg-card p-5">
 					<h2 className="font-semibold">Reads</h2>
 					<ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 						{unit.reads.map((op) => (
@@ -46,7 +43,7 @@ function UnitDetail() {
 						))}
 					</ul>
 				</section>
-				<section className="rounded-card border bg-card p-5 shadow-sm">
+				<section className="rounded-card border bg-card p-5">
 					<h2 className="font-semibold">Writes</h2>
 					<ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 						{unit.writes.map((op) => (
@@ -59,7 +56,7 @@ function UnitDetail() {
 			</div>
 
 			{preview && (
-				<section className="mt-4 rounded-card border bg-card p-5 shadow-sm">
+				<section className="mt-4 rounded-card border bg-card p-5">
 					<h2 className="font-semibold">Sample preview (static)</h2>
 					<table className="mt-3 w-full text-left text-sm">
 						<thead>
@@ -92,6 +89,6 @@ function UnitDetail() {
 				via server function.
 			</p>
 			{/* shortcut: static mock, upgrade to createServerFn + TenantPlatform.run when server singleton lands */}
-		</main>
+		</div>
 	);
 }

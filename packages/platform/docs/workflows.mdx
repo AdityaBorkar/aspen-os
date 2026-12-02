@@ -4,7 +4,7 @@ description: Durable, step-based workflow builder provided by the platform serve
 icon: IconGitBranch
 ---
 
-The platform provides a `Workflow` builder for durable, step-based workflows on the server. Define steps with `WorkflowStep`, then call them via `ctx.step.run()` inside `Workflow.name()`. Runs and steps persist to `workflow_runs` / `workflow_steps`.
+The platform provides a `Workflow` builder for durable, step-based workflows on the server. Define steps with `WorkflowStep`, then call them via `ctx.step.run()` inside `Workflow.name()`. Runs and steps persist to `workflow_runs` (steps are child rows with `parent_id` pointing at the owning run).
 
 ## Defining Workflows
 
@@ -71,11 +71,12 @@ Workflows and steps are owned by `DatabaseUnit` and written via `WorkflowEngine`
 
 ```ts
 // tables owned by DatabaseUnit.getSchemas()
-workflowRuns; // { id, workflow_name, status, input, output, error, started_at, completed_at, duration_ms }
-workflowSteps; // { id, run_id, step_name, status, attempt, output, error, started_at, completed_at, duration_ms }
+workflowRuns; // { id, parent_id, workflow_name, step_name, status, attempt, tenant_id, input, output, error, started_at, completed_at, duration_ms }
 ```
 
-`WorkflowRunStatus = "running" | "completed" | "failed"`; `WorkflowStepStatus = "pending" | "running" | "completed" | "failed" | "skipped"`.
+Top-level runs have `parent_id IS NULL` and `step_name IS NULL`; steps are child rows with `parent_id` set and `workflow_name` mirroring the step name. `tenant_id` is NULL for control-plane (`$global`) actions.
+
+`WorkflowRunStatus = WorkflowStepStatus = "pending" | "running" | "completed" | "failed" | "skipped"`.
 
 ## Handling Errors
 

@@ -1,0 +1,101 @@
+import { Workflow } from "@aspen-os/platform/server";
+import type { DatabaseUnit } from "@aspen-os/platform/server";
+import { organizations } from "@aspen-os/platform/server/db-schemas";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { managedOrganization } from "#/db-schemas";
+import { TENANT_EVENTS } from "#/pubsub";
+import { getConsoleStorage } from "#/runtime";
+import { IdSchema, ProvisionTenantSchema } from "#/types";
+import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
+import { requireAuth } from "#/utils/require-auth";
+
+export function createOnboardTenant(dbUnit: DatabaseUnit) {
+	return Workflow.name("tenant.onboard")
+		.input(
+			z.object({
+				tenant: ProvisionTenantSchema,
+				userId: IdSchema,
+			}),
+		)
+		.handler(async (input, ctx) => {
+			const auth = requireAuth(ctx);
+			const parsed = input.tenant;
+			const org = await ctx.step.run("create-organization", async () =>
+				auth.service.api.createOrganization({
+					body: {
+						logo: parsed.logo ?? undefined,
+						name: parsed.name,
+						slug: parsed.slug,
+						userId: input.userId,
+					},
+				}),
+			);
+			const tenantId = org.id;
+			const provisioning = await ctx.step
+				.run("provision-tenant", async () => {
+					const result = await dbUnit.provisionTenant(tenantId);
+					// Isolated S3 bucket per tenant, mirroring the isolated database.
+					await getConsoleStorage().provisionTenantBucket(tenantId);
+					return result;
+				})
+				.catch(async (error) => {
+					ctx.log.error(
+						`Provisioning failed for tenant "${tenantId}", cleaning up organization`,
+						error instanceof Error ? error : new Error(String(error)),
+						{ phase: "provision-tenant", tenantId },
+					);
+					try {
+						await dbUnit.controlPlaneDb.delete(organizations).where(eq(organizations.id, tenantId));
+					} catch (cleanupError) {
+						ctx.log.error(
+							`Failed to cleanup organization "${tenantId}"`,
+							cleanupError instanceof Error ? cleanupError : new Error(String(cleanupError)),
+							{ phase: "cleanup-organization", tenantId },
+						);
+					}
+					throw error;
+				});
+			await ctx.step.run("seed-profile", async () => {
+				await dbUnit.seedTenantDb(provisioning, async (tenantDb) => {
+					await tenantDb.insert(organizations).values({
+						createdAt: new Date(),
+						id: tenantId,
+						logo: parsed.logo ?? null,
+						name: parsed.name,
+						slug: parsed.slug,
+					});
+				});
+			});
+			await ctx.step.run("record-tenant", async () => {
+				await ctx.db.insert(managedOrganization).values({
+					id: tenantId,
+					plan: parsed.plan ?? null,
+					service_provider_id: parsed.serviceProviderId ?? null,
+					signup_at: new Date(),
+					status: "onboarding",
+				});
+			});
+			await ctx.step.run("audit-and-notify", async () => {
+				await ctx.audit.write({
+					action: AUDIT_ACTION.TENANT_PROVISIONED,
+					crudAction: "create",
+					entityId: tenantId,
+					entityType: AUDIT_ENTITY_TYPE.TENANT,
+					newState: {
+						name: parsed.name,
+						plan: parsed.plan ?? null,
+						serviceProviderId: parsed.serviceProviderId ?? null,
+						slug: parsed.slug,
+						status: "onboarding",
+					},
+				});
+				await ctx.pubsub.publish(TENANT_EVENTS.PROVISIONED, {
+					serviceProviderId: parsed.serviceProviderId ?? undefined,
+					tenantId,
+				});
+			});
+			return { tenantId };
+		});
+}

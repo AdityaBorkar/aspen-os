@@ -14,7 +14,7 @@ _Avoid_: Workspace (product sense), organization, client
 
 **Control plane**:
 The `"$global"` database holding auth tables, `managed_organization`, `tenant` records, and platform tables.
-_Avoid_: Control-plane, controlplane, management DB
+_Avoid_: Control-plane, controlplane, console DB
 
 **Module**:
 Domain unit with `$name`, `$dependencies`, `$initialize`, `$prepareInfra`/`$prepareRuntime`/`$cleanup`.

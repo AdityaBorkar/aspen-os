@@ -3,6 +3,8 @@ import { z } from "zod";
 export interface StorageConfig {
 	bucket: string;
 	prefix?: string;
+	/** Base name for per-tenant buckets; defaults to `bucket`. */
+	tenantBucketPrefix?: string;
 	provider: StorageProvider;
 }
 export interface StorageProvider {
@@ -42,6 +44,13 @@ export const StorageConfigSchema = z.object({
 			),
 	),
 	provider: StorageProviderSchema,
+	tenantBucketPrefix: z.optional(
+		z
+			.string()
+			.min(1)
+			.max(50)
+			.regex(/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/, "Must be a valid S3 bucket name prefix"),
+	),
 });
 export interface FileUploadInput {
 	body: Buffer | ReadableStream | string;

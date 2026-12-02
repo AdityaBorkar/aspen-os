@@ -1,6 +1,6 @@
 # Skill: write-module
 
-A **template** in the coding-conventions skill's `packages/<module>/` skeleton. Every file you create follows the dms module's shape — flat `readonly` workflow groups composed in `workflows/index.ts` (a `#db` getter only when a workflow is bound to a unit at construction time, as management does for `tenants.onboard`), `utils/constants.ts` for enum constants, a `db-schemas/enums.ts` for `pgEnum`s, module-level `runtime.ts` singletons for config/units, and a `services/` layer for shared domain logic. Read the corresponding file in `packages/dms/src/` (e.g. `module.ts`, `db-schemas/file.ts`, `schemas/file.ts`, `workflows/file/upload.ts`, `workflows/index.ts`, `workflow-steps/fetch-file.ts`, `services/path-service.ts`) before writing each one, so your file matches the exact shape, not just the summary here. Walk the steps in order; each ends on a completion criterion that must be met before you move on.
+A **template** in the coding-conventions skill's `packages/<module>/` skeleton. Every file you create follows the dms module's shape — flat `readonly` workflow groups composed in `workflows/index.ts` (a `#db` getter only when a workflow is bound to a unit at construction time, as console does for `tenants.onboard`), `utils/constants.ts` for enum constants, a `db-schemas/enums.ts` for `pgEnum`s, module-level `runtime.ts` singletons for config/units, and a `services/` layer for shared domain logic. Read the corresponding file in `packages/dms/src/` (e.g. `module.ts`, `db-schemas/file.ts`, `schemas/file.ts`, `workflows/file/upload.ts`, `workflows/index.ts`, `workflow-steps/fetch-file.ts`, `services/path-service.ts`) before writing each one, so your file matches the exact shape, not just the summary here. Walk the steps in order; each ends on a completion criterion that must be met before you move on.
 
 ## Step 1 — Name and scaffold
 
@@ -256,7 +256,7 @@ export { access, archive, paths, storage } from "./services";
 
 **`src/workflows/services.ts`** — only when non-workflow functions should be exposed on the proxy. Re-wrap service functions as `{ fn: (input) => fn(input) }` entries grouped `as const` (see dms's `access`/`archive`/`paths`/`storage`).
 
-**Grouping**: compose per-entity named groups in `workflows/index.ts`; the module class references them as `readonly` properties. A group needs a **getter** (management's `get tenants()`) only when a workflow is bound to a unit at construction time (e.g. `createOnboardTenant(this.#db)`). Default to `readonly`; use a getter only when you actually inject a stored unit reference.
+**Grouping**: compose per-entity named groups in `workflows/index.ts`; the module class references them as `readonly` properties. A group needs a **getter** (console's `get tenants()`) only when a workflow is bound to a unit at construction time (e.g. `createOnboardTenant(this.#db)`). Default to `readonly`; use a getter only when you actually inject a stored unit reference.
 
 ## Step 9 — Module class
 
@@ -324,7 +324,7 @@ export class <PascalName> implements Module {
 }
 ```
 
-Key differences from management's shape:
+Key differences from console's shape:
 
 - `static create(config?)` takes an **optional** config and merges `DEFAULT_CONFIG` into a `Required<Config>` (config type lives in `types.ts`; `export type { Config }` re-exported from `module.ts`).
 - `$initialize(units)` types **its own unit subset** — add `storage: StorageUnit` etc. only if your module needs it. Keep `#private` refs only for units used in `$prepareRuntime()`/`$cleanup()`; anything services need goes through `runtime.ts`.

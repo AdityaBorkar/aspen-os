@@ -78,5 +78,5 @@ export interface WorkflowInstance<TInput, TOutput> {
 	run: (input: TInput, options?: RunOptions) => Promise<TOutput>;
 }
 
-export type WorkflowRunStatus = "running" | "completed" | "failed";
-export type WorkflowStepStatus = "pending" | "running" | "completed" | "failed" | "skipped";
+export type WorkflowRunStatus = "pending" | "running" | "completed" | "failed" | "skipped";
+export type WorkflowStepStatus = WorkflowRunStatus;

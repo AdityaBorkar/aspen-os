@@ -1,5 +1,5 @@
 export { Workflow, WorkflowEngine, WorkflowStep } from "./engine";
-export { workflowRuns, workflowSteps } from "#/server/db/schema";
+export { workflowRuns } from "#/server/db/schema";
 export type {
 	InferSchemaOutput,
 	RunOptions,

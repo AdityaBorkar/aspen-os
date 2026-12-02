@@ -12,6 +12,8 @@ The `StorageUnit` (`$name: "storage"`) provides file operations via an S3 adapte
 interface StorageConfig {
 	bucket: string;
 	prefix?: string;
+	/** Base name for per-tenant buckets; defaults to `bucket`. */
+	tenantBucketPrefix?: string;
 	provider: StorageProvider;
 }
 interface StorageProvider {
@@ -27,6 +29,7 @@ interface StorageProvider {
 const storageConfig: StorageConfig = {
 	bucket: "recruiter",
 	prefix: "uploads",
+	tenantBucketPrefix: "recruiter",
 	provider: {
 		type: "s3",
 		endpoint: "http://localhost:8333",
@@ -36,6 +39,13 @@ const storageConfig: StorageConfig = {
 	},
 };
 ```
+
+One bucket per tenant mirrors isolated Postgres databases: `$global`
+uses `bucket`, every other tenant uses
+`<tenantBucketPrefix>-<sanitizedTenantId>`. Use
+`storage.resolveBucketName(tenantId)` and
+`storage.provisionTenantBucket(tenantId)` — the single source of truth
+for bucket naming and creation.
 
 ## Features
 
@@ -140,19 +150,20 @@ All operations update `file_metadata`:
 
 All public methods take and return **logical keys** — caller-owned paths
 that never contain the config `prefix` or tenant. The unit maps them to
-physical S3 keys as `<prefix>/<tenantId>/<logical>` (`prefix/` omitted
-when unset), and `file_metadata.key` stores the logical key.
+physical S3 keys as `<prefix>/<logical>` (`prefix/` omitted when unset)
+inside the caller tenant's bucket, and `file_metadata.key` stores the
+logical key.
 
 ```ts
-// config { prefix: "uploads" }, context { tenantId: "tenant_123" }
-// upload "documents/report.pdf" → S3 key "uploads/tenant_123/documents/report.pdf"
+// config { bucket: "recruiter", prefix: "uploads" }, context { tenantId: "tenant_123" }
+// bucket "recruiter-tenant-123", S3 key "uploads/documents/report.pdf"
 // list("documents") → [{ key: "documents/report.pdf", ... }]
-// list() → all logical keys for "tenant_123" (never the whole bucket)
+// list() → all logical keys in "recruiter-tenant-123" (never another bucket)
 ```
 
 Callers must never embed the tenant or prefix themselves. DMS follows
 this rule: `dms/<fileId>/v1/name.pdf` is the logical key, so the S3 key
-becomes `uploads/<tenant>/dms/<fileId>/v1/name.pdf`.
+becomes `uploads/dms/<fileId>/v1/name.pdf` inside the tenant's bucket.
 
 ### Providers
 

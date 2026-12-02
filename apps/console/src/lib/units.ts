@@ -9,27 +9,9 @@ export interface UnitInfo {
 	writes: string[];
 }
 
-export const UNIT_ORDER: string[] = [
-	"db",
-	"auth",
-	"logs",
-	"pubsub",
-	"storage",
-	"kvStore",
-	"rpc",
-	"audit",
-	"comms",
-];
+export const UNIT_ORDER: string[] = ["logs", "pubsub", "kvStore", "rpc", "comms"];
 
 export const UNITS: Record<string, UnitInfo> = {
-	audit: {
-		description: "Append-only trail of who did what, for review and compliance.",
-		name: "audit",
-		phase: "static-now",
-		reads: ["audit.query(filter)", "audit.count(filter)", "audit.reconstructState()"],
-		title: "Audit",
-		writes: ["audit.write() (workflows only)"],
-	},
 	auth: {
 		description: "Sessions, roles, and access checks for console users.",
 		name: "auth",
@@ -90,14 +72,6 @@ export const UNITS: Record<string, UnitInfo> = {
 		title: "RPC",
 		writes: [],
 	},
-	storage: {
-		description: "File objects with metadata and signed upload/download URLs.",
-		name: "storage",
-		phase: "static-now",
-		reads: ["storage.list()", "storage.getMetadata()", "storage.getSignedGetUrl()"],
-		title: "Storage",
-		writes: ["storage.getSignedPutUrl() (upload)"],
-	},
 };
 
 export interface UnitPreview {
@@ -107,15 +81,6 @@ export interface UnitPreview {
 }
 
 export const PREVIEWS: Record<string, UnitPreview> = {
-	audit: {
-		columns: ["Actor", "Action", "At"],
-		live: "audit.query(filter)",
-		rows: [
-			["amira", "invoice.approve", "09:41:07Z"],
-			["system", "comms.deliver", "09:40:52Z"],
-			["jon", "storage.upload", "09:38:11Z"],
-		],
-	},
 	auth: {
 		columns: ["User", "Role", "Session"],
 		live: "session lookup via auth unit",
@@ -177,15 +142,6 @@ export const PREVIEWS: Record<string, UnitPreview> = {
 			["health.check", "ok"],
 			["echo", "ok"],
 			["topics", "1 unsubscribed"],
-		],
-	},
-	storage: {
-		columns: ["Key", "Size", "Updated"],
-		live: "storage.list() + getMetadata()",
-		rows: [
-			["invoices/acme-01.pdf", "84 KB", "09:12Z"],
-			["avatars/jon.png", "12 KB", "08:47Z"],
-			["exports/globex.csv", "231 KB", "yesterday"],
 		],
 	},
 };

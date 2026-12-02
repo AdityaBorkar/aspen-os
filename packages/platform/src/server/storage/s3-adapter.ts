@@ -1,12 +1,16 @@
 import {
 	CopyObjectCommand,
+	CreateBucketCommand,
 	DeleteObjectCommand,
 	GetObjectCommand,
+	HeadBucketCommand,
 	HeadObjectCommand,
+	ListBucketsCommand,
 	ListObjectsV2Command,
 	PutObjectCommand,
 	S3Client,
 } from "@aws-sdk/client-s3";
+import type { ListBucketsCommandOutput, ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import type {
@@ -19,6 +23,7 @@ import type {
 } from "./types";
 
 export interface S3AdapterConfig extends StorageConfig {
+	getBucket: () => string;
 	getKey: (key: string) => string;
 	getKeyPrefix: () => string;
 }
@@ -32,13 +37,13 @@ function encodeCopySource(bucket: string, physicalKey: string): string {
 
 export class S3Adapter {
 	private readonly s3: S3Client;
-	private readonly bucket: string;
+	private readonly getBucket: () => string;
 	private readonly getKey: (key: string) => string;
 	private readonly getKeyPrefix: () => string;
 
 	constructor(config: S3AdapterConfig) {
-		const { provider, bucket, getKey, getKeyPrefix } = config;
-		this.bucket = bucket;
+		const { provider, getBucket, getKey, getKeyPrefix } = config;
+		this.getBucket = getBucket;
 		this.getKey = getKey;
 		this.getKeyPrefix = getKeyPrefix;
 		this.s3 = new S3Client({
@@ -49,16 +54,37 @@ export class S3Adapter {
 		});
 	}
 
+	/**
+	 * Every S3 call goes through here so an unreachable endpoint fails
+	 * fast (e.g. console /storage loader) instead of hanging SSR forever.
+	 */
+	private async send(command: any): Promise<any> {
+		const controller = new AbortController();
+		const timer = setTimeout(
+			() =>
+				controller.abort(
+					new Error("S3 request timed out after 5000ms (is the storage endpoint reachable?)"),
+				),
+			5000,
+		);
+		try {
+			return await this.s3.send(command, { abortSignal: controller.signal });
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
 	async upload(input: FileUploadInput): Promise<{
 		head: { contentLength: number; etag: string; lastModified: Date };
 	}> {
 		const key = this.getKey(input.key);
+		const bucket = this.getBucket();
 		const body = input.body instanceof ReadableStream ? input.body : Buffer.from(input.body);
 
-		await this.s3.send(
+		await this.send(
 			new PutObjectCommand({
 				Body: body,
-				Bucket: this.bucket,
+				Bucket: bucket,
 				CacheControl: input.cacheControl,
 				ContentType: input.contentType,
 				Key: key,
@@ -66,7 +92,7 @@ export class S3Adapter {
 			}),
 		);
 
-		const head = await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+		const head = await this.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
 
 		return {
 			head: {
@@ -78,8 +104,8 @@ export class S3Adapter {
 	}
 
 	async get(key: string): Promise<Buffer> {
-		const result = await this.s3.send(
-			new GetObjectCommand({ Bucket: this.bucket, Key: this.getKey(key) }),
+		const result = await this.send(
+			new GetObjectCommand({ Bucket: this.getBucket(), Key: this.getKey(key) }),
 		);
 		const body = result.Body;
 		if (!body) {
@@ -116,7 +142,7 @@ export class S3Adapter {
 
 	async getSignedGetUrl(key: string, options?: SignedUrlOptions): Promise<string> {
 		const command = new GetObjectCommand({
-			Bucket: this.bucket,
+			Bucket: this.getBucket(),
 			Key: this.getKey(key),
 			ResponseContentDisposition: options?.responseContentDisposition,
 			ResponseContentType: options?.responseContentType,
@@ -128,7 +154,7 @@ export class S3Adapter {
 
 	async getSignedPutUrl(key: string, options?: SignedPutUrlOptions): Promise<string> {
 		const command = new PutObjectCommand({
-			Bucket: this.bucket,
+			Bucket: this.getBucket(),
 			CacheControl: options?.cacheControl,
 			ContentType: options?.contentType,
 			Key: this.getKey(key),
@@ -139,9 +165,9 @@ export class S3Adapter {
 	}
 
 	async remove(key: string): Promise<void> {
-		await this.s3.send(
+		await this.send(
 			new DeleteObjectCommand({
-				Bucket: this.bucket,
+				Bucket: this.getBucket(),
 				Key: this.getKey(key),
 			}),
 		);
@@ -151,12 +177,12 @@ export class S3Adapter {
 		prefix?: string,
 		options?: ListOptions,
 	): Promise<{ files: FileObject[]; nextContinuationToken?: string }> {
-		const tenantPrefix = this.getKeyPrefix();
+		const scopePrefix = this.getKeyPrefix();
 		const normalized = prefix?.replace(/\/+$/, "");
-		const listPrefix = normalized ? this.getKey(normalized) : tenantPrefix;
-		const result = await this.s3.send(
+		const listPrefix = normalized ? this.getKey(normalized) : scopePrefix;
+		const result = await this.send(
 			new ListObjectsV2Command({
-				Bucket: this.bucket,
+				Bucket: this.getBucket(),
 				ContinuationToken: options?.continuationToken,
 				MaxKeys: options?.maxKeys ?? 1000,
 				Prefix: listPrefix,
@@ -166,12 +192,12 @@ export class S3Adapter {
 		const files: FileObject[] = [];
 		for (const obj of result.Contents ?? []) {
 			const physicalKey = obj.Key ?? "";
-			if (!physicalKey.startsWith(tenantPrefix)) {
+			if (!physicalKey.startsWith(scopePrefix)) {
 				continue;
 			}
 			files.push({
 				etag: obj.ETag ?? "",
-				key: physicalKey.slice(tenantPrefix.length),
+				key: physicalKey.slice(scopePrefix.length),
 				lastModified: obj.LastModified ?? new Date(),
 				size: obj.Size ?? 0,
 			});
@@ -182,9 +208,9 @@ export class S3Adapter {
 
 	async exists(key: string): Promise<boolean> {
 		try {
-			await this.s3.send(
+			await this.send(
 				new HeadObjectCommand({
-					Bucket: this.bucket,
+					Bucket: this.getBucket(),
 					Key: this.getKey(key),
 				}),
 			);
@@ -195,19 +221,20 @@ export class S3Adapter {
 	}
 
 	async copy(sourceKey: string, destinationKey: string): Promise<void> {
-		await this.s3.send(
+		const bucket = this.getBucket();
+		await this.send(
 			new CopyObjectCommand({
-				Bucket: this.bucket,
-				CopySource: encodeCopySource(this.bucket, this.getKey(sourceKey)),
+				Bucket: bucket,
+				CopySource: encodeCopySource(bucket, this.getKey(sourceKey)),
 				Key: this.getKey(destinationKey),
 			}),
 		);
 	}
 
 	async getMetadata(key: string): Promise<FileObject> {
-		const head = await this.s3.send(
+		const head = await this.send(
 			new HeadObjectCommand({
-				Bucket: this.bucket,
+				Bucket: this.getBucket(),
 				Key: this.getKey(key),
 			}),
 		);
@@ -219,5 +246,65 @@ export class S3Adapter {
 			metadata: head.Metadata,
 			size: head.ContentLength ?? 0,
 		};
+	}
+
+	async bucketExists(bucket: string): Promise<boolean> {
+		try {
+			await this.send(new HeadBucketCommand({ Bucket: bucket }));
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	async ensureBucket(bucket: string): Promise<void> {
+		if (await this.bucketExists(bucket)) {
+			return;
+		}
+		try {
+			await this.send(new CreateBucketCommand({ Bucket: bucket }));
+		} catch (error) {
+			// Raced creation or S3 eventual consistency: re-check before failing.
+			if (await this.bucketExists(bucket)) {
+				return;
+			}
+			throw error;
+		}
+	}
+
+	async listBuckets(): Promise<string[]> {
+		const result: ListBucketsCommandOutput = await this.send(new ListBucketsCommand({}));
+		return (result.Buckets ?? []).map((entry) => entry.Name ?? "").filter(Boolean);
+	}
+
+	async getBucketUsage(
+		bucket: string,
+		prefix?: string,
+	): Promise<{ objectCount: number; totalBytes: number }> {
+		let objectCount = 0;
+		let totalBytes = 0;
+		let continuationToken: string | undefined = undefined;
+		for (;;) {
+			const result: ListObjectsV2CommandOutput = await this.send(
+				new ListObjectsV2Command({
+					Bucket: bucket,
+					ContinuationToken: continuationToken,
+					MaxKeys: 1000,
+					Prefix: prefix,
+				}),
+			);
+			for (const obj of result.Contents ?? []) {
+				objectCount += 1;
+				totalBytes += obj.Size ?? 0;
+			}
+			if (!result.IsTruncated) {
+				break;
+			}
+			continuationToken = result.NextContinuationToken;
+			if (!continuationToken) {
+				break;
+			}
+		}
+		return { objectCount, totalBytes };
 	}
 }

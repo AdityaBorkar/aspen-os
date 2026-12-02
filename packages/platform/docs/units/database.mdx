@@ -40,7 +40,7 @@ p.db.pool; // built-in Postgres Pool
 
 ### Schema push
 
-Merged module schemas are pushed to the control-plane DB; `getSchemas()` returns platform core schemas (`user`, `session`, `account`, `verification`, `logs`, `file_metadata`, `kv_store`, `audit_log`, `workflow_runs`, `workflow_steps`).
+Merged module schemas are pushed to the control-plane DB; `getSchemas()` returns platform core schemas (`user`, `session`, `account`, `verification`, `logs`, `file_metadata`, `kv_store`, `audit_log`, `workflow_runs`).
 
 ```ts
 await p.db.$prepareInfra(controlPlaneSchemas, tenantSchemas);
@@ -48,6 +48,13 @@ await p.db.$prepareInfra(controlPlaneSchemas, tenantSchemas);
 ```
 
 No migrations — `pushSchema` only.
+
+`pushSchemasTo` ignores the `pgboss` schema (owned by `PubSubUnit`'s
+pg-boss, which manages its own tables) so unrelated queue tables never block
+the diff. When drizzle-kit still needs confirmation (a possible rename or
+potential data loss), the push prompts on the inherited terminal and retries
+with the answers as hints; without a TTY it fails with the list of changes so
+you can re-run in a terminal (e.g. `bun dev:prepare`).
 
 ### Tenant pools
 

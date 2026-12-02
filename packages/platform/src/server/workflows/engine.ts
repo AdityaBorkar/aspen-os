@@ -4,10 +4,10 @@ import { SchemaError } from "@standard-schema/utils";
 import { and, eq } from "drizzle-orm";
 import type { PostgresDatabase } from "drizzle-orm/postgres";
 
-import { workflowRuns, workflowSteps } from "#/server/db/schema";
+import { workflowRuns } from "#/server/db/schema";
 import type { ChildLogger } from "#/server/log";
 import type { SchemaMap } from "#/server/types";
-import { context, getContext } from "#/server/utils";
+import { context, getContext, isGlobalTenantId } from "#/server/utils";
 import type {
 	InferSchemaOutput,
 	RunOptions,
@@ -24,6 +24,11 @@ type DrizzleDB = PostgresDatabase;
 
 function durationMs(startedAt: Date, completedAt: Date): number {
 	return completedAt.getTime() - startedAt.getTime();
+}
+
+/** NULL tenant for control-plane (`$global`) or ambient-less actions, else the tenant id. */
+function resolveWorkflowTenantId(tenantId: string | undefined): string | null {
+	return !tenantId || isGlobalTenantId(tenantId) ? null : tenantId;
 }
 
 function normalizeError(cause: unknown): Error {
@@ -207,13 +212,13 @@ export class WorkflowEngine {
 		const db = this.resolveDb();
 
 		const [existing] = await db
-			.select({ output: workflowSteps.output })
-			.from(workflowSteps)
+			.select({ output: workflowRuns.output })
+			.from(workflowRuns)
 			.where(
 				and(
-					eq(workflowSteps.run_id, runId),
-					eq(workflowSteps.step_name, name),
-					eq(workflowSteps.status, "completed"),
+					eq(workflowRuns.parent_id, runId),
+					eq(workflowRuns.step_name, name),
+					eq(workflowRuns.status, "completed"),
 				),
 			)
 			.limit(1);
@@ -226,12 +231,14 @@ export class WorkflowEngine {
 		const stepId = crypto.randomUUID();
 		const startedAt = new Date();
 
-		await db.insert(workflowSteps).values({
+		await db.insert(workflowRuns).values({
 			id: stepId,
-			run_id: runId,
+			parent_id: runId,
 			started_at: startedAt,
 			status: "running",
 			step_name: name,
+			tenant_id: resolveWorkflowTenantId(context.getStore()?.tenantId),
+			workflow_name: name,
 		});
 
 		// oxlint-disable eslint/no-await-in-loop
@@ -269,14 +276,14 @@ export class WorkflowEngine {
 		stepId: string,
 		outcome: {
 			attempt: number;
-			result: typeof workflowSteps.$inferInsert.output;
+			result: typeof workflowRuns.$inferInsert.output;
 			startedAt: Date;
 		},
 	): Promise<void> {
 		const { attempt, result, startedAt } = outcome;
 		const completedAt = new Date();
 		await this.resolveDb()
-			.update(workflowSteps)
+			.update(workflowRuns)
 			.set({
 				attempt,
 				completed_at: completedAt,
@@ -284,7 +291,7 @@ export class WorkflowEngine {
 				output: result ?? null,
 				status: "completed",
 			})
-			.where(eq(workflowSteps.id, stepId));
+			.where(eq(workflowRuns.id, stepId));
 	}
 
 	private async markStepRetrying(
@@ -292,9 +299,9 @@ export class WorkflowEngine {
 		outcome: { attempt: number; error: Error },
 	): Promise<void> {
 		await this.resolveDb()
-			.update(workflowSteps)
+			.update(workflowRuns)
 			.set({ attempt: outcome.attempt, error: serializeError(outcome.error), status: "running" })
-			.where(eq(workflowSteps.id, stepId));
+			.where(eq(workflowRuns.id, stepId));
 	}
 
 	private async markStepFailed(
@@ -306,7 +313,7 @@ export class WorkflowEngine {
 		const serialized = serializeError(error);
 		serialized.attempts = maxAttempts;
 		await this.resolveDb()
-			.update(workflowSteps)
+			.update(workflowRuns)
 			.set({
 				attempt: maxAttempts,
 				completed_at: completedAt,
@@ -314,7 +321,7 @@ export class WorkflowEngine {
 				error: serialized,
 				status: "failed",
 			})
-			.where(eq(workflowSteps.id, stepId));
+			.where(eq(workflowRuns.id, stepId));
 	}
 
 	/** Executes a workflow from start to (completed or failed) persistence. */
@@ -341,8 +348,11 @@ export class WorkflowEngine {
 			await db.insert(workflowRuns).values({
 				id: runId,
 				input: currentInput ?? null,
+				parent_id: null,
 				started_at: startedAt,
 				status: "running",
+				step_name: null,
+				tenant_id: resolveWorkflowTenantId(store.tenantId),
 				workflow_name: config.name,
 			});
 

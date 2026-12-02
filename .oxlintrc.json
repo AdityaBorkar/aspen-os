@@ -7,7 +7,7 @@
 		"suspicious": "error",
 		"style": "warn"
 	},
-	"ignorePatterns": [".agents/**", "tools/**"],
+	"ignorePatterns": [".agents/**"],
 	"overrides": [
 		{
 			"files": ["**/$*.ts", "**/$*.tsx"],

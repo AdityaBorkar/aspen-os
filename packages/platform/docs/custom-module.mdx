@@ -4,7 +4,7 @@ description: Step-by-step guide to building a pluggable domain module that integ
 icon: IconHexagonAsterisk
 ---
 
-This guide walks through creating a custom domain module that follows the platform's conventions. The pattern is derived from the `management` module.
+This guide walks through creating a custom domain module that follows the platform's conventions. The pattern is derived from the `console` module.
 
 ## Overview
 
@@ -62,7 +62,7 @@ packages/my-module/
 
 <Callout type="info">
 	No build step. Package `exports` point at raw `.ts` files. Bun resolves them directly.
-	(`@aspen-os/platform`, `@aspen-os/organization`, and `@aspen-os/management` build to `.output/`;
+	(`@aspen-os/platform`, `@aspen-os/organization`, and `@aspen-os/console` build to `.output/`;
 	most modules export raw source.)
 </Callout>
 

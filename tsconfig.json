@@ -46,7 +46,7 @@
 		{ "path": "./packages/inpatient" },
 		{ "path": "./packages/inventory" },
 		{ "path": "./packages/reports" },
-		{ "path": "./packages/management" },
+		{ "path": "./packages/console" },
 		{ "path": "./packages/notes" },
 		{ "path": "./packages/pharmacy" },
 		{ "path": "./packages/tasks" },

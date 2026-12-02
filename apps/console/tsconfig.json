@@ -7,8 +7,7 @@
 		"module": "ESNext",
 		"declarationDir": "../../.local/types/console",
 		"paths": {
-			"#/*": ["./src/*"],
-			"@/*": ["./src/*"]
+			"#/*": ["./src/*"]
 		},
 		"lib": ["ES2023", "DOM", "DOM.Iterable"],
 		"types": ["vite/client"],

@@ -10,12 +10,15 @@ const config = defineConfig({
 	plugins: [
 		babel({ presets: [reactCompilerPreset()] }),
 		devtools(),
-		nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+		nitro({
+			rollupConfig: { external: [/^@sentry\//, "@aspen-os/platform", "@aspen-os/console"] },
+		}),
 		tailwindcss(),
 		tanstackStart(),
 		viteReact(),
 	],
 	resolve: { tsconfigPaths: true },
+	ssr: { external: ["@aspen-os/platform", "@aspen-os/console", "pg"] },
 });
 
 export default config;

@@ -1,4 +1,5 @@
 import { pushSchema } from "drizzle-kit/api-postgres";
+import type { Hint, MissingHint } from "drizzle-kit/api-postgres";
 import { createPool, drizzle } from "drizzle-orm/postgres";
 import type { Pool, PoolConfig, PostgresDatabase } from "drizzle-orm/postgres";
 
@@ -17,6 +18,17 @@ export type DrizzleDB = PostgresDatabase;
 
 /** Bound on cached per-tenant pools; the least-recently-used entry is evicted. */
 const MAX_TENANT_POOLS = 50;
+
+/**
+ * Schemas drizzle-kit must ignore when diffing. pg-boss (owned by PubSubUnit,
+ * created on `boss.start()`) manages its own `pgboss` schema; without this
+ * exclusion every push sees pgboss tables as unexpected drops/renames and
+ * demands hints, so `$prepareInfra` fails on any database pg-boss has touched.
+ */
+const IGNORED_PUSH_SCHEMAS = ["pgboss"] as const;
+
+/** Retries for hint-guided pushes; every round must resolve at least one hint. */
+const MAX_PUSH_ATTEMPTS = 5;
 
 function toPostgresOptions(connection: TenantDbConfig & { maxConnections?: number }): PoolConfig {
 	return {
@@ -242,7 +254,20 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 
 		// SAFETY: pushSchema expects a Drizzle instance; the adapter only implements
 		// `execute`, which is all pushSchema uses.
-		const result = await pushSchema(schemas, adapter as unknown as DrizzleDB);
+		const result = await resolvePushWithTtyHints((hints) =>
+			pushSchema(
+				schemas,
+				adapter as unknown as DrizzleDB,
+				{
+					entities: undefined,
+					extensions: [],
+					schemas: ["*", ...IGNORED_PUSH_SCHEMAS.map((name) => `!${name}`)],
+					tables: [],
+				},
+				undefined,
+				{ hints },
+			),
+		);
 		if (result.sqlStatements.length > 0) {
 			console.log(`Applying ${result.sqlStatements.length} Statements`);
 			if (result.hints.length > 0) {
@@ -288,5 +313,285 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 			},
 		};
 		return new Proxy(this.controlPlaneDbInstance, handler);
+	}
+}
+
+type PushResult = Awaited<ReturnType<typeof pushSchema>>;
+
+type RenameMissingHint = Extract<MissingHint, { type: "rename_or_create" }>;
+type ConfirmMissingHint = Extract<MissingHint, { type: "confirm_data_loss" }>;
+
+/**
+ * Run a drizzle-kit `pushSchema` call, resolving `missing_hints` failures by
+ * prompting on the shared terminal (stdin/stdout are inherited, so `bun
+ * dev:prepare` prompts land on the user's TTY) and retrying with the answers
+ * as hints. Non-interactive runs rethrow with a pointer to run in a terminal.
+ */
+async function resolvePushWithTtyHints(
+	push: (hints: Hint[]) => Promise<PushResult>,
+): Promise<PushResult> {
+	const hints: Hint[] = [];
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			return await push(hints);
+		} catch (error) {
+			const missing = missingHintsFrom(error);
+			if (!missing || attempt >= MAX_PUSH_ATTEMPTS) {
+				throw error;
+			}
+			if (!process.stdin.isTTY) {
+				throw needsTtyError(missing);
+			}
+			const resolved = await resolveMissingHintsViaTty(missing);
+			if (!resolved) {
+				throw error;
+			}
+			hints.push(...resolved);
+		}
+	}
+}
+
+/** Duck-typed read of drizzle-kit's `MissingHintsError` (code `missing_hints`). */
+function missingHintsFrom(error: unknown): MissingHint[] | null {
+	if (typeof error !== "object" || error === null) {
+		return null;
+	}
+	const candidate = error as {
+		code?: unknown;
+		meta?: { unresolved?: unknown };
+		missingHints?: unknown;
+	};
+	if (candidate.code !== "missing_hints") {
+		return null;
+	}
+	const missing = Array.isArray(candidate.missingHints)
+		? candidate.missingHints
+		: candidate.meta && Array.isArray(candidate.meta.unresolved)
+			? candidate.meta.unresolved
+			: null;
+	if (!missing || missing.length === 0) {
+		return null;
+	}
+	return missing as MissingHint[];
+}
+
+function describeMissingHint(hint: MissingHint): string {
+	const target = `${hint.kind} ${hint.entity.join(".")}`;
+	if (hint.type === "confirm_data_loss") {
+		return `${target} (data loss: ${hint.reason})`;
+	}
+	return `${target} (new, or renamed from a dropped ${hint.kind}?)`;
+}
+
+/** Error for non-TTY runs: drizzle-kit needs answers it cannot prompt for. */
+function needsTtyError(missing: MissingHint[]): Error {
+	const renames = missing.filter((hint) => hint.type === "rename_or_create");
+	const losses = missing.filter((hint) => hint.type === "confirm_data_loss");
+	const preview = [...renames, ...losses].slice(0, 5).map(describeMissingHint).join("\n");
+	return new Error(
+		`Schema push needs confirmation for ${missing.length} change(s) but stdin is not a TTY, so drizzle-kit cannot prompt.\n${preview}${missing.length > 5 ? `\n… and ${missing.length - 5} more` : ""}\nRe-run in a terminal (e.g. \`bun dev:prepare\`) and answer the prompts.`,
+	);
+}
+
+/**
+ * Prompt on the shared terminal without `node:readline`: its `question()`
+ * drops lines that arrive before the prompt is shown (piped or pasted
+ * input), so multi-round confirmations lose answers. This minimal line
+ * reader buffers everything and hands out one line per prompt; EOF (Ctrl+D)
+ * resolves `null` (user abort).
+ */
+interface StdinLineState {
+	buffer: string;
+	ended: boolean;
+	listening: boolean;
+	waiters: ((line: string | null) => void)[];
+}
+
+/** Process-wide buffer so sequential prompts never lose type-ahead input. */
+const stdinLines: StdinLineState = { buffer: "", ended: false, listening: false, waiters: [] };
+
+async function askLine(prompt: string): Promise<string | null> {
+	process.stdout.write(prompt);
+	return new Promise((resolve) => {
+		const line = takeStdinLine();
+		if (line !== undefined) {
+			resolve(line);
+			return;
+		}
+		if (stdinLines.ended) {
+			resolve(null);
+			return;
+		}
+		stdinLines.waiters.push(resolve);
+		startStdinListening();
+	});
+}
+
+function takeStdinLine(): string | undefined {
+	const index = stdinLines.buffer.indexOf("\n");
+	if (index === -1) {
+		return undefined;
+	}
+	const line = stdinLines.buffer.slice(0, index);
+	stdinLines.buffer = stdinLines.buffer.slice(index + 1);
+	return line.replace(/\r$/, "");
+}
+
+function startStdinListening(): void {
+	if (stdinLines.listening) {
+		return;
+	}
+	stdinLines.listening = true;
+	const { stdin } = process;
+	stdin.setEncoding("utf8");
+	stdin.on("data", (chunk) => {
+		stdinLines.buffer += String(chunk);
+		drainStdinLines();
+	});
+	stdin.on("end", () => {
+		stdinLines.ended = true;
+		drainStdinLines();
+	});
+}
+
+function drainStdinLines(): void {
+	for (;;) {
+		const [waiter] = stdinLines.waiters;
+		if (!waiter) {
+			return;
+		}
+		const line = takeStdinLine();
+		if (line === undefined) {
+			if (stdinLines.ended) {
+				stdinLines.waiters.shift();
+				waiter(null);
+				continue;
+			}
+			return;
+		}
+		stdinLines.waiters.shift();
+		waiter(line);
+	}
+}
+
+async function resolveMissingHintsViaTty(missing: MissingHint[]): Promise<Hint[] | null> {
+	const renames = missing.filter(
+		(hint): hint is RenameMissingHint => hint.type === "rename_or_create",
+	);
+	const losses = missing.filter(
+		(hint): hint is ConfirmMissingHint => hint.type === "confirm_data_loss",
+	);
+	const hints: Hint[] = [];
+	if (renames.length > 0) {
+		console.log(`Drizzle-kit found ${renames.length} new object(s) alongside dropped ones:`);
+		for (const hint of renames) {
+			console.log(`  - ${describeMissingHint(hint)}`);
+		}
+		const created = await resolveRenames(renames);
+		if (!created) {
+			return null;
+		}
+		hints.push(...created);
+	}
+	if (losses.length > 0) {
+		console.log(`Drizzle-kit flagged ${losses.length} potentially destructive change(s):`);
+		for (const hint of losses) {
+			console.log(`  - ${describeMissingHint(hint)}`);
+		}
+		const answer = await askLine("Allow the data loss above and continue? [y/N] ");
+		const normalized = answer?.trim().toLowerCase() ?? "";
+		if (normalized !== "y" && normalized !== "yes") {
+			console.log("Aborted by user; schema push not applied.");
+			return null;
+		}
+		for (const hint of losses) {
+			hints.push({ entity: hint.entity, kind: hint.kind, type: "confirm_data_loss" } as Hint);
+		}
+	}
+	return hints;
+}
+
+async function resolveRenames(renames: RenameMissingHint[]): Promise<Hint[] | null> {
+	const mode = await askLine(
+		`Treat all ${renames.length} as NEW objects? [Y]es / [n]o ask each / [a]bort (default: Y) `,
+	);
+	if (mode === null) {
+		console.log("Aborted by user; schema push not applied.");
+		return null;
+	}
+	const normalized = mode.trim().toLowerCase();
+	if (normalized === "a" || normalized === "abort") {
+		console.log("Aborted by user; schema push not applied.");
+		return null;
+	}
+	if (normalized === "" || normalized === "y" || normalized === "yes") {
+		return renames.map(
+			(hint) => ({ entity: hint.entity, kind: hint.kind, type: "create" }) as Hint,
+		);
+	}
+	const hints: Hint[] = [];
+	for (const hint of renames) {
+		const resolved = await resolveOneRename(hint);
+		if (!resolved) {
+			return null;
+		}
+		hints.push(resolved);
+	}
+	return hints;
+}
+
+/** Dot-separated parts per drizzle-kit hint kind (`schema` is 1, tables 2, columns 3). */
+const RENAME_ARITY: Record<string, number> = {
+	check: 3,
+	column: 3,
+	default: 3,
+	enum: 2,
+	"foreign key": 3,
+	index: 3,
+	policy: 3,
+	primary_key: 3,
+	role: 1,
+	schema: 1,
+	sequence: 2,
+	table: 2,
+	unique: 3,
+	view: 2,
+};
+
+async function resolveOneRename(hint: RenameMissingHint): Promise<Hint | null> {
+	const label = `${hint.kind} ${hint.entity.join(".")}`;
+	const expected = RENAME_ARITY[hint.kind] ?? 2;
+	const format =
+		expected === 1 ? "<name>" : expected === 2 ? "<schema>.<name>" : "<schema>.<table>.<name>";
+	for (;;) {
+		const answer = await askLine(
+			`"${label}" — [C]reate new, rename from <source ${format}>, or [a]bort (default: C) `,
+		);
+		if (answer === null) {
+			console.log("Aborted by user; schema push not applied.");
+			return null;
+		}
+		const normalized = answer.trim().toLowerCase();
+		if (normalized === "" || normalized === "c" || normalized === "create") {
+			return { entity: hint.entity, kind: hint.kind, type: "create" } as Hint;
+		}
+		if (normalized === "a" || normalized === "abort") {
+			console.log("Aborted by user; schema push not applied.");
+			return null;
+		}
+		const parts = answer
+			.trim()
+			.split(".")
+			.map((part) => part.trim())
+			.filter(Boolean);
+		if (parts.length === expected) {
+			return {
+				from: parts,
+				kind: hint.kind,
+				to: [...hint.entity],
+				type: "rename",
+			} as unknown as Hint;
+		}
+		console.log(`Expected ${expected} dot-separated part(s) (${format}); got "${answer.trim()}".`);
 	}
 }

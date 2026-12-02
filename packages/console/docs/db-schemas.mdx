@@ -1,0 +1,65 @@
+---
+title: DB Schemas
+description: Control-plane tables and enums declared by the Console Plane module.
+icon: IconDatabase
+---
+
+The Console Plane declares control-plane tables and empty tenant schemas. Shared columns `id` and `updated_at` apply to all tables and are not repeated per table; `managed_organization.id` is the better-auth `organization.id` (1:1 PK/FK).
+
+## Enums
+
+| Enum                      | Values                                         |
+| ------------------------- | ---------------------------------------------- |
+| `tenant_status`           | `onboarding`, `active`, `suspended`, `churned` |
+| `service_provider_status` | `active`, `inactive`                           |
+
+## Tables
+
+### `service_provider`
+
+Implementation partner, merged with its user link: one row per SP, at most
+one platform user via nullable unique `user_id`; no `spId` on `user`. `logo`
+stores the Storage logical key (`logos/service-provider/<id>/<file>`); bytes
+live in Storage (`file_metadata` + S3), never in the database.
+
+| Column        | Type                      | Description                    |
+| ------------- | ------------------------- | ------------------------------ |
+| `address`     | text                      | Address                        |
+| `description` | text                      | Description                    |
+| `email`       | text                      | Contact email                  |
+| `logo`        | text                      | Logo Storage key (`logos/...`) |
+| `name`        | text                      | Display name                   |
+| `phone`       | text                      | Contact phone                  |
+| `slug`        | text (unique)             | URL-safe identifier            |
+| `status`      | `service_provider_status` | `active`                       |
+| `user_id`     | text (unique, nullable)   | Linked platform user           |
+| `website`     | text                      | Website URL                    |
+
+Indexes: `idx_service_provider_status` on `status`, `service_provider_user_unique` unique on `user_id`.
+
+### `managed_organization`
+
+Tenant companion to the better-auth `organization` row, sharing its primary key 1:1. `name`/`slug` live on better-auth `organization`; `branding` carries `{ logo?, primaryColor? }` where `logo` is a Storage logical key (`logos/organization/<id>/<file>`).
+
+| Column                | Type            | Description          |
+| --------------------- | --------------- | -------------------- |
+| `branding`            | jsonb           | Branding JSON        |
+| `plan`                | text            | Subscription plan    |
+| `service_provider_id` | text            | Assigned SP (soft)   |
+| `signup_at`           | timestamptz     | Signup timestamp     |
+| `status`              | `tenant_status` | Lifecycle status     |
+| `suspended_at`        | timestamptz     | Suspension timestamp |
+| `suspended_reason`    | text            | Suspension reason    |
+
+`id` is a text PK referencing better-auth `organization.id` (`onDelete: cascade`). Indexes: `idx_managed_organization_status` on `status`, `idx_managed_organization_service_provider` on `service_provider_id`, `idx_managed_organization_plan` on `plan`.
+
+## Relationships
+
+```mermaid
+flowchart LR
+  org[managed_organization] -->|service_provider_id| sp[service_provider]
+  sp -->|user_id| user[better-auth user]
+  org -->|id 1:1 FK cascade| authOrg[better-auth organization]
+```
+
+`managed_organization.id → organization.id` is a hard FK. SP assignment and `service_provider.user_id` links are soft (workflow-enforced).
