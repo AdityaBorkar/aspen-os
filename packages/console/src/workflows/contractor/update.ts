@@ -18,7 +18,7 @@ export const updateContractor = Workflow.name("contractor.update")
 			patch: UpdateContractorSchema,
 		}),
 	)
-	.auth({ action: "update", resource: "contractor" })
+	.auth({ action: "UPDATE", resource: "CONTRACTOR" })
 	.handler(async (input, ctx) => {
 		const { id, patch } = input;
 		const current = await ctx.runWorkflow(getContractor, { id });
@@ -29,7 +29,7 @@ export const updateContractor = Workflow.name("contractor.update")
 		await ctx.step.run("update-contractor", async () => {
 			const [updated] = await ctx.dbUnit.db
 				.update(contractor)
-				.set({ ...data, updated_at: new Date() })
+				.set({ ...data })
 				.where(eq(contractor.id, id))
 				.returning({ id: contractor.id });
 			if (!updated) {

@@ -12,17 +12,17 @@ The Calendar module declares its ACL via `defineAcl()`, which the platform merge
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	event: ["cancel", "create", "read", "update", "delete"],
-	attendee: ["create", "read", "update", "delete"],
-	reminder: ["create", "process", "read", "update", "delete"],
+	EVENT: ["CANCEL", "CREATE", "READ", "UPDATE", "DELETE"],
+	ATTENDEE: ["CREATE", "READ", "UPDATE", "DELETE"],
+	REMINDER: ["CREATE", "PROCESS", "READ", "UPDATE", "DELETE"],
 });
 ```
 
 | Resource   | Operations                                      |
 | ---------- | ----------------------------------------------- |
-| `event`    | `cancel`, `create`, `read`, `update`, `delete`  |
-| `attendee` | `create`, `read`, `update`, `delete`            |
-| `reminder` | `create`, `process`, `read`, `update`, `delete` |
+| `EVENT`    | `CANCEL`, `CREATE`, `READ`, `UPDATE`, `DELETE`  |
+| `ATTENDEE` | `CREATE`, `READ`, `UPDATE`, `DELETE`            |
+| `REMINDER` | `CREATE`, `PROCESS`, `READ`, `UPDATE`, `DELETE` |
 
 ## Row-Level Enforcement
 

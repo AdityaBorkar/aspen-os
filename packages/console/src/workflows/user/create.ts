@@ -4,7 +4,7 @@ import { getUser } from "#/workflows/user/get";
 
 export const createUser = Workflow.name("user.create")
 	.input(CreateUserSchema)
-	.auth({ action: "create", resource: "user" })
+	.auth({ action: "CREATE", resource: "USER" })
 	.handler(async (input, ctx) => {
 		const createdUser = await ctx.step.run("create-auth-user", async () =>
 			ctx.auth.rest.user.create({

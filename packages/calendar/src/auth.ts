@@ -1,7 +1,7 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	attendee: ["create", "read", "update", "delete"],
-	event: ["cancel", "create", "read", "update", "delete"],
-	reminder: ["create", "process", "read", "update", "delete"],
+	ATTENDEE: ["CREATE", "READ", "UPDATE", "DELETE"],
+	EVENT: ["CANCEL", "CREATE", "READ", "UPDATE", "DELETE"],
+	REMINDER: ["CREATE", "PROCESS", "READ", "UPDATE", "DELETE"],
 });

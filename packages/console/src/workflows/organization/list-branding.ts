@@ -7,11 +7,12 @@ import { LimitSchema, OffsetSchema } from "#/types";
 
 /**
  * Public branding list of organizations, for the login page and organization
- * picker. Needs no session.
+ * picker. Public: actor-less runs (no session) bypass `.auth()` per the
+ * engine, while actor runs still require `organization:read`.
  */
 export const listOrganizationBranding = Workflow.name("organization.list-branding")
 	.input(z.object({ limit: LimitSchema, offset: OffsetSchema }))
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () =>
 			ctx.dbUnit.db
@@ -23,7 +24,7 @@ export const listOrganizationBranding = Workflow.name("organization.list-brandin
 				})
 				.from(organizations)
 				.orderBy(asc(organizations.name))
-				.limit(input.limit ?? 50)
-				.offset(input.offset ?? 0),
+				.limit(input.limit)
+				.offset(input.offset),
 		),
 	);

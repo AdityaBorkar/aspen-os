@@ -5,9 +5,9 @@ import { Workflow } from "#/definitions/workflow";
 import { toOrganizationMemberDto } from "#/lib/organization-member";
 import { OrganizationMemberKeySchema } from "#/schemas/organization-member";
 
-export const getOrganizationMember = Workflow.name("user.member.get")
+export const getOrganizationMember = Workflow.name("organization.member.get")
 	.input(OrganizationMemberKeySchema)
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
 			const [row] = await ctx.dbUnit.db

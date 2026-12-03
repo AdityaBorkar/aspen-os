@@ -14,9 +14,9 @@ const memberSelect = {
 	userId: members.userId,
 };
 
-export const updateOrganizationMember = Workflow.name("user.member.update")
+export const updateOrganizationMember = Workflow.name("organization.member.update")
 	.input(UpdateOrganizationMemberSchema)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const { organizationId, userId, role } = input;
 		const readMember = async () => {

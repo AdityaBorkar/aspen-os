@@ -14,7 +14,7 @@ import { getOrganization } from "#/workflows/organization/get";
  */
 export const removeOrganizationLogo = Workflow.name("organization.logo.remove")
 	.input(RemoveLogoSchema)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const current = await ctx.runWorkflow(getOrganization, { id: input.id });
 		const storageKey = current.logo;

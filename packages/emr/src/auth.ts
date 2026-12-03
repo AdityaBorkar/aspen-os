@@ -1,9 +1,9 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	allopathy: ["create", "delete", "read", "update"],
-	ayush: ["create", "delete", "read", "update"],
-	dental: ["create", "delete", "read", "update"],
-	psych: ["create", "delete", "override", "read", "update"],
-	rehab: ["create", "delete", "read", "update"],
+	ALLOPATHY: ["CREATE", "DELETE", "READ", "UPDATE"],
+	AYUSH: ["CREATE", "DELETE", "READ", "UPDATE"],
+	DENTAL: ["CREATE", "DELETE", "READ", "UPDATE"],
+	PSYCH: ["CREATE", "DELETE", "OVERRIDE", "READ", "UPDATE"],
+	REHAB: ["CREATE", "DELETE", "READ", "UPDATE"],
 });

@@ -134,8 +134,8 @@ All links are soft text FKs (no DB constraints); `leave_type`/`leave_period`/`le
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-	config: ["create", "delete", "read", "update"],
-	leave: ["approve", "create", "read", "reject", "update"],
+	CONFIG: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LEAVE: ["APPROVE", "CREATE", "READ", "REJECT", "UPDATE"],
 });
 ```
 

@@ -110,7 +110,7 @@ All cross-table links are soft text FKs (no DB constraints); invariants are work
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-	announcement: ["archive", "create", "delete", "publish", "read", "update"],
+	ANNOUNCEMENT: ["ARCHIVE", "CREATE", "DELETE", "PUBLISH", "READ", "UPDATE"],
 });
 ```
 

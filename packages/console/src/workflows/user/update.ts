@@ -12,7 +12,7 @@ export const updateUser = Workflow.name("user.update")
 			patch: UpdateUserSchema,
 		}),
 	)
-	.auth({ action: "update", resource: "user" })
+	.auth({ action: "UPDATE", resource: "USER" })
 	.handler(async (input, ctx) => {
 		const { id, patch } = input;
 		const changes: Record<string, JsonValue> = {};

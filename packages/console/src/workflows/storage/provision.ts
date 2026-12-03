@@ -8,11 +8,11 @@ import { getOrganization } from "#/workflows/organization/get";
  */
 export const provisionStorageBucket = Workflow.name("storage.provision")
 	.input(ProvisionStorageBucketSchema)
-	.auth({ action: "create", resource: "storage" })
+	.auth({ action: "CREATE", resource: "STORAGE" })
 	.handler(async (input, ctx) => {
-		await ctx.runWorkflow(getOrganization, { id: input.tenantId });
+		await ctx.runWorkflow(getOrganization, { id: input.id });
 		const bucket = await ctx.step.run("ensure-bucket", async () =>
-			ctx.storage.provisionTenantBucket(input.tenantId),
+			ctx.storage.provisionTenantBucket(input.id),
 		);
-		return { bucket, tenantId: input.tenantId };
+		return { bucket, tenantId: input.id };
 	});

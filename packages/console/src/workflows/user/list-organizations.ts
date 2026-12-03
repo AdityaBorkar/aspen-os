@@ -10,7 +10,7 @@ import { UserOrganizationFiltersSchema } from "#/schemas/organization-member";
  */
 export const listUserOrganizations = Workflow.name("user.list-organizations")
 	.input(UserOrganizationFiltersSchema)
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () =>
 			ctx.dbUnit.db
@@ -24,7 +24,7 @@ export const listUserOrganizations = Workflow.name("user.list-organizations")
 				.innerJoin(organizations, eq(members.organizationId, organizations.id))
 				.where(eq(members.userId, input.userId))
 				.orderBy(asc(organizations.name))
-				.limit(input.limit ?? 50)
-				.offset(input.offset ?? 0),
+				.limit(input.limit)
+				.offset(input.offset),
 		),
 	);

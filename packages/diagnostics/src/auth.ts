@@ -1,5 +1,5 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	diagnostics: ["authorize", "create", "delete", "read", "update"],
+	DIAGNOSTICS: ["AUTHORIZE", "CREATE", "DELETE", "READ", "UPDATE"],
 });

@@ -87,13 +87,13 @@ Onboarding, promotion, transfer, separation are first-class tracks (`employee_on
 
 ```ts title="src/auth.ts"
 export const acl = defineAcl({
-	employee: ["create", "delete", "read", "update"],
-	hrPermission: ["create", "delete", "read", "update"],
-	hrRole: ["create", "delete", "read", "update"],
-	hrUser: ["create", "delete", "read", "update"],
-	lifecycle: ["approve", "create", "read", "reject", "update"],
-	position: ["create", "delete", "read", "update"],
-	config: ["create", "delete", "read", "update"],
+	EMPLOYEE: ["CREATE", "DELETE", "READ", "UPDATE"],
+	HR_PERMISSION: ["CREATE", "DELETE", "READ", "UPDATE"],
+	HR_ROLE: ["CREATE", "DELETE", "READ", "UPDATE"],
+	HR_USER: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LIFECYCLE: ["APPROVE", "CREATE", "READ", "REJECT", "UPDATE"],
+	POSITION: ["CREATE", "DELETE", "READ", "UPDATE"],
+	CONFIG: ["CREATE", "DELETE", "READ", "UPDATE"],
 });
 ```
 

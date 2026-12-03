@@ -22,6 +22,7 @@ import type {
 	TypedWorkflowFactory,
 	TypedWorkflowName,
 	WorkflowAuthRequirement,
+	WorkflowAuthRequirements,
 	WorkflowConfig,
 	WorkflowContext,
 	WorkflowInstance,
@@ -183,7 +184,9 @@ export class Workflow<
 	TOutput,
 	TSchemasOrDefs = Record<string, never>,
 > implements WorkflowInstance<TInput, TOutput, TSchemasOrDefs> {
-	readonly auth?: WorkflowAuthRequirement<TSchemasOrDefs>;
+	readonly auth?:
+		| WorkflowAuthRequirement<TSchemasOrDefs>
+		| WorkflowAuthRequirements<TSchemasOrDefs>;
 	/**
 	 * Public so workflows can run each other inline via `ctx.runWorkflow()`;
 	 * prefer `run()` (durable run row + input validation + auth) for top-level calls.
@@ -241,7 +244,7 @@ export function createWorkflow<TDefs>(): TypedWorkflowFactory<TDefs> {
 /** Shared runtime for `Workflow.name` and every defs-bound factory. */
 function baseWorkflowNameBuilder(workflowName: string) {
 	return {
-		auth(requirement: WorkflowAuthRequirement) {
+		auth(requirement: WorkflowAuthRequirement | WorkflowAuthRequirements) {
 			return {
 				handler<TIn, TOut>(
 					fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
@@ -277,7 +280,7 @@ function baseWorkflowNameBuilder(workflowName: string) {
 		input<TSchema extends StandardSchema>(schema: TSchema) {
 			type TIn = InferSchemaOutput<TSchema>;
 			return {
-				auth(requirement: WorkflowAuthRequirement) {
+				auth(requirement: WorkflowAuthRequirement | WorkflowAuthRequirements) {
 					return {
 						handler<TOut>(
 							fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
@@ -403,21 +406,23 @@ export class WorkflowEngine {
 	 */
 	private async assertAuthorized(
 		workflowName: string,
-		requirement: WorkflowAuthRequirement<any>,
+		requirement: WorkflowAuthRequirement<any> | WorkflowAuthRequirements<any>,
 		store: Context,
 	): Promise<void> {
-		const { action, resource } = requirement;
+		const requirements = Array.isArray(requirement) ? requirement : [requirement];
 		const { actorId } = store;
 		if (!actorId) {
 			return;
 		}
-		const allowed = await store.auth.hasPermission({
-			permissions: { [resource]: [action] },
-			userId: actorId,
-		});
+		const permissions: Record<string, string[]> = {};
+		for (const { action, resource } of requirements) {
+			permissions[resource] = [...(permissions[resource] ?? []), action];
+		}
+		const allowed = await store.auth.hasPermission({ permissions, userId: actorId });
 		if (!allowed) {
+			const missing = requirements.map(({ action, resource }) => `${resource}:${action}`);
 			throw new ForbiddenError(
-				`Actor "${actorId}" lacks ${resource}:${action} for workflow "${workflowName}"`,
+				`Actor "${actorId}" lacks ${missing.join(", ")} for workflow "${workflowName}"`,
 			);
 		}
 	}

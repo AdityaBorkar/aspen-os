@@ -7,18 +7,18 @@ import { organizationCompanion } from "#/definitions/db";
 import { Workflow } from "#/definitions/workflow";
 import { escapeLikeTerm } from "#/lib/utils";
 import { OrganizationFiltersSchema } from "#/types";
-import { organizationProjection } from "#/workflows/organization/projection";
+import { organizationProjection } from "#/workflows/utils";
 
 export const listOrganizations = Workflow.name("organization.list")
 	.input(
 		z.object({
-			filters: z.optional(OrganizationFiltersSchema),
+			filters: OrganizationFiltersSchema,
 		}),
 	)
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
-			const parsed = input.filters ?? {};
+			const parsed = input.filters;
 			const conditions: SQL[] = [];
 			if (parsed.status) {
 				conditions.push(eq(organizationCompanion.status, parsed.status));
@@ -46,7 +46,7 @@ export const listOrganizations = Workflow.name("organization.list")
 				.leftJoin(organizationCompanion, eq(organizationCompanion.id, organizations.id))
 				.where(whereClause)
 				.orderBy(asc(organizations.name))
-				.limit(parsed.limit ?? 50)
-				.offset(parsed.offset ?? 0);
+				.limit(parsed.limit)
+				.offset(parsed.offset);
 		}),
 	);

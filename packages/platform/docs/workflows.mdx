@@ -32,17 +32,28 @@ await myWorkflow.run({ id: "123" }, { actorId: "user-1" }); // inside or outside
 
 ## Authorization
 
-Declare the ACL a workflow needs with `.auth()` — before the run starts, the engine asks the platform `AuthUnit` whether the actor holds it. Denied actors get a `ForbiddenError` and no run row is recorded. Actor-less runs (schedules, pubsub handlers, system work) run as the platform itself and bypass the check.
+Declare the ACL a workflow needs with `.auth()` — before the run starts, the engine asks the platform `AuthUnit` whether the actor holds it. Denied actors get a `ForbiddenError` and no run row is recorded. Actor-less runs (schedules, pubsub handlers, system work) run as the platform itself and bypass the check. ACL resources and actions are always UPPERCASE.
 
 ```ts
 const createTenant = Workflow.name("tenant.create")
 	.input(ProvisionTenantSchema)
-	.auth({ action: "create", resource: "tenant" })
+	.auth({ action: "CREATE", resource: "TENANT" })
 	.handler(async (input, ctx) => {
 		// ...
 	});
 
-await createTenant.run(input, { actorId: "user-1" }); // 403 unless user-1 may tenant:create
+// Several permissions at once: the actor must hold every listed one (AND).
+const sensitive = Workflow.name("tenant.rotate")
+	.input(RotateSchema)
+	.auth([
+		{ action: "READ", resource: "TENANT" },
+		{ action: "UPDATE", resource: "TENANT" },
+	])
+	.handler(async (input, ctx) => {
+		// ...
+	});
+
+await createTenant.run(input, { actorId: "user-1" }); // 403 unless user-1 may TENANT:CREATE
 ```
 
 Permissions come from module role grants (`defineRoles` in a module's `auth.ts`, merged at `$prepareInfra`); unknown resources or actions throw during preparation, and unknown, role-less, or ungranted users deny.

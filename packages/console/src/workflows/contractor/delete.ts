@@ -13,14 +13,14 @@ import { getContractor } from "#/workflows/contractor/get";
  */
 export const deleteContractor = Workflow.name("contractor.delete")
 	.input(z.object({ id: IdSchema }))
-	.auth({ action: "delete", resource: "contractor" })
+	.auth({ action: "DELETE", resource: "CONTRACTOR" })
 	.handler(async (input, ctx) => {
 		const { id } = input;
 		const current = await ctx.runWorkflow(getContractor, { id });
 		await ctx.step.run("unassign-organizations", async () => {
 			await ctx.dbUnit.db
 				.update(organizationCompanion)
-				.set({ contractor_id: null, updated_at: new Date() })
+				.set({ contractor_id: null })
 				.where(eq(organizationCompanion.contractor_id, id));
 		});
 		await ctx.step.run("delete-contractor", async () => {

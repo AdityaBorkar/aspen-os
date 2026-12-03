@@ -144,6 +144,9 @@ export interface WorkflowContext<TSchemasOrDefs = Record<string, never>> {
  * platform `AuthUnit` role grants. Runs without an actor (schedules, pubsub
  * handlers, system work) bypass the check.
  *
+ * Pass an array to require several permissions at once; the actor must hold
+ * every listed permission (AND). A single object stays shorthand for one.
+ *
  * Bound to a module `defs` object, `resource` completes from
  * `defs.auth.acl` keys and `action` from that resource's actions:
  * `WorkflowAuthRequirement<typeof defs>`. Unbound (no type argument) it stays
@@ -160,8 +163,14 @@ export type WorkflowAuthRequirement<TDefs = unknown> = [WorkflowResources<TDefs>
 				};
 			}[WorkflowResources<TDefs>];
 
+/**
+ * Array form of `.auth()`: every listed permission is required (AND).
+ * Accepts the empty array (no requirement, same as omitting `.auth()`).
+ */
+export type WorkflowAuthRequirements<TDefs = unknown> = readonly WorkflowAuthRequirement<TDefs>[];
+
 export interface WorkflowConfig<TInput, TOutput, TSchemasOrDefs = Record<string, never>> {
-	auth?: WorkflowAuthRequirement<TSchemasOrDefs>;
+	auth?: WorkflowAuthRequirement<TSchemasOrDefs> | WorkflowAuthRequirements<TSchemasOrDefs>;
 	handler: (input: TInput, ctx: WorkflowContext<TSchemasOrDefs>) => Promise<TOutput>;
 	name: string;
 	schema?: StandardSchema<unknown, TInput>;
@@ -172,7 +181,7 @@ export interface RunOptions extends ContextOverrides {
 }
 
 export interface WorkflowInstance<TInput, TOutput, TDefs = unknown> {
-	readonly auth?: WorkflowAuthRequirement<TDefs>;
+	readonly auth?: WorkflowAuthRequirement<TDefs> | WorkflowAuthRequirements<TDefs>;
 	readonly handler: (input: TInput, ctx: WorkflowContext<any>) => Promise<TOutput>;
 	readonly name: string;
 	readonly schema?: StandardSchema<unknown, TInput>;
@@ -204,6 +213,7 @@ export interface TypedWorkflowInput<TIn, TDefs> {
 		action: WorkflowActions<TDefs, TResource>;
 		resource: TResource;
 	}): TypedWorkflowHandler<TIn, TDefs>;
+	auth(requirements: WorkflowAuthRequirements<TDefs>): TypedWorkflowHandler<TIn, TDefs>;
 	handler<TOut>(
 		fn: (input: TIn, ctx: WorkflowContext<TDefs>) => Promise<TOut>,
 	): WorkflowInstance<TIn, TOut, TDefs>;
@@ -214,6 +224,7 @@ export interface TypedWorkflowName<TDefs> {
 		action: WorkflowActions<TDefs, TResource>;
 		resource: TResource;
 	}): TypedWorkflowAuthThen<TDefs>;
+	auth(requirements: WorkflowAuthRequirements<TDefs>): TypedWorkflowAuthThen<TDefs>;
 	handler<TIn, TOut>(
 		fn: (input: TIn, ctx: WorkflowContext<TDefs>) => Promise<TOut>,
 	): WorkflowInstance<TIn, TOut, TDefs>;

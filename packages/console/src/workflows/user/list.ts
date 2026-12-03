@@ -8,13 +8,13 @@ import { UserFiltersSchema } from "#/types";
 export const listUsers = Workflow.name("user.list")
 	.input(
 		z.object({
-			filters: z.optional(UserFiltersSchema),
+			filters: UserFiltersSchema,
 		}),
 	)
-	.auth({ action: "read", resource: "user" })
+	.auth({ action: "READ", resource: "USER" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
-			const parsed = input.filters ?? {};
+			const parsed = input.filters;
 			return ctx.dbUnit.db
 				.select({
 					createdAt: users.createdAt,
@@ -25,7 +25,7 @@ export const listUsers = Workflow.name("user.list")
 				})
 				.from(users)
 				.orderBy(asc(users.name))
-				.limit(parsed.limit ?? 50)
-				.offset(parsed.offset ?? 0);
+				.limit(parsed.limit)
+				.offset(parsed.offset);
 		}),
 	);

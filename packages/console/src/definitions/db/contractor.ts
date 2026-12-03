@@ -18,7 +18,10 @@ export const contractor = pgTable(
 		name: text().notNull(),
 		notes: text(),
 		phone: text(),
-		updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+		updated_at: timestamp({ withTimezone: true })
+			.notNull()
+			.defaultNow()
+			.$onUpdate(() => new Date()),
 	},
 	(table) => [
 		index("idx_contractor_email").on(table.email),

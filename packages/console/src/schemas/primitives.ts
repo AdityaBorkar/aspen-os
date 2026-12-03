@@ -1,11 +1,5 @@
 import { z } from "zod";
 
-export {
-	EmailSchema,
-	HexColorSchema,
-	IdSchema,
-	NameSchema,
-	SlugSchema,
-} from "@aspen-os/platform/server";
-export const LimitSchema = z.optional(z.number().int());
-export const OffsetSchema = z.optional(z.number().int());
+export { HexColorSchema, IdSchema, NameSchema, SlugSchema } from "@aspen-os/platform/server";
+export const LimitSchema = z.number().int().min(1).max(500).optional().default(50);
+export const OffsetSchema = z.number().int().min(0).optional().default(0);

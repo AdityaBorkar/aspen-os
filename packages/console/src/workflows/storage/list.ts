@@ -30,10 +30,10 @@ function bucketRank(kind: StorageBucketRow["kind"]): number {
 export const listStorageBuckets = Workflow.name("storage.list")
 	.input(
 		z.object({
-			filters: z.optional(StorageBucketFiltersSchema),
+			filters: StorageBucketFiltersSchema,
 		}),
 	)
-	.auth({ action: "read", resource: "storage" })
+	.auth({ action: "READ", resource: "STORAGE" })
 	.handler(async (input, ctx): Promise<StorageBucketRow[]> => {
 		const { storage } = ctx;
 		const tenants = await ctx.step.run("query-tenants", async () =>
@@ -139,7 +139,8 @@ export const listStorageBuckets = Workflow.name("storage.list")
 			return probed;
 		});
 
-		const search = input.filters?.search?.trim().toLowerCase();
+		const parsed = input.filters;
+		const search = parsed.search?.trim().toLowerCase();
 		const filtered = search
 			? rows.filter((row) =>
 					[row.bucket, row.tenantName ?? "", row.tenantSlug ?? ""]
@@ -148,7 +149,7 @@ export const listStorageBuckets = Workflow.name("storage.list")
 						.includes(search),
 				)
 			: rows;
-		const offset = input.filters?.offset ?? 0;
-		const limit = input.filters?.limit ?? 200;
+		const { offset } = parsed;
+		const { limit } = parsed;
 		return filtered.slice(offset, offset + limit);
 	});

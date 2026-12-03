@@ -1,13 +1,13 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	address: ["create", "delete", "read", "update"],
-	connection: ["check", "create", "delete", "read", "rotate_credential", "update"],
-	contact: ["create", "delete", "read", "update"],
-	entity: ["create", "delete", "read", "update"],
-	label: ["apply", "create", "delete", "read", "remove", "update"],
-	orgBranch: ["create", "read", "update"],
-	paymentMethod: ["activate", "create", "deactivate", "delete", "read", "set_primary", "update"],
-	setting: ["read", "update"],
-	unitOfMeasure: ["create", "delete", "read", "update"],
+	ADDRESS: ["CREATE", "DELETE", "READ", "UPDATE"],
+	CONNECTION: ["CHECK", "CREATE", "DELETE", "READ", "ROTATE_CREDENTIAL", "UPDATE"],
+	CONTACT: ["CREATE", "DELETE", "READ", "UPDATE"],
+	ENTITY: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LABEL: ["APPLY", "CREATE", "DELETE", "READ", "REMOVE", "UPDATE"],
+	ORG_BRANCH: ["CREATE", "READ", "UPDATE"],
+	PAYMENT_METHOD: ["ACTIVATE", "CREATE", "DEACTIVATE", "DELETE", "READ", "SET_PRIMARY", "UPDATE"],
+	SETTING: ["READ", "UPDATE"],
+	UNIT_OF_MEASURE: ["CREATE", "DELETE", "READ", "UPDATE"],
 });

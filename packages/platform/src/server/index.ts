@@ -100,6 +100,7 @@ export {
 	Workflow,
 	type WorkflowActions,
 	type WorkflowAuthRequirement,
+	type WorkflowAuthRequirements,
 	type WorkflowConfig,
 	type WorkflowContext,
 	type WorkflowDefsConstraint,

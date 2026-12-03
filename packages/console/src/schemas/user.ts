@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 import { LimitSchema, NameSchema, OffsetSchema } from "#/schemas/primitives";
+import { EmailSchema, PasswordSchema } from "#/schemas/utils";
 
 export const CreateUserSchema = z.object({
-	email: z.string(),
+	email: EmailSchema,
 	name: NameSchema,
-	password: z.string(),
+	password: PasswordSchema,
 });
 export type CreateUserInput = z.infer<typeof CreateUserSchema>;
 export const UpdateUserSchema = z.object({

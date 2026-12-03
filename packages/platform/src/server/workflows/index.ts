@@ -17,6 +17,7 @@ export type {
 	TypedWorkflowName,
 	WorkflowActions,
 	WorkflowAuthRequirement,
+	WorkflowAuthRequirements,
 	WorkflowConfig,
 	WorkflowContext,
 	WorkflowDefsConstraint,

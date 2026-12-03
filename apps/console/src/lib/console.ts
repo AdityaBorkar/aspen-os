@@ -188,7 +188,9 @@ export async function listOrganizationMembers(
 ): Promise<OrganizationMemberDto[]> {
 	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
-		platform.console.users.listMembers.run({ limit: 200, offset: 0, organizationId }),
+		platform.console.organizations.members.list.run({
+			filters: { limit: 200, offset: 0, organizationId },
+		}),
 	);
 	return serialize(rows);
 }
@@ -204,7 +206,9 @@ export async function addOrganizationMember(input: {
 	role: "admin" | "member";
 }): Promise<OrganizationMemberDto> {
 	const platform = await getConsolePlatform();
-	const result = await platform.run("$global", () => platform.console.users.addMember.run(input));
+	const result = await platform.run("$global", () =>
+		platform.console.organizations.members.add.run(input),
+	);
 	return serialize(result);
 }
 
@@ -215,7 +219,7 @@ export async function updateOrganizationMember(
 ): Promise<OrganizationMemberDto> {
 	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
-		platform.console.users.updateMember.run({ organizationId, role, userId }),
+		platform.console.organizations.members.update.run({ organizationId, role, userId }),
 	);
 	return serialize(result);
 }
@@ -223,7 +227,7 @@ export async function updateOrganizationMember(
 export async function removeOrganizationMember(organizationId: string, userId: string) {
 	const platform = await getConsolePlatform();
 	await platform.run("$global", () =>
-		platform.console.users.removeMember.run({ organizationId, userId }),
+		platform.console.organizations.members.remove.run({ organizationId, userId }),
 	);
 	return { removed: true };
 }

@@ -65,7 +65,7 @@ Logo bytes always go through the Storage unit (`logos/organization/<id>/<file>`,
 
 ```ts
 // Server-side upload (bytes in workflow, Storage upload + DB reference in one call)
-await p.console.organizations.uploadLogo({
+await p.console.organizations.logos.upload({
 	id: orgId,
 	fileName: "logo.png",
 	contentType: "image/png",
@@ -73,23 +73,22 @@ await p.console.organizations.uploadLogo({
 });
 
 // Direct-to-Storage upload (client PUTs bytes, then attaches the key)
-const { key, uploadUrl } = await p.console.organizations.issueLogoUploadUrl({
+const { key, uploadUrl } = await p.console.organizations.logos.issueUploadUrl({
 	id: orgId,
 	fileName: "logo.png",
 	contentType: "image/png",
 });
 await fetch(uploadUrl, { method: "PUT", body: buffer, headers: { "Content-Type": "image/png" } });
-await p.console.organizations.attachLogo({ id: orgId, storageKey: key });
+await p.console.organizations.logos.attach({ id: orgId, storageKey: key });
 
 // Display + removal
-const { url } = await p.console.organizations.getLogoUrl({ id: orgId });
-await p.console.organizations.removeLogo({ id: orgId });
+const { url } = await p.console.organizations.logos.getUrl({ id: orgId });
+await p.console.organizations.logos.remove({ id: orgId });
 ```
 
 ### Users
 
-Users plus organization membership. Members are users joined to an
-organization (`admin` or `member` role); membership calls are org-scoped.
+Users plus their organization memberships (`user.listOrganizations`).
 
 ```ts
 await p.console.users.create({
@@ -101,21 +100,29 @@ const users = await p.console.users.list({ filters: { limit: 50, offset: 0 } });
 const user = await p.console.users.get({ id: userId });
 await p.console.users.update({ id: userId, patch: { name } });
 await p.console.users.delete({ id: userId }); // also removes memberships
+const mine = await p.console.users.listOrganizations({ userId, limit: 50, offset: 0 });
+```
 
-// Membership (organization-scoped)
-await p.console.users.addMember({ organizationId, userId }); // existing user
-await p.console.users.addMember({
+### Organization members
+
+Members are users joined to an organization (`admin` or `member` role);
+membership calls are org-scoped under `organizations.members`.
+
+```ts
+await p.console.organizations.members.add({ organizationId, userId }); // existing user
+await p.console.organizations.members.add({
 	organizationId,
 	email: "field@acme.com",
 	name: "Field",
 	password: "secret",
 	role: "member",
 }); // or create-and-add in one call
-const members = await p.console.users.listMembers({ organizationId, limit: 50, offset: 0 });
-const member = await p.console.users.getMember({ organizationId, userId });
-await p.console.users.updateMember({ organizationId, userId, role: "admin" });
-await p.console.users.removeMember({ organizationId, userId }); // keeps the auth user
-const mine = await p.console.users.listOrganizations({ userId, limit: 50, offset: 0 });
+const members = await p.console.organizations.members.list({
+	filters: { organizationId, limit: 50, offset: 0 },
+});
+const member = await p.console.organizations.members.get({ organizationId, userId });
+await p.console.organizations.members.update({ organizationId, userId, role: "admin" });
+await p.console.organizations.members.remove({ organizationId, userId }); // keeps the auth user
 ```
 
 ### Contractors

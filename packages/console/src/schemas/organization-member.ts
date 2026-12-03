@@ -1,15 +1,34 @@
 import { z } from "zod";
 
 import { IdSchema, LimitSchema, NameSchema, OffsetSchema } from "#/schemas/primitives";
+import { EmailSchema, PasswordSchema } from "#/schemas/utils";
 
 export const OrganizationMemberRoleSchema = z.enum(["admin", "member"]);
 export type OrganizationMemberRole = z.infer<typeof OrganizationMemberRoleSchema>;
 
+export interface OrganizationMemberRow {
+	createdAt: Date;
+	email: string;
+	id: string;
+	name: string;
+	role: string;
+	userId: string;
+}
+
+export interface OrganizationMemberDto {
+	createdAt: string;
+	email: string;
+	id: string;
+	name: string;
+	role: string;
+	userId: string;
+}
+
 export const AddOrganizationMemberSchema = z.object({
-	email: z.optional(z.string().email("Enter a valid email address")),
+	email: z.optional(EmailSchema),
 	name: z.optional(NameSchema),
 	organizationId: IdSchema,
-	password: z.optional(z.string().min(8, "Password must be at least 8 characters")),
+	password: z.optional(PasswordSchema),
 	role: OrganizationMemberRoleSchema,
 	userId: z.optional(IdSchema),
 });
@@ -24,7 +43,7 @@ export type UpdateOrganizationMemberInput = z.infer<typeof UpdateOrganizationMem
 
 export const OrganizationMemberKeySchema = z.object({
 	organizationId: IdSchema,
-	userId: z.string().min(1, "User ID is required"),
+	userId: IdSchema,
 });
 export type OrganizationMemberKey = z.infer<typeof OrganizationMemberKeySchema>;
 

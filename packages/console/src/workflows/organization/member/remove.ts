@@ -4,9 +4,9 @@ import { and, eq } from "drizzle-orm";
 import { Workflow } from "#/definitions/workflow";
 import { OrganizationMemberKeySchema } from "#/schemas/organization-member";
 
-export const removeOrganizationMember = Workflow.name("user.member.remove")
+export const removeOrganizationMember = Workflow.name("organization.member.remove")
 	.input(OrganizationMemberKeySchema)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const { organizationId, userId } = input;
 		const [current] = await ctx.step.run("fetch-current", async () =>

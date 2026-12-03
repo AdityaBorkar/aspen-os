@@ -17,7 +17,7 @@ export const OrganizationBrandingSettingsSchema = z.object({
 export type OrganizationBrandingSettings = z.infer<typeof OrganizationBrandingSettingsSchema>;
 
 export const CreateOrganizationSchema = z.object({
-	contractorId: z.optional(z.nullable(z.string())),
+	contractorId: z.optional(z.nullable(IdSchema)),
 	logo: z.optional(z.nullable(LogoStorageKeySchema)),
 	name: NameSchema,
 	plan: z.optional(z.nullable(z.string())),
@@ -28,7 +28,7 @@ export type CreateOrganizationInput = z.infer<typeof CreateOrganizationSchema>;
 
 export const UpdateOrganizationSchema = z.object({
 	branding: z.optional(z.nullable(OrganizationBrandingSettingsSchema)),
-	contractorId: z.optional(z.nullable(z.string())),
+	contractorId: z.optional(z.nullable(IdSchema)),
 	logo: z.optional(z.nullable(LogoStorageKeySchema)),
 	name: z.optional(NameSchema),
 	plan: z.optional(z.nullable(z.string())),
@@ -39,7 +39,7 @@ export const UpdateOrganizationSchema = z.object({
 export type UpdateOrganizationInput = z.infer<typeof UpdateOrganizationSchema>;
 
 export const OrganizationFiltersSchema = z.object({
-	contractorId: z.optional(z.string()),
+	contractorId: z.optional(IdSchema),
 	limit: LimitSchema,
 	offset: OffsetSchema,
 	plan: z.optional(z.string()),

@@ -9,7 +9,7 @@ import { getOrganization } from "#/workflows/organization/get";
 
 export const createOrganization = Workflow.name("organization.create")
 	.input(CreateOrganizationSchema)
-	.auth({ action: "create", resource: "organization" })
+	.auth({ action: "CREATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		if (input.contractorId) {
 			await requireContractor(ctx, input.contractorId);

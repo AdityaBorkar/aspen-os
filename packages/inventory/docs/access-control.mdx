@@ -9,17 +9,17 @@ Defined in `src/auth.ts` via `defineAcl` and merged by the platform at
 
 | Resource         | Actions                                                 |
 | ---------------- | ------------------------------------------------------- |
-| `warehouse`      | `create`, `read`, `update`, `disable`                   |
-| `warehouseType`  | `create`, `read`, `update`, `disable`                   |
-| `stockEntry`     | `create`, `read`, `update`, `submit`, `cancel`, `amend` |
-| `stockLedger`    | `read`                                                  |
-| `reconciliation` | `create`, `read`, `update`, `submit`, `cancel`          |
-| `reservation`    | `create`, `read`, `consume`, `release`, `cancel`        |
-| `pickList`       | `create`, `read`, `update`, `submit`, `cancel`          |
-| `putawayRule`    | `create`, `read`, `update`, `disable`                   |
-| `serial`         | `create`, `read`, `deliver`, `expire`, `cancel`         |
-| `batch`          | `create`, `read`, `update`, `split`, `move`, `expire`   |
-| `setting`        | `read`, `update`                                        |
+| `WAREHOUSE`      | `CREATE`, `READ`, `UPDATE`, `DISABLE`                   |
+| `WAREHOUSE_TYPE`  | `CREATE`, `READ`, `UPDATE`, `DISABLE`                   |
+| `STOCK_ENTRY`     | `CREATE`, `READ`, `UPDATE`, `SUBMIT`, `CANCEL`, `AMEND` |
+| `STOCK_LEDGER`    | `READ`                                                  |
+| `RECONCILIATION` | `CREATE`, `READ`, `UPDATE`, `SUBMIT`, `CANCEL`          |
+| `RESERVATION`    | `CREATE`, `READ`, `CONSUME`, `RELEASE`, `CANCEL`        |
+| `PICK_LIST`       | `CREATE`, `READ`, `UPDATE`, `SUBMIT`, `CANCEL`          |
+| `PUTAWAY_RULE`    | `CREATE`, `READ`, `UPDATE`, `DISABLE`                   |
+| `SERIAL`         | `CREATE`, `READ`, `DELIVER`, `EXPIRE`, `CANCEL`         |
+| `BATCH`          | `CREATE`, `READ`, `UPDATE`, `SPLIT`, `MOVE`, `EXPIRE`   |
+| `SETTING`        | `READ`, `UPDATE`                                        |
 
 There are no hard deletes anywhere: warehouses, types, and rules use
 `disable`; documents use `cancel` (counter-ledger, never row deletion).

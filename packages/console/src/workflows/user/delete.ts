@@ -8,7 +8,7 @@ import { getUser } from "#/workflows/user/get";
 
 export const deleteUser = Workflow.name("user.delete")
 	.input(z.object({ id: IdSchema }))
-	.auth({ action: "delete", resource: "user" })
+	.auth({ action: "DELETE", resource: "USER" })
 	.handler(async (input, ctx) => {
 		const { id } = input;
 		const previous = await ctx.runWorkflow(getUser, { id });

@@ -1,5 +1,7 @@
 import type { FileObject, StorageUnit } from "@aspen-os/platform/server";
 
+import { FILE_NAME_SEPARATOR_PATTERN } from "#/lib/constants";
+
 export type FileUploadBody = Buffer | ReadableStream | string;
 
 /** Accept workflow file input as bytes: pass through Buffer/stream, decode data-URL strings. */
@@ -27,7 +29,7 @@ interface ComputeFileKeyInput {
 
 export function sanitizeFileName(fileName: string, fallback = "file"): string {
 	const withoutPaths = fileName
-		.replaceAll(/[\\/]+/g, "_")
+		.replaceAll(FILE_NAME_SEPARATOR_PATTERN, "_")
 		.replaceAll("\0", "")
 		.trim();
 	const collapsed = withoutPaths.replaceAll(/\s+/g, "-");

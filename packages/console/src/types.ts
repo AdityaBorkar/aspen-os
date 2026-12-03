@@ -1,4 +1,5 @@
 export type {
+	AddOrganizationMemberInput,
 	AttachLogoInput,
 	ContractorFilters,
 	CreateContractorInput,
@@ -11,17 +12,24 @@ export type {
 	OrganizationBrandingSettings,
 	OrganizationFilters,
 	UserFilters,
+	OrganizationMemberDto,
+	OrganizationMemberFilters,
+	UserOrganizationFilters,
+	OrganizationMemberKey,
+	OrganizationMemberRole,
+	OrganizationMemberRow,
 	ProvisionStorageBucketInput,
 	RemoveLogoInput,
 	StorageBucketFilters,
 	StorageBucketKind,
-	OrganizationMemberRole,
 	UpdateContractorInput,
 	UpdateOrganizationInput,
+	UpdateOrganizationMemberInput,
 	UpdateUserInput,
 	UploadLogoInput,
 } from "#/schemas";
 export {
+	AddOrganizationMemberSchema,
 	AttachLogoSchema,
 	ContractorFiltersSchema,
 	CreateContractorSchema,
@@ -44,7 +52,10 @@ export {
 	OrganizationBrandingSettingsSchema,
 	OrganizationFiltersSchema,
 	UserFiltersSchema,
+	OrganizationMemberFiltersSchema,
+	OrganizationMemberKeySchema,
 	OrganizationMemberRoleSchema,
+	PasswordSchema,
 	ProvisionStorageBucketSchema,
 	RemoveLogoSchema,
 	SlugSchema,
@@ -53,27 +64,14 @@ export {
 	OrganizationStatusSchema,
 	UpdateContractorSchema,
 	UpdateOrganizationSchema,
+	UpdateOrganizationMemberSchema,
 	UpdateUserSchema,
 	UploadLogoSchema,
-} from "#/schemas";
-export type {
-	AddOrganizationMemberInput,
-	OrganizationMemberFilters,
-	UserOrganizationFilters,
-	OrganizationMemberKey,
-	UpdateOrganizationMemberInput,
-} from "#/schemas/organization-member";
-export {
-	AddOrganizationMemberSchema,
-	OrganizationMemberFiltersSchema,
 	UserOrganizationFiltersSchema,
-	OrganizationMemberKeySchema,
-	UpdateOrganizationMemberSchema,
-} from "#/schemas/organization-member";
+} from "#/schemas";
 export type { Contractor, NewContractor } from "#/definitions/db/contractor";
 export type {
 	OrganizationCompanion,
 	NewOrganizationCompanion,
 } from "#/definitions/db/organization";
-export type { OrganizationMemberDto, OrganizationMemberRow } from "#/lib/organization-member";
 export type { OrganizationStatus } from "#/lib/constants";

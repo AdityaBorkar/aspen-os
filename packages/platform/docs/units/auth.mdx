@@ -58,7 +58,7 @@ await p.auth.service.handler(request); // equivalent — raw betterAuth instance
 
 ```ts
 import { defineAcl } from "@aspen-os/platform/server";
-const acl = defineAcl({ connection: ["create", "update", "archive", "restore"] });
+const acl = defineAcl({ CONNECTION: ["CREATE", "UPDATE", "ARCHIVE", "RESTORE"] });
 ```
 
 <Callout type="info">

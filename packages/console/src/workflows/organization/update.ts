@@ -16,7 +16,7 @@ export const updateOrganization = Workflow.name("organization.update")
 			patch: UpdateOrganizationSchema,
 		}),
 	)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const { id, patch } = input;
 		const current = await ctx.runWorkflow(getOrganization, { id });
@@ -50,6 +50,7 @@ export const updateOrganization = Workflow.name("organization.update")
 		} else if (suspendedReason !== undefined) {
 			suspension.suspended_reason = suspendedReason;
 		}
+		const companionPatch = { ...companionData, ...suspension };
 		await ctx.step.run("update-record", async () => {
 			if (Object.keys(organizationData).length > 0) {
 				await ctx.dbUnit.db
@@ -57,13 +58,16 @@ export const updateOrganization = Workflow.name("organization.update")
 					.set(organizationData)
 					.where(eq(organizations.id, id));
 			}
-			const [companion] = await ctx.dbUnit.db
-				.update(organizationCompanion)
-				.set({ ...companionData, ...suspension, updated_at: new Date() })
-				.where(eq(organizationCompanion.id, id))
-				.returning();
-			if (!companion) {
-				throw new Error(`Organization with id "${id}" not found.`);
+			// `updated_at` auto-bumps via $onUpdate; skip when there is nothing else to set.
+			if (Object.keys(companionPatch).length > 0) {
+				const [companion] = await ctx.dbUnit.db
+					.update(organizationCompanion)
+					.set(companionPatch)
+					.where(eq(organizationCompanion.id, id))
+					.returning();
+				if (!companion) {
+					throw new Error(`Organization with id "${id}" not found.`);
+				}
 			}
 		});
 		const updated = await ctx.runWorkflow(getOrganization, { id }, { stepName: "fetch-updated" });

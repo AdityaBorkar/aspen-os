@@ -1,5 +1,5 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	note: ["create", "read", "update", "delete"],
+	NOTE: ["CREATE", "READ", "UPDATE", "DELETE"],
 });

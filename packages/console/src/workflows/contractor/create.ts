@@ -10,7 +10,7 @@ import { getContractor } from "#/workflows/contractor/get";
  */
 export const createContractor = Workflow.name("contractor.create")
 	.input(CreateContractorSchema)
-	.auth({ action: "create", resource: "contractor" })
+	.auth({ action: "CREATE", resource: "CONTRACTOR" })
 	.handler(async (input, ctx) => {
 		const created = await ctx.step.run("create-contractor", async () => {
 			const [row] = await ctx.dbUnit.db

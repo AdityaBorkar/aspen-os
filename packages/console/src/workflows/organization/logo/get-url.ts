@@ -13,7 +13,7 @@ import { LogoUrlSchema } from "#/schemas/logo";
  */
 export const getOrganizationLogoUrl = Workflow.name("organization.logo.get-url")
 	.input(LogoUrlSchema)
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("resolve-url", async () => {
 			const [row] = await ctx.dbUnit.db

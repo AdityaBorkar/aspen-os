@@ -392,7 +392,7 @@ await p.run("$global", async () => {
 | Static `create(config)` factory       | Always use a static factory, not `new` directly                                                                                                        |
 | `#` prefix for private fields         | `#db: DatabaseUnit \| null = null`                                                                                                                     |
 | `module.ts` holds the class           | `index.ts` only re-exports                                                                                                                             |
-| `auth.ts` holds the ACL               | `defineAcl({ resource: ["create", ...] })` (was `utils/acl.ts`)                                                                                        |
+| `auth.ts` holds the ACL               | `defineAcl({ RESOURCE: ["CREATE", ...] })` (was `utils/acl.ts`)                                                                                        |
 | `pubsub.ts` holds events              | Constants + interfaces + EventMap (was `pubsub-events.ts` / `event-map.ts`)                                                                            |
 | `db-schemas/` per entity              | One `pgTable` per file, `enums.ts` for `pgEnum`s, aggregate in `index.ts`                                                                              |
 | `workflows/` REST-style folders       | `Workflow.name("entity.action").input(...).handler(...)`, one file per workflow at `workflows/<entity>/<verb>.ts`, reusable steps in `workflow-steps/` |

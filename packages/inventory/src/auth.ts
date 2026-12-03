@@ -1,15 +1,15 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	batch: ["create", "expire", "move", "read", "split", "update"],
-	pickList: ["cancel", "create", "read", "submit", "update"],
-	putawayRule: ["create", "disable", "read", "update"],
-	reconciliation: ["cancel", "create", "read", "submit", "update"],
-	reservation: ["cancel", "consume", "create", "read", "release"],
-	serial: ["cancel", "create", "deliver", "expire", "read"],
-	setting: ["read", "update"],
-	stockEntry: ["amend", "cancel", "create", "read", "submit", "update"],
-	stockLedger: ["read"],
-	warehouse: ["create", "disable", "read", "update"],
-	warehouseType: ["create", "disable", "read", "update"],
+	BATCH: ["CREATE", "EXPIRE", "MOVE", "READ", "SPLIT", "UPDATE"],
+	PICK_LIST: ["CANCEL", "CREATE", "READ", "SUBMIT", "UPDATE"],
+	PUTAWAY_RULE: ["CREATE", "DISABLE", "READ", "UPDATE"],
+	RECONCILIATION: ["CANCEL", "CREATE", "READ", "SUBMIT", "UPDATE"],
+	RESERVATION: ["CANCEL", "CONSUME", "CREATE", "READ", "RELEASE"],
+	SERIAL: ["CANCEL", "CREATE", "DELIVER", "EXPIRE", "READ"],
+	SETTING: ["READ", "UPDATE"],
+	STOCK_ENTRY: ["AMEND", "CANCEL", "CREATE", "READ", "SUBMIT", "UPDATE"],
+	STOCK_LEDGER: ["READ"],
+	WAREHOUSE: ["CREATE", "DISABLE", "READ", "UPDATE"],
+	WAREHOUSE_TYPE: ["CREATE", "DISABLE", "READ", "UPDATE"],
 });

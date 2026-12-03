@@ -5,7 +5,7 @@ import { z } from "zod";
 import { organizationCompanion } from "#/definitions/db";
 import { Workflow } from "#/definitions/workflow";
 import { SlugSchema } from "#/types";
-import { organizationProjection } from "#/workflows/organization/projection";
+import { organizationProjection } from "#/workflows/utils";
 
 /**
  * Full organization read by slug with a left-joined companion, returning
@@ -14,7 +14,7 @@ import { organizationProjection } from "#/workflows/organization/projection";
  */
 export const getOrganizationBySlug = Workflow.name("organization.get-by-slug")
 	.input(z.object({ slug: SlugSchema }))
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async ({ slug }, ctx) => {
 		const [row] = await ctx.dbUnit.db
 			.select(organizationProjection)

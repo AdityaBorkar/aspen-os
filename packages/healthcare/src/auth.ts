@@ -1,14 +1,14 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	appointment: ["create", "delete", "read", "update"],
-	billing: ["create", "delete", "discount-approve", "read", "update"],
-	branch: ["create", "delete", "read", "update"],
-	encounter: ["create", "delete", "read", "update"],
-	facility: ["create", "delete", "read", "update"],
-	operations: ["create", "delete", "read", "update"],
-	patient: ["create", "delete", "read", "update"],
-	practitioner: ["create", "delete", "read", "update"],
-	records: ["create", "delete", "read", "update"],
-	service: ["create", "delete", "read", "update"],
+	APPOINTMENT: ["CREATE", "DELETE", "READ", "UPDATE"],
+	BILLING: ["CREATE", "DELETE", "DISCOUNT-APPROVE", "READ", "UPDATE"],
+	BRANCH: ["CREATE", "DELETE", "READ", "UPDATE"],
+	ENCOUNTER: ["CREATE", "DELETE", "READ", "UPDATE"],
+	FACILITY: ["CREATE", "DELETE", "READ", "UPDATE"],
+	OPERATIONS: ["CREATE", "DELETE", "READ", "UPDATE"],
+	PATIENT: ["CREATE", "DELETE", "READ", "UPDATE"],
+	PRACTITIONER: ["CREATE", "DELETE", "READ", "UPDATE"],
+	RECORDS: ["CREATE", "DELETE", "READ", "UPDATE"],
+	SERVICE: ["CREATE", "DELETE", "READ", "UPDATE"],
 });

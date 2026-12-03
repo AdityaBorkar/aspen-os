@@ -64,7 +64,7 @@ flowchart TB
 
 ### Organizations
 
-An organization is a better-auth `organization` row plus its `managed_organization` companion (shared `id`, PK/FK). `organizations.create` provisions the isolated tenant DB and bucket, seeds the `organization` row, and inserts the companion. Lifecycle is a plain `status` field (`onboarding`, `active`, `suspended`, `churned`) set through `update`. Contractor assignment via `addContractor`/`removeContractor` (or `update`), referencing a contractor's id. The logo lives on better-auth `organization.logo` as a Storage logical key (`logos/organization/<id>/<file>`); upload via `uploadLogo` / `issueLogoUploadUrl` + `attachLogo`, remove via `removeLogo`, display via `getLogoUrl`. The isolated database name is derived, not stored: `resolveDatabase` uses the configured `TenantResolver` or the `tenantDbPrefix_<id>` convention. `delete` removes memberships, the companion, and the organization row, and keeps the isolated database and bucket.
+An organization is a better-auth `organization` row plus its `managed_organization` companion (shared `id`, PK/FK). `organizations.create` provisions the isolated tenant DB and bucket, seeds the `organization` row, and inserts the companion. Lifecycle is a plain `status` field (`onboarding`, `active`, `suspended`, `churned`) set through `update`. Contractor assignment via `addContractor`/`removeContractor` (or `update`), referencing a contractor's id. The logo lives on better-auth `organization.logo` as a Storage logical key (`logos/organization/<id>/<file>`); upload via `logos.upload` / `logos.issueUploadUrl` + `logos.attach`, remove via `logos.remove`, display via `logos.getUrl`. The isolated database name is derived, not stored: `resolveDatabase` uses the configured `TenantResolver` or the `tenantDbPrefix_<id>` convention. `delete` removes memberships, the companion, and the organization row, and keeps the isolated database and bucket.
 
 ### Contractors
 
@@ -72,7 +72,7 @@ A contractor is a contact profile for an implementation partner — name, email,
 
 ### Users
 
-Better-auth `user` rows, plus organization membership (`members` rows: `userId` × `organizationId` × `admin`/`member` role, managed through `users.addMember/listMembers/getMember/updateMember/removeMember/listOrganizations`). Deleting a user removes its memberships and its login.
+Better-auth `user` rows, plus organization membership (`members` rows: `userId` × `organizationId` × `admin`/`member` role, managed through `organizations.members.*` (`add`/`list`/`get`/`update`/`remove`) plus `users.listOrganizations`). Deleting a user removes its memberships and its login.
 
 ## Relationships
 

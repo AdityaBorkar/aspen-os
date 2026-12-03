@@ -12,29 +12,29 @@ The DMS module declares its ACL via `defineAcl()`, which the platform merges fro
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	classField: ["create", "deactivate", "read", "update"],
-	class: ["archive", "create", "read", "update"],
-	file: ["classify", "create", "delete", "download", "read", "restore", "update"],
-	folder: ["create", "delete", "read", "update"],
-	label: ["create", "delete", "read", "update"],
-	legalHold: ["create", "read"],
-	publicLink: ["create", "delete", "read", "update"],
-	setting: ["read", "update"],
-	share: ["create", "delete", "read", "update"],
+	CLASS_FIELD: ["CREATE", "DEACTIVATE", "READ", "UPDATE"],
+	CLASS: ["ARCHIVE", "CREATE", "READ", "UPDATE"],
+	FILE: ["CLASSIFY", "CREATE", "DELETE", "DOWNLOAD", "READ", "RESTORE", "UPDATE"],
+	FOLDER: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LABEL: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LEGAL_HOLD: ["CREATE", "READ"],
+	PUBLIC_LINK: ["CREATE", "DELETE", "READ", "UPDATE"],
+	SETTING: ["READ", "UPDATE"],
+	SHARE: ["CREATE", "DELETE", "READ", "UPDATE"],
 });
 ```
 
 | Resource     | Operations                                                              |
 | ------------ | ----------------------------------------------------------------------- |
-| `file`       | `classify`, `create`, `delete`, `download`, `read`, `restore`, `update` |
-| `classField` | `create`, `deactivate`, `read`, `update`                                |
-| `class`      | `archive`, `create`, `read`, `update`                                   |
-| `folder`     | `create`, `delete`, `read`, `update`                                    |
-| `label`      | `create`, `delete`, `read`, `update`                                    |
-| `legalHold`  | `create`, `read`                                                        |
-| `publicLink` | `create`, `delete`, `read`, `update`                                    |
-| `setting`    | `read`, `update`                                                        |
-| `share`      | `create`, `delete`, `read`, `update`                                    |
+| `FILE`       | `CLASSIFY`, `CREATE`, `DELETE`, `DOWNLOAD`, `READ`, `RESTORE`, `UPDATE` |
+| `CLASS_FIELD` | `CREATE`, `DEACTIVATE`, `READ`, `UPDATE`                                |
+| `CLASS`      | `ARCHIVE`, `CREATE`, `READ`, `UPDATE`                                   |
+| `FOLDER`     | `CREATE`, `DELETE`, `READ`, `UPDATE`                                    |
+| `LABEL`      | `CREATE`, `DELETE`, `READ`, `UPDATE`                                    |
+| `LEGAL_HOLD`  | `CREATE`, `READ`                                                        |
+| `PUBLIC_LINK` | `CREATE`, `DELETE`, `READ`, `UPDATE`                                    |
+| `SETTING`    | `READ`, `UPDATE`                                                        |
+| `SHARE`      | `CREATE`, `DELETE`, `READ`, `UPDATE`                                    |
 
 ## Admin-Only Authority
 

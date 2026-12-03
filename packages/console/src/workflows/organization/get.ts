@@ -5,11 +5,11 @@ import { z } from "zod";
 import { organizationCompanion } from "#/definitions/db";
 import { Workflow } from "#/definitions/workflow";
 import { IdSchema } from "#/types";
-import { organizationProjection } from "#/workflows/organization/projection";
+import { organizationProjection } from "#/workflows/utils";
 
 export const getOrganization = Workflow.name("organization.get")
 	.input(z.object({ id: IdSchema }))
-	.auth({ action: "read", resource: "organization" })
+	.auth({ action: "READ", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const [row] = await ctx.dbUnit.db
 			.select(organizationProjection)

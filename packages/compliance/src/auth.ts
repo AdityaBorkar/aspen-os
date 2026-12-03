@@ -1,7 +1,7 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	complianceDocument: ["archive", "create", "delete", "read", "reject", "update", "verify"],
-	complianceObligation: ["activate", "create", "deactivate", "delete", "read", "update"],
-	complianceVerificationRule: ["create", "delete", "read", "update"],
+	COMPLIANCE_DOCUMENT: ["ARCHIVE", "CREATE", "DELETE", "READ", "REJECT", "UPDATE", "VERIFY"],
+	COMPLIANCE_OBLIGATION: ["ACTIVATE", "CREATE", "DEACTIVATE", "DELETE", "READ", "UPDATE"],
+	COMPLIANCE_VERIFICATION_RULE: ["CREATE", "DELETE", "READ", "UPDATE"],
 });

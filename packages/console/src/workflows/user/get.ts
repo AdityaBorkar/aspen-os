@@ -7,7 +7,7 @@ import { IdSchema } from "#/types";
 
 export const getUser = Workflow.name("user.get")
 	.input(z.object({ id: IdSchema }))
-	.auth({ action: "read", resource: "user" })
+	.auth({ action: "READ", resource: "USER" })
 	.handler(async (input, ctx) => {
 		const [result] = await ctx.dbUnit.db
 			.select({

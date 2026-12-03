@@ -9,13 +9,13 @@ import { ContractorFiltersSchema } from "#/types";
 export const listContractors = Workflow.name("contractor.list")
 	.input(
 		z.object({
-			filters: z.optional(ContractorFiltersSchema),
+			filters: ContractorFiltersSchema,
 		}),
 	)
-	.auth({ action: "read", resource: "contractor" })
+	.auth({ action: "READ", resource: "CONTRACTOR" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
-			const parsed = input.filters ?? {};
+			const parsed = input.filters;
 			const search = parsed.search?.trim();
 			const whereClause = search
 				? (() => {
@@ -41,7 +41,7 @@ export const listContractors = Workflow.name("contractor.list")
 				.from(contractor)
 				.where(whereClause)
 				.orderBy(asc(contractor.name))
-				.limit(parsed.limit ?? 50)
-				.offset(parsed.offset ?? 0);
+				.limit(parsed.limit)
+				.offset(parsed.offset);
 		}),
 	);

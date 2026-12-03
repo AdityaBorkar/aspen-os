@@ -25,10 +25,12 @@ export {
 } from "#/schemas/organization";
 export type {
 	AddOrganizationMemberInput,
+	OrganizationMemberDto,
 	OrganizationMemberFilters,
 	UserOrganizationFilters,
 	OrganizationMemberKey,
 	OrganizationMemberRole,
+	OrganizationMemberRow,
 	UpdateOrganizationMemberInput,
 } from "#/schemas/organization-member";
 export {
@@ -71,8 +73,8 @@ export {
 	RemoveLogoSchema,
 	UploadLogoSchema,
 } from "#/schemas/logo";
+export { EmailSchema, PasswordSchema } from "#/schemas/utils";
 export {
-	EmailSchema,
 	HexColorSchema,
 	IdSchema,
 	LimitSchema,

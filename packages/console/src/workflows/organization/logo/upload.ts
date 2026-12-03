@@ -2,18 +2,14 @@ import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 
 import { Workflow } from "#/definitions/workflow";
+import { LOGO_ALLOWED_CONTENT_TYPES, LOGO_KEY_PREFIX, MAX_LOGO_SIZE } from "#/lib/constants";
 import {
 	computeFileKey,
 	removeFileObject,
 	toFileUploadBody,
 	uploadFileObject,
 } from "#/lib/file-storage";
-import {
-	LOGO_ALLOWED_CONTENT_TYPES,
-	LOGO_KEY_PREFIX,
-	MAX_LOGO_SIZE,
-	UploadLogoSchema,
-} from "#/schemas/logo";
+import { UploadLogoSchema } from "#/schemas/logo";
 import { getOrganization } from "#/workflows/organization/get";
 
 /**
@@ -26,7 +22,7 @@ import { getOrganization } from "#/workflows/organization/get";
  */
 export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 	.input(UploadLogoSchema)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const current = await ctx.runWorkflow(getOrganization, { id: input.id });
 		const storageKey = computeFileKey({

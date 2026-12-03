@@ -1,20 +1,4 @@
-export interface OrganizationMemberRow {
-	createdAt: Date;
-	email: string;
-	id: string;
-	name: string;
-	role: string;
-	userId: string;
-}
-
-export interface OrganizationMemberDto {
-	createdAt: string;
-	email: string;
-	id: string;
-	name: string;
-	role: string;
-	userId: string;
-}
+import type { OrganizationMemberDto, OrganizationMemberRow } from "#/schemas/organization-member";
 
 /**
  * Single mapper for organization members. `createdAt` is serialized to ISO here

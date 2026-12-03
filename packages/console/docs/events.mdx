@@ -41,9 +41,9 @@ Every event carries the same auto-filled fields alongside the payload:
 | `contractor.created`      | `contractors.create`                                 |
 | `contractor.updated`      | `contractors.update`                                 |
 | `contractor.deleted`      | `contractors.delete`                                 |
-| `organization_member.created` | `users.addMember`                                |
-| `organization_member.updated` | `users.updateMember`                             |
-| `organization_member.deleted` | `users.removeMember`                             |
+| `organization_member.created` | `organizations.members.add`                      |
+| `organization_member.updated` | `organizations.members.update`                   |
+| `organization_member.deleted` | `organizations.members.remove`                   |
 
 Reads (`get`, `list`, `get-by-slug`, `resolve-database`, logo URLs) publish
 nothing. The audit trail records the same entry under `action` equal to the

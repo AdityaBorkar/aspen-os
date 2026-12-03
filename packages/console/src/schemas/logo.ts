@@ -1,19 +1,17 @@
 import { z } from "zod";
 
+import {
+	FILE_NAME_PATTERN,
+	LOGO_ALLOWED_CONTENT_TYPES,
+	LOGO_KEY_PREFIX,
+	MAX_LOGO_SIZE,
+} from "#/lib/constants";
 import { IdSchema } from "#/schemas/primitives";
 
-export const LOGO_ALLOWED_CONTENT_TYPES = [
-	"image/avif",
-	"image/gif",
-	"image/jpeg",
-	"image/png",
-	"image/svg+xml",
-	"image/webp",
-] as const;
-export type LogoContentType = (typeof LOGO_ALLOWED_CONTENT_TYPES)[number];
+export { FILE_NAME_PATTERN, LOGO_ALLOWED_CONTENT_TYPES, LOGO_KEY_PREFIX, MAX_LOGO_SIZE };
+export type { LogoContentType } from "#/lib/constants";
+
 export const LogoContentTypeSchema = z.enum([...LOGO_ALLOWED_CONTENT_TYPES]);
-export const MAX_LOGO_SIZE = 2 * 1024 * 1024;
-export const LOGO_KEY_PREFIX = "logos/";
 /**
  * Storage reference for a logo.
  *
@@ -36,7 +34,7 @@ export const LogoFileNameSchema = z
 	.string()
 	.min(1, "File name is required")
 	.max(255, "File name must be at most 255 characters")
-	.regex(/^[^/\\]+$/, "File name must not contain path separators");
+	.regex(FILE_NAME_PATTERN, "File name must not contain path separators");
 export const UploadLogoSchema = z.object({
 	body: z.unknown(),
 	contentType: LogoContentTypeSchema,

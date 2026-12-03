@@ -2,16 +2,16 @@ import { members } from "@aspen-os/platform/server/db-schemas";
 
 import { Workflow } from "#/definitions/workflow";
 import { AddOrganizationMemberSchema } from "#/schemas/organization-member";
-import { getOrganizationMember } from "#/workflows/user/member/get";
+import { getOrganizationMember } from "#/workflows/organization/member/get";
 
 /**
  * Add a user to an organization. Pass `userId` for an existing user,
  * or `email`/`name`/`password` to create the user first (rolled back if the
  * membership insert fails).
  */
-export const addOrganizationMember = Workflow.name("user.member.add")
+export const addOrganizationMember = Workflow.name("organization.member.add")
 	.input(AddOrganizationMemberSchema)
-	.auth({ action: "update", resource: "organization" })
+	.auth({ action: "UPDATE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		let { userId } = input;
 		let createdUserId: string | null = null;

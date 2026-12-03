@@ -79,7 +79,7 @@ const provisionBucketFn = createServerFn({ method: "POST" })
 		}
 		const platform = await getConsolePlatform();
 		return platform.run("$global", () =>
-			platform.console.storage.provision.run({ tenantId }),
+			platform.console.storage.provision.run({ id: tenantId }),
 		) as Promise<{ bucket: string; tenantId: string }>;
 	});
 

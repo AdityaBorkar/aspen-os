@@ -27,7 +27,6 @@
 		"@aspen-os/foundation": "workspace:*",
 		"@aspen-os/platform": "workspace:*",
 		"drizzle-orm": "catalog:",
-		"ws": "^8.23.1",
 		"zod": "catalog:"
 	},
 	"devDependencies": {

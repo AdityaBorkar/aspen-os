@@ -1,13 +1,13 @@
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	class: ["archive", "create", "read", "update"],
-	classField: ["create", "deactivate", "read", "update"],
-	file: ["classify", "create", "delete", "download", "read", "restore", "update"],
-	folder: ["create", "delete", "read", "update"],
-	label: ["create", "delete", "read", "update"],
-	legalHold: ["create", "read"],
-	publicLink: ["create", "delete", "read", "update"],
-	setting: ["read", "update"],
-	share: ["create", "delete", "read", "update"],
+	CLASS: ["ARCHIVE", "CREATE", "READ", "UPDATE"],
+	CLASS_FIELD: ["CREATE", "DEACTIVATE", "READ", "UPDATE"],
+	FILE: ["CLASSIFY", "CREATE", "DELETE", "DOWNLOAD", "READ", "RESTORE", "UPDATE"],
+	FOLDER: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LABEL: ["CREATE", "DELETE", "READ", "UPDATE"],
+	LEGAL_HOLD: ["CREATE", "READ"],
+	PUBLIC_LINK: ["CREATE", "DELETE", "READ", "UPDATE"],
+	SETTING: ["READ", "UPDATE"],
+	SHARE: ["CREATE", "DELETE", "READ", "UPDATE"],
 });

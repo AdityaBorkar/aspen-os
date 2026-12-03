@@ -14,7 +14,7 @@ import { getOrganization } from "#/workflows/organization/get";
  */
 export const deleteOrganization = Workflow.name("organization.delete")
 	.input(z.object({ id: IdSchema }))
-	.auth({ action: "delete", resource: "organization" })
+	.auth({ action: "DELETE", resource: "ORGANIZATION" })
 	.handler(async (input, ctx) => {
 		const { id } = input;
 		const previous = await ctx.runWorkflow(getOrganization, { id });

@@ -1,13 +1,8 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
-import { index, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-export const organizationStatusEnum = pgEnum("tenant_status", [
-	"active",
-	"churned",
-	"onboarding",
-	"suspended",
-]);
+import { organizationStatusEnum } from "#/definitions/db/enums";
 
 /**
  * Control-plane companion to a better-auth `organization` row, sharing its
@@ -29,7 +24,10 @@ export const organizationCompanion = pgTable(
 		status: organizationStatusEnum().notNull().default("onboarding"),
 		suspended_at: timestamp({ withTimezone: true }),
 		suspended_reason: text(),
-		updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+		updated_at: timestamp({ withTimezone: true })
+			.notNull()
+			.defaultNow()
+			.$onUpdate(() => new Date()),
 	},
 	(table) => [
 		index("idx_managed_organization_status").on(table.status),

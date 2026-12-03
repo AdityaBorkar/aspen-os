@@ -8,8 +8,8 @@ import type { Session, User } from "./types";
  * import { defineAcl } from "@aspen-os/platform/server";
  *
  * export const acl = defineAcl({
- *   address: ["create", "read", "update", "delete", "set_primary"],
- *   bankAccount: ["create", "read", "update", "delete"],
+ *   ADDRESS: ["CREATE", "READ", "UPDATE", "DELETE", "SET_PRIMARY"],
+ *   BANK_ACCOUNT: ["CREATE", "READ", "UPDATE", "DELETE"],
  * });
  * ```
  */
@@ -38,8 +38,8 @@ export type RoleGrants = Record<string, Record<string, readonly string[]>>;
  * import { defineRoles } from "@aspen-os/platform/server";
  *
  * export const roles = defineRoles({
- *   platform_admin: { tenant: ["create", "read", "update", "delete"] },
- *   contractor: { tenant: ["read"] },
+ *   platform_admin: { TENANT: ["CREATE", "READ", "UPDATE", "DELETE"] },
+ *   contractor: { TENANT: ["READ"] },
  * });
  * ```
  */

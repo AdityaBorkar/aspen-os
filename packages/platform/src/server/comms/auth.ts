@@ -1,21 +1,21 @@
 import { defineAcl } from "#/server/auth";
 
 export const acl = defineAcl({
-	channel: [
-		"activate",
-		"create",
-		"deactivate",
-		"delete",
-		"read",
-		"rotateCredential",
-		"setDefault",
-		"test",
-		"update",
+	CHANNEL: [
+		"ACTIVATE",
+		"CREATE",
+		"DEACTIVATE",
+		"DELETE",
+		"READ",
+		"ROTATE_CREDENTIAL",
+		"SET_DEFAULT",
+		"TEST",
+		"UPDATE",
 	],
-	message: ["read", "update"],
-	notification: ["create", "read", "update", "delete"],
-	preference: ["read", "update"],
-	provider: ["activate", "create", "deactivate", "read", "update"],
-	setting: ["read", "update"],
-	template: ["activate", "create", "deactivate", "read", "update"],
+	MESSAGE: ["READ", "UPDATE"],
+	NOTIFICATION: ["CREATE", "READ", "UPDATE", "DELETE"],
+	PREFERENCE: ["READ", "UPDATE"],
+	PROVIDER: ["ACTIVATE", "CREATE", "DEACTIVATE", "READ", "UPDATE"],
+	SETTING: ["READ", "UPDATE"],
+	TEMPLATE: ["ACTIVATE", "CREATE", "DEACTIVATE", "READ", "UPDATE"],
 });

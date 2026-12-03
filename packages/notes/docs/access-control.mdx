@@ -12,13 +12,13 @@ The Notes module declares its ACL via `defineAcl()`, which the platform merges f
 import { defineAcl } from "@aspen-os/platform/server";
 
 export const acl = defineAcl({
-	note: ["create", "read", "update", "delete"],
+	NOTE: ["CREATE", "READ", "UPDATE", "DELETE"],
 });
 ```
 
 | Resource | Operations                           |
 | -------- | ------------------------------------ |
-| `note`   | `create`, `read`, `update`, `delete` |
+| `NOTE`   | `CREATE`, `READ`, `UPDATE`, `DELETE` |
 
 ## Row-Level Enforcement
 
