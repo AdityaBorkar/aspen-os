@@ -11,7 +11,7 @@ const CreateInputSchema = z.object({ input: CreateTemplateSchema });
 export const createTemplate = Workflow.name("comms.template.create")
 	.input(CreateInputSchema)
 	.handler(async ({ input }, ctx) => {
-		const [row] = await ctx.db
+		const [row] = await ctx.dbUnit.db
 			.insert(commsTemplate)
 			.values({
 				body: input.body,

@@ -6,7 +6,7 @@ Per-context ubiquitous language for Aspen OS. Code is authority on conflict; `Av
 
 - [Platform](./platform.md): multi-tenant kernel, 8 units, module lifecycle, tenancy primitives.
 - [Masters](./masters.md): tenant master-data + shared constants (`foundation` package, `$name="masters"`).
-- [Console](./console.md): control-plane orgs, tenants, service providers, membership.
+- [Console](./console.md): control-plane orgs, tenants, contractors, membership.
 - [Workspace](./workspace.md): personal dashboards, drafts approval, saved views, schedules.
 - [HR Core](./hr-core.md): people, org structure, HR RBAC.
 - [HR Attendance](./hr-attendance.md): shifts, check-ins, attendance, overtime.

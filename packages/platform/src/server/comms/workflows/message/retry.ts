@@ -20,7 +20,7 @@ export const retryMessage = Workflow.name("comms.message.retry")
 			);
 		}
 		const now = new Date();
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsMessage)
 			.set({
 				attempts: 0,

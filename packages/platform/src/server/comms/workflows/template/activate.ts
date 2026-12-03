@@ -17,7 +17,7 @@ export const activateTemplate = Workflow.name("comms.template.activate")
 		if (current.is_active) {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsTemplate)
 			.set({ is_active: true, updated_at: new Date() })
 			.where(eq(commsTemplate.id, input.id))

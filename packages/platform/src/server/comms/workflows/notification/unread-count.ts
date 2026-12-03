@@ -8,7 +8,7 @@ export const unreadCount = Workflow.name("comms.notification.unread-count").hand
 		if (!ctx.actorId) {
 			throw new Error("Unread count requires an authenticated actor.");
 		}
-		const [row] = await ctx.db
+		const [row] = await ctx.dbUnit.db
 			.select({ value: count() })
 			.from(commsNotification)
 			.where(

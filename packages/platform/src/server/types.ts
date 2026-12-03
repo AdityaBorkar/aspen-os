@@ -2,7 +2,7 @@ import type { PgSchema, PgTable } from "drizzle-orm/pg-core";
 import type { AnyRelations } from "drizzle-orm/relations";
 
 import type { AuditUnit } from "#/server/audit";
-import type { AuthUnit } from "#/server/auth";
+import type { AuthUnit, RoleGrants } from "#/server/auth";
 import type { CommsTemplateDefinition } from "#/server/comms/templates";
 import type { CommsUnit } from "#/server/comms/unit";
 import type { DatabaseUnit } from "#/server/db";
@@ -32,9 +32,10 @@ export interface TenantResolver {
 	list: () => Promise<string[]>;
 }
 
-export interface ModuleInfra<TCP extends SchemaMap = SchemaMap, TT extends SchemaMap = SchemaMap> {
+export interface ModuleDefs<TCP extends SchemaMap = SchemaMap, TT extends SchemaMap = SchemaMap> {
 	auth: {
 		acl: Record<string, readonly string[]>;
+		roles?: RoleGrants;
 	};
 	comms?: {
 		templates: readonly CommsTemplateDefinition[];
@@ -43,8 +44,13 @@ export interface ModuleInfra<TCP extends SchemaMap = SchemaMap, TT extends Schem
 		control_plane_schemas: TCP;
 		tenant_schemas: TT;
 	};
-	events: Record<string, Record<string, string>>;
 }
+
+/** @deprecated Use `ModuleDefs`. Kept so migrated modules keep working until renamed. */
+export type ModuleInfra<
+	TCP extends SchemaMap = SchemaMap,
+	TT extends SchemaMap = SchemaMap,
+> = ModuleDefs<TCP, TT>;
 
 export interface Unit {
 	$cleanup: () => Promise<void>;
@@ -52,32 +58,41 @@ export interface Unit {
 	$prepareInfra?: () => Promise<void>;
 }
 
-export interface Module<
-	TName extends string = string,
-	TCP extends SchemaMap = SchemaMap,
-	TT extends SchemaMap = SchemaMap,
-> {
-	$cleanup: () => void | Promise<void>;
+/**
+ * Domain module instance (new architecture).
+ *
+ * Instances are created via `initialize()` on a `ModuleDefinition` (returned
+ * by `Module.create(config)`), never constructed directly by the platform.
+ * They expose workflow groups as getters / readonly properties and carry no
+ * lifecycle methods — all infra comes from `prepare()` (`ModuleDefs`), all
+ * runtime access via `ctx` (`dbUnit`, `storage`, `notify`, ...).
+ */
+export interface Module<TName extends string = string> {
+	readonly $name: TName;
 	/**
 	 * Hard module dependencies: other module `$name` values that must be
-	 * provided to `Platform.create()`. Validated at creation time — throws if
-	 * a listed module is missing. Units (`db`, `pubsub`, …) must never be
-	 * listed here; they arrive via `$initialize(units)`.
+	 * provided to `TenantPlatform.create()`. Validated at creation time.
 	 */
 	readonly $dependencies: readonly string[];
-	/**
-	 * Optional peer event topics this module subscribes to at runtime.
-	 * Introspection-only: never validated at creation time, so single-module
-	 * and subset compositions keep working when a producer is absent.
-	 * A missing producer means the subscription silently no-ops.
-	 */
-	readonly $consumes?: readonly string[];
-	/** Each module types the subset of units it uses from `$initialize(units)`. */
-	$initialize: (units: any) => void;
-	readonly $name: TName;
-	$prepareInfra: () => ModuleInfra<TCP, TT>;
-	$prepareRuntime: () => void | Promise<void>;
-	$prepareTenant?: (tenantId: string) => Promise<void>;
+	readonly $config?: unknown;
+}
+
+/**
+ * What `Module.create(config)` returns and what `TenantPlatform.create()`
+ * accepts (new architecture).
+ *
+ * - `prepare()` returns `defs` (`auth.acl` + `db` schemas, optionally
+ *   `auth.roles` / `comms.templates`) for infra collection.
+ * - `initialize()` returns the module instance (workflow groups).
+ * - `cleanup()` releases module resources (usually a no-op).
+ */
+export interface ModuleDefinition<
+	TName extends string = string,
+	TDefs extends ModuleDefs = ModuleDefs,
+> {
+	cleanup: () => void | Promise<void>;
+	initialize: () => Module<TName>;
+	prepare: () => TDefs;
 }
 
 export interface PlatformUnits<TSchemas extends SchemaMap = Record<string, never>> {

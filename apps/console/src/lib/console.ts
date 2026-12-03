@@ -1,3 +1,5 @@
+import type { TenantMemberDto } from "@aspen-os/console";
+
 import { getPlatform } from "./platform";
 
 function serialize<T>(value: T): T {
@@ -25,43 +27,24 @@ export async function listUsers() {
 
 export type UserRow = Awaited<ReturnType<typeof listUsers>>[number];
 
-export async function createUser(input: {
-	email: string;
-	name: string;
-	password: string;
-	role: string;
-	spId?: string | null;
-}) {
+export async function createUser(input: { email: string; name: string; password: string }) {
 	const platform = await getPlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.users.create.run({
 			email: input.email,
 			name: input.name,
 			password: input.password,
-			role: input.role as "platform_admin" | "sp_user" | "tenant_admin" | "tenant_user",
-			spId: input.spId ?? null,
 		}),
 	);
 	return serialize(result);
 }
 
-export async function updateUser(
-	id: string,
-	patch: { name?: string; role?: string; spId?: string | null },
-) {
+export async function updateUser(id: string, patch: { name?: string }) {
 	const platform = await getPlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.users.update.run({
 			id,
-			patch: {
-				...(patch.name !== undefined ? { name: patch.name } : {}),
-				...(patch.role !== undefined
-					? {
-							role: patch.role as "platform_admin" | "sp_user" | "tenant_admin" | "tenant_user",
-						}
-					: {}),
-				...(patch.spId !== undefined ? { spId: patch.spId } : {}),
-			},
+			patch,
 		}),
 	);
 	return serialize(result);
@@ -73,77 +56,159 @@ export async function deleteUser(id: string) {
 	return { removed: true };
 }
 
-export async function listServiceProviders() {
-	const platform = await getPlatform();
-	const rows = await platform.run("$global", () =>
-		platform.console.serviceProviders.list.run({ filters: { limit: 200, offset: 0 } }),
-	);
-	return serialize(rows);
-}
-
-export type ServiceProviderRow = Awaited<ReturnType<typeof listServiceProviders>>[number];
-
-export async function createServiceProvider(input: {
-	name: string;
-	slug: string;
-	email: string;
-	website: string;
-	phone?: string | null;
-	description?: string | null;
-	address?: string | null;
+export async function listOrganizations(filters?: {
+	status?: "active" | "churned" | "onboarding" | "suspended";
+	plan?: string;
+	contractorId?: string;
+	search?: string;
 }) {
 	const platform = await getPlatform();
-	const result = await platform.run("$global", () =>
-		platform.console.serviceProviders.create.run({
-			address: input.address ?? null,
-			description: input.description ?? null,
-			email: input.email,
-			name: input.name,
-			phone: input.phone ?? null,
-			slug: input.slug,
-			website: input.website,
-		}),
-	);
-	return serialize(result);
-}
-
-export async function updateServiceProvider(
-	id: string,
-	patch: { name?: string; slug?: string; email?: string; phone?: string; website?: string },
-) {
-	const platform = await getPlatform();
-	const result = await platform.run("$global", () =>
-		platform.console.serviceProviders.update.run({ id, patch }),
-	);
-	return serialize(result);
-}
-
-export async function setServiceProviderActive(id: string, active: boolean) {
-	const platform = await getPlatform();
-	await platform.run("$global", () =>
-		active
-			? platform.console.serviceProviders.activate.run({ id })
-			: platform.console.serviceProviders.deactivate.run({ id }),
-	);
-	return { id, status: active ? "active" : "inactive" };
-}
-
-export async function listOrganizations() {
-	const platform = await getPlatform();
 	const rows = await platform.run("$global", () =>
-		platform.console.organizations.list.run({ filters: { limit: 200, offset: 0 } }),
+		platform.console.organizations.list.run({
+			filters: { limit: 200, offset: 0, ...filters },
+		}),
 	);
 	return serialize(rows);
 }
 
 export type OrganizationRow = Awaited<ReturnType<typeof listOrganizations>>[number];
 
-export async function updateOrganization(id: string, patch: { name?: string; slug?: string }) {
+export async function createOrganization(input: {
+	name: string;
+	slug: string;
+	plan?: string | null;
+	contractorId?: string | null;
+	logo?: string | null;
+	userId: string;
+}) {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.organizations.create.run({
+			contractorId: input.contractorId ?? null,
+			logo: input.logo ?? null,
+			name: input.name,
+			plan: input.plan ?? null,
+			slug: input.slug,
+			userId: input.userId,
+		}),
+	);
+	return serialize(result);
+}
+
+export async function updateOrganization(
+	id: string,
+	patch: {
+		name?: string;
+		slug?: string;
+		logo?: string | null;
+		plan?: string | null;
+		contractorId?: string | null;
+		status?: "onboarding" | "active" | "suspended" | "churned";
+		suspendedReason?: string | null;
+	},
+) {
 	const platform = await getPlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.organizations.update.run({ id, patch }),
 	);
 	return serialize(result);
+}
+
+export async function deleteOrganization(id: string) {
+	const platform = await getPlatform();
+	await platform.run("$global", () => platform.console.organizations.delete.run({ id }));
+	return { removed: true };
+}
+
+export async function assignOrganizationContractor(id: string, contractorId: string) {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.organizations.assignContractor.run({ contractorId, id }),
+	);
+	return serialize(result);
+}
+
+export async function unassignOrganizationContractor(id: string) {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.organizations.unassignContractor.run({ id }),
+	);
+	return serialize(result);
+}
+
+export async function listContractors(limit = 200) {
+	const platform = await getPlatform();
+	const rows = await platform.run("$global", () =>
+		platform.console.contractors.list.run({ limit, offset: 0 }),
+	);
+	return serialize(rows);
+}
+
+export type ContractorRow = Awaited<ReturnType<typeof listContractors>>[number];
+
+export async function createContractor(input: { name: string; email: string; password: string }) {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.contractors.create.run(input),
+	);
+	return serialize(result);
+}
+
+export async function updateContractor(id: string, name: string) {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.contractors.update.run({ id, name }),
+	);
+	return serialize(result);
+}
+
+export async function deleteContractor(id: string) {
+	const platform = await getPlatform();
+	await platform.run("$global", () => platform.console.contractors.delete.run({ id }));
+	return { removed: true };
+}
+
+export async function listOrganizationMembers(organizationId: string): Promise<TenantMemberDto[]> {
+	const platform = await getPlatform();
+	const rows = await platform.run("$global", () =>
+		platform.console.users.listMembers.run({ limit: 200, offset: 0, organizationId }),
+	);
+	return serialize(rows);
+}
+
+export type OrganizationMemberRow = Awaited<ReturnType<typeof listOrganizationMembers>>[number];
+
+export async function addOrganizationMember(input: {
+	organizationId: string;
+	userId?: string;
+	email?: string;
+	name?: string;
+	password?: string;
+	role: "admin" | "member";
+}): Promise<TenantMemberDto> {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () => platform.console.users.addMember.run(input));
+	return serialize(result);
+}
+
+export async function updateOrganizationMember(
+	organizationId: string,
+	userId: string,
+	role: "admin" | "member",
+): Promise<TenantMemberDto> {
+	const platform = await getPlatform();
+	const result = await platform.run("$global", () =>
+		platform.console.users.updateMember.run({ organizationId, role, userId }),
+	);
+	return serialize(result);
+}
+
+export async function removeOrganizationMember(organizationId: string, userId: string) {
+	const platform = await getPlatform();
+	await platform.run("$global", () =>
+		platform.console.users.removeMember.run({ organizationId, userId }),
+	);
+	return { removed: true };
 }
 
 export interface AuditLogFilter {

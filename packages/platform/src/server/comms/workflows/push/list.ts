@@ -16,7 +16,7 @@ export const list = Workflow.name("comms.push.list")
 		if (!ctx.actorId) {
 			throw new Error("Push list requires an authenticated actor.");
 		}
-		return ctx.db
+		return ctx.dbUnit.db
 			.select({
 				created_at: commsPushSubscription.created_at,
 				endpoint: commsPushSubscription.endpoint,

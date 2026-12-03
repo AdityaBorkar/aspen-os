@@ -24,6 +24,30 @@ export function defineAcl<const TAcl extends Record<string, readonly string[]>>(
 export type AclDeclaration = Record<string, readonly string[]>;
 
 /**
+ * Role grants declared by modules alongside their ACL: role name → resource →
+ * allowed actions. Every resource/action must exist in the merged ACL;
+ * unknown entries throw during `$prepareInfra`.
+ */
+export type RoleGrants = Record<string, Record<string, readonly string[]>>;
+
+/**
+ * Type helper for modules to declare which ACL permissions each role holds.
+ *
+ * Usage:
+ * ```ts
+ * import { defineRoles } from "@aspen-os/platform/server";
+ *
+ * export const roles = defineRoles({
+ *   platform_admin: { tenant: ["create", "read", "update", "delete"] },
+ *   contractor: { tenant: ["read"] },
+ * });
+ * ```
+ */
+export function defineRoles<const TRoles extends RoleGrants>(roles: TRoles): TRoles {
+	return roles;
+}
+
+/**
  * Extract resource names from an ACL declaration.
  */
 export type ExtractResources<TAcl extends AclDeclaration> = keyof TAcl;

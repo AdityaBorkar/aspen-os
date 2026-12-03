@@ -1,5 +1,6 @@
 import { pushSchema } from "drizzle-kit/api-postgres";
 import type { Hint, MissingHint } from "drizzle-kit/api-postgres";
+import { sql } from "drizzle-orm";
 import { createPool, drizzle } from "drizzle-orm/postgres";
 import type { Pool, PoolConfig, PostgresDatabase } from "drizzle-orm/postgres";
 
@@ -275,6 +276,63 @@ export class DatabaseUnit<_TSchemas extends SchemaMap = Record<string, never>> {
 			}
 			await result.apply();
 		}
+		await this.applyAuditTrailAppendOnly(db);
+	}
+
+	/**
+	 * Enforce `audit_trail` as append-only after every schema push (control-plane
+	 * and tenant DBs). The table owner keeps full rights, so GRANT/REVOKE alone
+	 * cannot stop an UPDATE/DELETE — the trigger aborts them for every role,
+	 * while the REVOKE/GRANT lines harden deployments that connect through a
+	 * dedicated least-privilege application role (INSERT + SELECT only).
+	 */
+	protected async applyAuditTrailAppendOnly(db: DrizzleDB): Promise<void> {
+		await db.execute(
+			sql.raw(`CREATE OR REPLACE FUNCTION prevent_audit_trail_modification() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_trail is append-only: % not allowed', TG_OP;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql`),
+		);
+		await db.execute(sql.raw(`DROP TRIGGER IF EXISTS audit_trail_no_update_delete ON audit_trail`));
+		await db.execute(
+			sql.raw(
+				`CREATE TRIGGER audit_trail_no_update_delete BEFORE UPDATE OR DELETE ON audit_trail FOR EACH ROW EXECUTE FUNCTION prevent_audit_trail_modification()`,
+			),
+		);
+		// Least-privilege surface for setups with a separate app role. No-op for
+		// the table owner (owners bypass GRANT/REVOKE) — the trigger above is
+		// the enforcement that also covers the owner.
+		await db.execute(sql.raw(`REVOKE UPDATE, DELETE ON audit_trail FROM PUBLIC`));
+		for (const role of this.appRoles()) {
+			await db.execute(sql.raw(`REVOKE UPDATE, DELETE ON audit_trail FROM "${role}"`));
+			await db.execute(sql.raw(`GRANT SELECT, INSERT ON audit_trail TO "${role}"`));
+			// INSERT needs sequence usage for non-owner roles; resolve the backing
+			// sequence dynamically since the exact name is an implementation detail.
+			await db.execute(
+				sql.raw(`DO $$
+DECLARE
+  seq_name text := pg_get_serial_sequence('"audit_trail"', 'seq');
+BEGIN
+  IF seq_name IS NOT NULL THEN
+    EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO "${role}"', seq_name);
+  END IF;
+END
+$$`),
+			);
+		}
+	}
+
+	/** DB roles the application connects as (control-plane + tenant default). */
+	private appRoles(): string[] {
+		const roles = new Set<string>();
+		for (const user of [this.config.user, this.config.tenantDbDefaults?.user]) {
+			if (user) {
+				roles.add(user.replaceAll('"', '""'));
+			}
+		}
+		return [...roles];
 	}
 
 	private async createTenantDatabase(dbConfig: TenantDbConfig): Promise<void> {

@@ -16,7 +16,7 @@ export const markUnread = Workflow.name("comms.notification.mark-unread")
 		if (current.status === "unread") {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsNotification)
 			.set({ read_at: null, status: "unread", updated_at: new Date() })
 			.where(eq(commsNotification.id, input.id))

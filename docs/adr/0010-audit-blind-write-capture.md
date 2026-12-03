@@ -210,7 +210,7 @@ Add an `audited_tables` list to module infra (e.g.
 Modules declare which of _their_ tables should be trigger-captured. The
 platform core declares its own (e.g. none of `logs`/`workflow_runs`/
 `audit_log`/`kv_store`; possibly `storage` metadata). Tables without a
-`tenant_id` (e.g. auth tables, `service_provider`, `tenant`) can still be
+`tenant_id` (e.g. auth tables, `contractor`, `tenant`) can still be
 captured — they just won't get an auto-tenant; the trigger sets
 `tenant_id` from `current_setting('app.tenant_id', true)` when available,
 else `'default'` (the column default already does this).
@@ -303,7 +303,7 @@ distinguish deliberate vs. blind writes if needed.
 **7. Opt-in, not default-on.**
 Capturing every table is expensive and noisy. Start with the tables that
 matter for compliance/replay (the management's `tenant`,
-`service_provider`, `user`; domain modules' primary entities). The
+`contractor`, `user`; domain modules' primary entities). The
 `audited_tables` infra declaration keeps it explicit and per-module.
 
 ### Complement: E — drift detection (optional, later)

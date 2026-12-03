@@ -1,11 +1,10 @@
-import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { managedOrganization } from "#/db-schemas";
-import { getConsoleStorage } from "#/runtime";
 import { StorageBucketFiltersSchema } from "#/schemas/storage";
+import { Workflow } from "#/utils/workflow";
 
 export interface StorageBucketRow {
 	bucket: string;
@@ -34,10 +33,11 @@ export const listStorageBuckets = Workflow.name("storage.list")
 			filters: z.optional(StorageBucketFiltersSchema),
 		}),
 	)
+	.auth({ action: "read", resource: "storage" })
 	.handler(async (input, ctx): Promise<StorageBucketRow[]> => {
-		const storage = getConsoleStorage();
+		const { storage } = ctx;
 		const tenants = await ctx.step.run("query-tenants", async () =>
-			ctx.db
+			ctx.dbUnit.db
 				.select({
 					id: organizations.id,
 					name: organizations.name,

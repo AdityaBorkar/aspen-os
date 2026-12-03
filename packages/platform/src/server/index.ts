@@ -26,13 +26,15 @@ export type { JsonValue, SchemaMap } from "#/server/types";
 export type {
 	ArrayModuleAccessors,
 	ModuleAccessors,
+	ModuleDefinition,
+	ModuleDefs,
 	PlatformUnits,
 	UnitAccessors,
 } from "#/server/types";
-export type { Module, ModuleInfra, TenantResolver, Unit } from "#/server/types";
+export type { Module, ModuleDefs as ModuleInfra, TenantResolver, Unit } from "#/server/types";
 export type { AuditUnit } from "#/server/audit";
-export type { AclDeclaration } from "#/server/auth";
-export { defineAcl } from "#/server/auth";
+export type { AclDeclaration, RoleGrants } from "#/server/auth";
+export { defineAcl, defineRoles } from "#/server/auth";
 export * from "#/server/db/schema";
 export { CommsUnit } from "#/server/comms/unit";
 export type { CommsUnitConfig, CommsUnitDeps } from "#/server/comms/unit";
@@ -80,14 +82,29 @@ export {
 } from "#/server/platform";
 export {
 	type InferSchemaOutput,
+	createWorkflow,
+	ForbiddenError,
+	type NotifyAction,
+	type NotifyInput,
+	type ResolveWorkflowSchemas,
 	type RunOptions,
+	type RunWorkflowOptions,
 	type StandardSchema,
 	type StepOptions,
 	type StepRunner,
+	type TypedWorkflowAuthThen,
+	type TypedWorkflowFactory,
+	type TypedWorkflowHandler,
+	type TypedWorkflowInput,
+	type TypedWorkflowName,
 	Workflow,
+	type WorkflowActions,
+	type WorkflowAuthRequirement,
 	type WorkflowConfig,
 	type WorkflowContext,
+	type WorkflowDefsConstraint,
 	type WorkflowInstance,
+	type WorkflowResources,
 	type WorkflowRunStatus,
 	WorkflowStep,
 	type WorkflowStepInstance,

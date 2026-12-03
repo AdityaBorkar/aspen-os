@@ -1,7 +1,22 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { RefreshCwIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { EmptyState, PageHeader, StatCard } from "../components/page";
+import { Alert } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardTitle } from "../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../components/ui/table";
+import { formatTimestamp } from "../lib/format";
 import { getPlatform } from "../lib/platform";
 
 export interface StorageBucketRow {
@@ -69,6 +84,7 @@ const provisionBucketFn = createServerFn({ method: "POST" })
 
 export const Route = createFileRoute("/storage")({
 	component: StoragePage,
+	head: () => ({ meta: [{ title: "Storage · Aspen OS Console" }] }),
 	loader: () => fetchStorage(),
 });
 
@@ -90,17 +106,23 @@ function StoragePage() {
 	const router = useRouter();
 	const [pending, setPending] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
+	const [refreshing, setRefreshing] = useState(false);
 	const refresh = useCallback(() => {
 		void router.invalidate();
+	}, [router]);
+	const manualRefresh = useCallback(async () => {
+		setRefreshing(true);
+		try {
+			await router.invalidate();
+		} finally {
+			setRefreshing(false);
+		}
 	}, [router]);
 	useEffect(() => {
 		const id = setInterval(refresh, 5000);
 		return () => clearInterval(id);
 	}, [refresh]);
-	const updatedAt = new Date(data.generatedAt).toLocaleString(undefined, {
-		dateStyle: "medium",
-		timeStyle: "medium",
-	});
+	const updatedAt = formatTimestamp(data.generatedAt);
 	const totalBytes = data.buckets.reduce((sum, bucket) => sum + (bucket.totalBytes ?? 0), 0);
 	const totalObjects = data.buckets.reduce((sum, bucket) => sum + (bucket.objectCount ?? 0), 0);
 	const missing = data.buckets.filter((bucket) => !bucket.exists).length;
@@ -122,124 +144,117 @@ function StoragePage() {
 	);
 
 	return (
-		<div>
-			<div className="flex flex-wrap items-center gap-3">
-				<div>
-					<h1 className="text-display-sm font-semibold tracking-tight">Storage</h1>
-					<p className="mt-1 max-w-prose text-sm text-muted-foreground">
-						S3 buckets on {data.endpoint} (control “{data.controlBucket}”, tenants “
-						{data.tenantBucketPrefix}-*”). One bucket per tenant, like tenant databases.
-					</p>
-				</div>
-				<div className="ml-auto flex flex-col items-end gap-1">
-					<button
-						type="button"
-						onClick={refresh}
-						className="rounded-control border px-3 py-1.5 text-sm hover:bg-container"
+		<div className="flex flex-col gap-4">
+			<PageHeader
+				eyebrow="Resources"
+				title="Storage"
+				description={`S3 buckets on ${data.endpoint} (control “${data.controlBucket}”, tenants “${data.tenantBucketPrefix}-*”). One bucket per tenant, like tenant databases.`}
+				actions={
+					<Button
+						variant="outline"
+						className="print:hidden"
+						disabled={refreshing}
+						onClick={manualRefresh}
 					>
-						Refresh
-					</button>
-					<p className="font-mono text-2xs text-muted-foreground">Updated {updatedAt}</p>
-					<p className="font-mono text-2xs text-muted-foreground">Refreshes every 5s</p>
-				</div>
-			</div>
+						<RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+						{refreshing ? "Refreshing…" : "Refresh"}
+					</Button>
+				}
+			/>
+			<p className="font-mono text-2xs text-muted-foreground print:hidden">
+				Updated {updatedAt} · Refreshes every 5s
+			</p>
 
 			{data.error && (
-				<section className="mt-4 rounded-card border border-danger bg-card p-5">
-					<h2 className="font-semibold text-danger">Unavailable</h2>
-					<p className="mt-1 text-sm text-muted-foreground">{data.error}</p>
-				</section>
+				<Alert variant="destructive">
+					<p className="text-sm font-medium">Unavailable</p>
+					<p className="text-sm text-muted-foreground">{data.error}</p>
+				</Alert>
 			)}
 			{actionError && (
-				<p className="mt-4 rounded-control border border-danger px-3 py-2 text-sm text-danger">
-					{actionError}
-				</p>
+				<Alert variant="destructive">
+					<p className="text-sm">{actionError}</p>
+				</Alert>
 			)}
 
 			{!data.error && (
 				<>
-					<div className="mt-6 grid gap-4 sm:grid-cols-4">
-						{[
-							{ label: "Buckets", value: String(data.buckets.length) },
-							{ label: "Objects", value: String(totalObjects) },
-							{ label: "Total size", value: formatBytes(totalBytes) },
-							{ label: "Missing", value: String(missing) },
-						].map((card) => (
-							<section key={card.label} className="rounded-card border bg-card p-5">
-								<p className="eyebrow">{card.label}</p>
-								<p className="mt-2 font-mono text-lg">{card.value}</p>
-							</section>
-						))}
+					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+						<StatCard label="Buckets" value={String(data.buckets.length)} />
+						<StatCard label="Objects" value={String(totalObjects)} />
+						<StatCard label="Total size" value={formatBytes(totalBytes)} />
+						<StatCard label="Missing" value={String(missing)} />
 					</div>
 
-					<section className="mt-4 rounded-card border bg-card p-5">
-						<h2 className="font-semibold">Tenant buckets ({data.buckets.length})</h2>
+					<Card className="gap-3">
+						<div className="flex items-center justify-between">
+							<CardTitle>Tenant buckets</CardTitle>
+							<Badge variant="secondary">{data.buckets.length}</Badge>
+						</div>
 						{data.buckets.length === 0 ? (
-							<p className="mt-2 text-sm text-muted-foreground">No buckets found.</p>
+							<EmptyState message="No buckets found." />
 						) : (
-							<div className="mt-3 overflow-x-auto">
-								<table className="w-full min-w-[960px] text-left text-sm">
-									<thead>
-										<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-											<th className="pr-4 pb-2 font-semibold">Bucket</th>
-											<th className="pr-4 pb-2 font-semibold">Kind</th>
-											<th className="pr-4 pb-2 font-semibold">Tenant</th>
-											<th className="pr-4 pb-2 font-semibold">Objects</th>
-											<th className="pr-4 pb-2 font-semibold">Size</th>
-											<th className="pr-4 pb-2 font-semibold">Status</th>
-											<th className="pb-2 font-semibold">Actions</th>
-										</tr>
-									</thead>
-									<tbody>
-										{data.buckets.map((bucket) => (
-											<tr key={bucket.bucket} className="border-t">
-												<td className="py-2 pr-4 font-mono text-2xs">{bucket.bucket}</td>
-												<td className="py-2 pr-4">
-													<span className="rounded-pill bg-muted px-2 py-0.5 font-mono text-2xs text-muted-foreground">
-														{kindLabel(bucket.kind)}
-													</span>
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{bucket.tenantSlug ?? bucket.tenantId ?? "—"}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{bucket.objectCount ?? "—"}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{formatBytes(bucket.totalBytes)}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{bucket.error ? (
-														<span className="text-danger" title={bucket.error}>
-															error
-														</span>
-													) : bucket.exists ? (
-														<span className="text-success">● ready</span>
-													) : (
-														<span className="text-warning">missing</span>
-													)}
-												</td>
-												<td className="py-2">
-													{bucket.kind === "tenant" && bucket.tenantId && !bucket.exists ? (
-														<button
-															type="button"
-															disabled={pending === bucket.tenantId}
-															onClick={() => void provision(bucket.tenantId as string)}
-															className="rounded-control border px-2 py-1 text-2xs hover:bg-container disabled:opacity-50"
-														>
-															{pending === bucket.tenantId ? "Creating…" : "Ensure bucket"}
-														</button>
-													) : (
-														<span className="text-muted-foreground">—</span>
-													)}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
+							<Table aria-label="Tenant buckets">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Bucket</TableHead>
+										<TableHead className="max-2xl:hidden">Kind</TableHead>
+										<TableHead className="max-2xl:hidden">Tenant</TableHead>
+										<TableHead className="text-right max-2xl:hidden">Objects</TableHead>
+										<TableHead className="text-right max-sm:hidden">Size</TableHead>
+										<TableHead>Status</TableHead>
+										<TableHead className="text-right">Actions</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{data.buckets.map((bucket) => (
+										<TableRow key={bucket.bucket}>
+											<TableCell className="font-mono text-xs">
+												<span className="block max-w-[160px] truncate">{bucket.bucket}</span>
+											</TableCell>
+											<TableCell className="max-2xl:hidden">
+												<Badge variant="outline">{kindLabel(bucket.kind)}</Badge>
+											</TableCell>
+											<TableCell className="font-mono text-xs max-2xl:hidden">
+												{bucket.tenantSlug ?? bucket.tenantId ?? "—"}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-2xl:hidden">
+												{bucket.objectCount ?? "—"}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+												{formatBytes(bucket.totalBytes)}
+											</TableCell>
+											<TableCell>
+												{bucket.error ? (
+													<Badge variant="destructive" title={bucket.error}>
+														error
+													</Badge>
+												) : bucket.exists ? (
+													<Badge variant="success">● ready</Badge>
+												) : (
+													<Badge variant="warning">missing</Badge>
+												)}
+											</TableCell>
+											<TableCell className="text-right">
+												{bucket.kind === "tenant" && bucket.tenantId && !bucket.exists ? (
+													<Button
+														variant="outline"
+														size="xs"
+														disabled={pending === bucket.tenantId}
+														onClick={() => void provision(bucket.tenantId as string)}
+													>
+														{pending === bucket.tenantId ? "Creating…" : "Ensure bucket"}
+													</Button>
+												) : (
+													<span className="text-muted-foreground">—</span>
+												)}
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
 						)}
-					</section>
+					</Card>
 				</>
 			)}
 		</div>

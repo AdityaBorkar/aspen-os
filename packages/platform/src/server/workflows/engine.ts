@@ -4,16 +4,24 @@ import { SchemaError } from "@standard-schema/utils";
 import { and, eq } from "drizzle-orm";
 import type { PostgresDatabase } from "drizzle-orm/postgres";
 
+import type { DatabaseUnit } from "#/server/db";
 import { workflowRuns } from "#/server/db/schema";
 import type { ChildLogger } from "#/server/log";
-import type { SchemaMap } from "#/server/types";
+import type { JsonValue } from "#/server/types";
 import { context, getContext, isGlobalTenantId } from "#/server/utils";
+import type { Context } from "#/server/utils";
 import type {
 	InferSchemaOutput,
+	NotifyInput,
+	ResolveWorkflowSchemas,
 	RunOptions,
+	RunWorkflowOptions,
 	StandardSchema,
 	StepOptions,
 	StepRunner,
+	TypedWorkflowFactory,
+	TypedWorkflowName,
+	WorkflowAuthRequirement,
 	WorkflowConfig,
 	WorkflowContext,
 	WorkflowInstance,
@@ -35,9 +43,9 @@ function normalizeError(cause: unknown): Error {
 	return cause instanceof Error ? cause : new Error(String(cause));
 }
 
-function isWorkflowStep<TSchemas extends SchemaMap>(
-	value: string | WorkflowStepInstance<any, any, TSchemas>,
-): value is WorkflowStepInstance<any, any, TSchemas> {
+function isWorkflowStep<TSchemasOrDefs>(
+	value: string | WorkflowStepInstance<any, any, TSchemasOrDefs>,
+): value is WorkflowStepInstance<any, any, TSchemasOrDefs> {
 	return value instanceof Object && "handler" in value;
 }
 
@@ -78,19 +86,115 @@ async function validateInput<TInput, TOutput>(
 	return result.value;
 }
 
+const NOTIFY_CRUD_ACTION = {
+	CREATED: "create",
+	DELETED: "delete",
+	UPDATED: "update",
+} as const;
+
+/** JSON-normalize a notify payload (Dates become ISO strings); null stays null. */
+function normalizeNotifyData(data: unknown): Record<string, JsonValue> | null {
+	if (data === undefined || data === null) {
+		return null;
+	}
+	// SAFETY: audit jsonb columns and pubsub payloads must be JSON; the
+	// round-trip normalizes Dates to ISO strings (structuredClone would keep
+	// them as Dates) and drops non-JSON values.
+	const serialized = JSON.stringify(data);
+	return JSON.parse(serialized) as Record<string, JsonValue>;
+}
+
+/**
+ * Shared implementation of `ctx.notify()`: one audit entry plus one pubsub
+ * event, with id, timestamp, tenantId, actorId, workflowId and status filled
+ * in. The topic derives from the entity and action
+ * (`contractor.created`-style, lowercase).
+ */
+async function notifyWorkflowEvent(
+	deps: {
+		actorId: string | undefined;
+		audit: WorkflowContext["audit"];
+		pubsub: WorkflowContext["pubsub"];
+		runId: string;
+		tenantId: string | undefined;
+	},
+	input: NotifyInput,
+): Promise<void> {
+	const topic = `${input.entityType.toLowerCase()}.${input.action.toLowerCase()}`;
+	const previousState = normalizeNotifyData(input.prevData);
+	const newState = normalizeNotifyData(input.newData);
+	const changes =
+		input.diffData === undefined
+			? normalizeNotifyData(deps.audit.diff(previousState, newState) ?? null)
+			: normalizeNotifyData(input.diffData);
+	await deps.audit.write({
+		action: topic,
+		actorId: deps.actorId ?? "system",
+		crudAction: NOTIFY_CRUD_ACTION[input.action],
+		entityId: input.entityId,
+		entityType: input.entityType,
+		newState,
+		previousState,
+		workflowRunId: deps.runId,
+		...(changes ? { changes } : {}),
+	});
+	await deps.pubsub.publish(topic, {
+		action: input.action,
+		actorId: deps.actorId ?? "system",
+		diffData: changes,
+		entityId: input.entityId,
+		entityType: input.entityType,
+		id: crypto.randomUUID(),
+		newData: newState,
+		prevData: previousState,
+		status: newState?.status ?? previousState?.status ?? null,
+		tenantId: deps.tenantId ?? null,
+		timestamp: new Date().toISOString(),
+		workflowId: deps.runId,
+	});
+}
+
+/** Thrown when the actor fails a workflow `.auth()` requirement. */
+export class ForbiddenError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "ForbiddenError";
+	}
+}
+
 /**
  * A workflow definition.
  *
  * Instances are created through the `Workflow.name(...)` fluent builder (forwards-compatible
  * with the pre-class API) or directly via `new Workflow({ name, handler, schema })`.
+ *
+ * Bind a module `defs` object for typed `ctx` (`defs.db` schemas) and typed
+ * `.auth()` (`defs.auth.acl` resources/actions):
+ * ```ts
+ * import { createWorkflow } from "@aspen-os/platform/server";
+ * import type { defs } from "../defs.ts";
+ *
+ * export const Workflow = createWorkflow<typeof defs>();
+ * ```
+ * `Workflow.withDefs<TDefs>()` is the same factory through the class.
  */
-export class Workflow<TInput, TOutput> implements WorkflowInstance<TInput, TOutput> {
+export class Workflow<
+	TInput,
+	TOutput,
+	TSchemasOrDefs = Record<string, never>,
+> implements WorkflowInstance<TInput, TOutput, TSchemasOrDefs> {
+	readonly auth?: WorkflowAuthRequirement<TSchemasOrDefs>;
+	/**
+	 * Public so workflows can run each other inline via `ctx.runWorkflow()`;
+	 * prefer `run()` (durable run row + input validation + auth) for top-level calls.
+	 */
+	readonly handler: (input: TInput, ctx: WorkflowContext<TSchemasOrDefs>) => Promise<TOutput>;
+	/** Public alongside `handler` for the same inline-run use. */
+	readonly schema?: StandardSchema<unknown, TInput>;
 	readonly name: string;
 
-	private readonly handler: (input: TInput, ctx: WorkflowContext) => Promise<TOutput>;
-	private readonly schema?: StandardSchema<unknown, TInput>;
-
-	constructor(config: WorkflowConfig<TInput, TOutput>) {
+	constructor(config: WorkflowConfig<TInput, TOutput, TSchemasOrDefs>) {
+		this.auth = config.auth;
 		this.name = config.name;
 		this.handler = config.handler;
 		this.schema = config.schema;
@@ -99,35 +203,106 @@ export class Workflow<TInput, TOutput> implements WorkflowInstance<TInput, TOutp
 	/** Executes this workflow against the ambient context (or the supplied one). */
 	run(input: TInput, options?: RunOptions): Promise<TOutput> {
 		return new WorkflowEngine(options).run(
-			{ handler: this.handler, name: this.name, schema: this.schema },
+			{ auth: this.auth, handler: this.handler, name: this.name, schema: this.schema },
 			input,
 			options,
 		);
 	}
 
-	static name(workflowName: string) {
+	static name(workflowName: string): TypedWorkflowName<Record<string, never>> {
+		return baseWorkflowNameBuilder(workflowName);
+	}
+
+	/**
+	 * Defs-bound factory: `Workflow.withDefs<typeof defs>()` returns
+	 * `{ name }` with the same runtime as `Workflow.name` but typed `ctx`
+	 * and `.auth()` from `defs`. Prefer the `createWorkflow` function.
+	 */
+	static withDefs<TDefs>(): TypedWorkflowFactory<TDefs> {
 		return {
-			handler<TIn, TOut>(
-				fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
-			): Workflow<TIn, TOut> {
-				return new Workflow<TIn, TOut>({ handler: fn, name: workflowName });
-			},
-			input<TSchema extends StandardSchema>(schema: TSchema) {
-				type TIn = InferSchemaOutput<TSchema>;
-				return {
-					handler<TOut>(
-						fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
-					): Workflow<TIn, TOut> {
-						return new Workflow<TIn, TOut>({
-							handler: fn,
-							name: workflowName,
-							schema,
-						});
-					},
-				};
-			},
+			name: (workflowName: string) =>
+				baseWorkflowNameBuilder(workflowName) as unknown as TypedWorkflowName<TDefs>,
 		};
 	}
+}
+
+/**
+ * Defs-bound workflow factory (type-only binding; erased at runtime).
+ * `createWorkflow<typeof defs>()` returns `{ name }` mirroring
+ * `Workflow.name` with typed `ctx` and `.auth()`.
+ */
+export function createWorkflow<TDefs>(): TypedWorkflowFactory<TDefs> {
+	return {
+		name: (workflowName: string) =>
+			baseWorkflowNameBuilder(workflowName) as unknown as TypedWorkflowName<TDefs>,
+	};
+}
+
+/** Shared runtime for `Workflow.name` and every defs-bound factory. */
+function baseWorkflowNameBuilder(workflowName: string) {
+	return {
+		auth(requirement: WorkflowAuthRequirement) {
+			return {
+				handler<TIn, TOut>(
+					fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
+				): Workflow<TIn, TOut> {
+					return new Workflow<TIn, TOut>({
+						auth: requirement,
+						handler: fn,
+						name: workflowName,
+					});
+				},
+				input<TSchema extends StandardSchema>(schema: TSchema) {
+					type TIn = InferSchemaOutput<TSchema>;
+					return {
+						handler<TOut>(
+							fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
+						): Workflow<TIn, TOut> {
+							return new Workflow<TIn, TOut>({
+								auth: requirement,
+								handler: fn,
+								name: workflowName,
+								schema,
+							});
+						},
+					};
+				},
+			};
+		},
+		handler<TIn, TOut>(
+			fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
+		): Workflow<TIn, TOut> {
+			return new Workflow<TIn, TOut>({ handler: fn, name: workflowName });
+		},
+		input<TSchema extends StandardSchema>(schema: TSchema) {
+			type TIn = InferSchemaOutput<TSchema>;
+			return {
+				auth(requirement: WorkflowAuthRequirement) {
+					return {
+						handler<TOut>(
+							fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
+						): Workflow<TIn, TOut> {
+							return new Workflow<TIn, TOut>({
+								auth: requirement,
+								handler: fn,
+								name: workflowName,
+								schema,
+							});
+						},
+					};
+				},
+				handler<TOut>(
+					fn: (input: TIn, ctx: WorkflowContext) => Promise<TOut>,
+				): Workflow<TIn, TOut> {
+					return new Workflow<TIn, TOut>({
+						handler: fn,
+						name: workflowName,
+						schema,
+					});
+				},
+			};
+		},
+	};
 }
 
 /**
@@ -137,14 +312,18 @@ export class Workflow<TInput, TOutput> implements WorkflowInstance<TInput, TOutp
  * with the pre-class API) or directly via `new WorkflowStep(name, handler, schema?)`.
  * Steps are executed by the workflow engine through `ctx.step.run(step, input)`.
  */
-export class WorkflowStep<TInput, TOutput> implements WorkflowStepInstance<TInput, TOutput> {
+export class WorkflowStep<
+	TInput,
+	TOutput,
+	TSchemasOrDefs = Record<string, never>,
+> implements WorkflowStepInstance<TInput, TOutput, TSchemasOrDefs> {
 	readonly name: string;
-	readonly handler: (input: TInput, ctx: WorkflowContext) => Promise<TOutput>;
+	readonly handler: (input: TInput, ctx: WorkflowContext<TSchemasOrDefs>) => Promise<TOutput>;
 	readonly schema?: StandardSchema;
 
 	constructor(
 		name: string,
-		handler: (input: TInput, ctx: WorkflowContext) => Promise<TOutput>,
+		handler: (input: TInput, ctx: WorkflowContext<TSchemasOrDefs>) => Promise<TOutput>,
 		schema?: StandardSchema,
 	) {
 		this.name = name;
@@ -169,6 +348,23 @@ export class WorkflowStep<TInput, TOutput> implements WorkflowStepInstance<TInpu
 					},
 				};
 			},
+		};
+	}
+
+	/** Defs-bound steps with typed `ctx`; same runtime as `WorkflowStep.name`. */
+	static withDefs<TDefs>() {
+		return {
+			name: (stepName: string) => ({
+				handler: <TIn, TOut>(
+					fn: (input: TIn, ctx: WorkflowContext<TDefs>) => Promise<TOut>,
+				): WorkflowStep<TIn, TOut, TDefs> => new WorkflowStep<TIn, TOut, TDefs>(stepName, fn),
+				input: <TSchema extends StandardSchema>(schema: TSchema) => ({
+					handler: <TOut>(
+						fn: (input: InferSchemaOutput<TSchema>, ctx: WorkflowContext<TDefs>) => Promise<TOut>,
+					): WorkflowStep<InferSchemaOutput<TSchema>, TOut, TDefs> =>
+						new WorkflowStep<InferSchemaOutput<TSchema>, TOut, TDefs>(stepName, fn, schema),
+				}),
+			}),
 		};
 	}
 }
@@ -197,6 +393,33 @@ export class WorkflowEngine {
 			);
 		}
 		return db;
+	}
+
+	/**
+	 * Enforce a workflow `.auth()` requirement before the run starts (no run
+	 * row is recorded for denied attempts). Actor-less runs — schedules,
+	 * pubsub handlers, system work — run as the platform itself and bypass
+	 * per-user checks.
+	 */
+	private async assertAuthorized(
+		workflowName: string,
+		requirement: WorkflowAuthRequirement<any>,
+		store: Context,
+	): Promise<void> {
+		const { action, resource } = requirement;
+		const { actorId } = store;
+		if (!actorId) {
+			return;
+		}
+		const allowed = await store.auth.hasPermission({
+			permissions: { [resource]: [action] },
+			userId: actorId,
+		});
+		if (!allowed) {
+			throw new ForbiddenError(
+				`Actor "${actorId}" lacks ${resource}:${action} for workflow "${workflowName}"`,
+			);
+		}
 	}
 
 	/** Runs a step (with input validation and retries) and persists its outcome. */
@@ -325,8 +548,8 @@ export class WorkflowEngine {
 	}
 
 	/** Executes a workflow from start to (completed or failed) persistence. */
-	public async run<TInput, TOutput, TSchemas extends SchemaMap = Record<string, never>>(
-		config: WorkflowConfig<TInput, TOutput, TSchemas>,
+	public async run<TInput, TOutput, TSchemasOrDefs = Record<string, never>>(
+		config: WorkflowConfig<TInput, TOutput, TSchemasOrDefs>,
 		input: TInput,
 		options?: RunOptions,
 	): Promise<TOutput> {
@@ -334,11 +557,14 @@ export class WorkflowEngine {
 		const hasOverrides = Object.keys(effectiveOptions).length > 0;
 		const store = getContext(hasOverrides ? effectiveOptions : undefined);
 		return context.run(store, async () => {
-			const { actorId, audit, db, pubsub, auth } = store;
+			const { actorId, audit, comms, db, kvStore, pubsub, auth, storage } = store;
 
 			let currentInput = input;
 			if (config.schema) {
 				currentInput = await validateInput(config.schema, currentInput);
+			}
+			if (config.auth) {
+				await this.assertAuthorized(config.name, config.auth, store);
 			}
 			const runId = crypto.randomUUID();
 			const startedAt = new Date();
@@ -356,18 +582,37 @@ export class WorkflowEngine {
 				workflow_name: config.name,
 			});
 
-			const ctx: WorkflowContext<TSchemas> = {
+			const stepRunner = new WorkflowRunner<TSchemasOrDefs>(this, () => ctx, runId);
+			const ctx: WorkflowContext<TSchemasOrDefs> = {
 				actorId,
 				audit,
 				auth,
+				comms,
 				config: effectiveOptions.config ?? {},
 				// SAFETY: the resolved db is a valid built-in Postgres drizzle instance for the merged schemas.
 				db: store.db,
+				dbUnit: store.dbUnit as DatabaseUnit<ResolveWorkflowSchemas<TSchemasOrDefs>>,
+				kvStore,
 				log,
+				notify: (notifyInput) =>
+					notifyWorkflowEvent(
+						{
+							actorId,
+							audit,
+							pubsub,
+							runId,
+							tenantId: store.tenantId,
+						},
+						notifyInput,
+					),
 				pubsub,
 				runId,
+				runWorkflow: (workflow, workflowInput, workflowOptions) =>
+					stepRunner.runWorkflow(workflow, workflowInput, workflowOptions),
 				// SAFETY: the step runner resolves the same context and db for every step invocation.
-				step: new WorkflowRunner<TSchemas>(this, () => ctx, runId),
+				step: stepRunner,
+				storage,
+				tenantId: store.tenantId,
 			};
 
 			try {
@@ -416,12 +661,16 @@ export class WorkflowEngine {
 }
 
 /** Per-run step runner: dispatches named or structured steps onto the engine, plus `sleep`. */
-class WorkflowRunner<TSchemas extends SchemaMap> implements StepRunner<TSchemas> {
+class WorkflowRunner<TSchemasOrDefs> implements StepRunner<TSchemasOrDefs> {
 	private readonly engine: WorkflowEngine;
-	private readonly getCtx: () => WorkflowContext<TSchemas>;
+	private readonly getCtx: () => WorkflowContext<TSchemasOrDefs>;
 	private readonly runId: string;
 
-	constructor(engine: WorkflowEngine, getCtx: () => WorkflowContext<TSchemas>, runId: string) {
+	constructor(
+		engine: WorkflowEngine,
+		getCtx: () => WorkflowContext<TSchemasOrDefs>,
+		runId: string,
+	) {
 		this.engine = engine;
 		this.getCtx = getCtx;
 		this.runId = runId;
@@ -433,12 +682,12 @@ class WorkflowRunner<TSchemas extends SchemaMap> implements StepRunner<TSchemas>
 		options?: StepOptions,
 	): Promise<TValue>;
 	async run<TInput, TOutput>(
-		step: WorkflowStepInstance<TInput, TOutput, TSchemas>,
+		step: WorkflowStepInstance<TInput, TOutput, TSchemasOrDefs>,
 		input: TInput,
 		options?: StepOptions,
 	): Promise<TOutput>;
 	async run<TValue>(
-		nameOrStep: string | WorkflowStepInstance<any, any, TSchemas>,
+		nameOrStep: string | WorkflowStepInstance<any, any, TSchemasOrDefs>,
 		fnOrInput: (() => TValue | Promise<TValue>) | TValue,
 		options?: StepOptions,
 	): Promise<TValue> {
@@ -466,6 +715,26 @@ class WorkflowRunner<TSchemas extends SchemaMap> implements StepRunner<TSchemas>
 			options,
 			runId: this.runId,
 		});
+	}
+
+	/**
+	 * Run another workflow inline as a step of this run (no child run row).
+	 * The child handler executes with this run's context under `stepName`
+	 * (default: the workflow name) with that step's retries and output caching.
+	 * Nested auth is not re-checked — the entry workflow already passed it.
+	 */
+	async runWorkflow<TInput, TOutput>(
+		workflow: WorkflowInstance<TInput, TOutput, any>,
+		input: TInput,
+		options?: RunWorkflowOptions,
+	): Promise<TOutput> {
+		const validated =
+			workflow.schema !== undefined ? await validateInput(workflow.schema, input) : input;
+		return this.run(
+			options?.stepName ?? workflow.name,
+			() => workflow.handler(validated, this.getCtx()),
+			options === undefined ? undefined : { retries: options.retries },
+		);
 	}
 
 	async sleep(ms: number): Promise<void> {

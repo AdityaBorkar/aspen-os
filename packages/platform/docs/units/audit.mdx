@@ -1,10 +1,10 @@
 ---
 title: Audit
-description: Unit that writes field-level audit entries to the audit_log table with transaction support and state reconstruction.
+description: Unit that writes field-level audit entries to the audit_trail table with transaction support and state reconstruction.
 icon: IconHierarchy2
 ---
 
-The `AuditUnit` (`$name: "audit"`) records an append-only trail in `audit_log`. Always present — no config, only `{ db }` injection.
+The `AuditUnit` (`$name: "audit"`) records an append-only trail in `audit_trail`. Always present — no config, only `{ db }` injection.
 
 ## Features
 
@@ -91,3 +91,5 @@ interface AuditEntry {
 | `performed_at`                                | `timestamptz` | `now()`                                           |
 
 Indexes on `(entity_type, entity_id, seq)`, `workflow_run`, `actor`, `action`, `performed_at`. `$prepareInfra` is a no-op — table owned by `DatabaseUnit`.
+
+Append-only is enforced in Postgres: a `BEFORE UPDATE OR DELETE` trigger aborts mutations, and the application role holds only `SELECT` + `INSERT` (plus sequence `USAGE` for `seq`).

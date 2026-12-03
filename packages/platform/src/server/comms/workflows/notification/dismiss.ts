@@ -18,7 +18,7 @@ export const dismiss = Workflow.name("comms.notification.dismiss")
 			return current;
 		}
 		const at = new Date();
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsNotification)
 			.set({ status: "dismissed", updated_at: at })
 			.where(eq(commsNotification.id, input.id))

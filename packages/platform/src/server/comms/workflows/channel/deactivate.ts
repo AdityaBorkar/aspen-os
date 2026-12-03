@@ -17,7 +17,7 @@ export const deactivateChannel = Workflow.name("comms.channel.deactivate")
 		if (current.status === "inactive") {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsChannel)
 			.set({ is_default: false, status: "inactive", updated_at: new Date() })
 			.where(eq(commsChannel.id, input.id))

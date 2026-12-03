@@ -25,9 +25,9 @@ import type { ResolvedRecipient } from "#/server/comms/workflow-steps/recipient-
 import { renderTemplate } from "#/server/comms/workflow-steps/template-renderer";
 import { ensureDefaults } from "#/server/comms/workflows/channel/ensure-defaults";
 import type { DatabaseUnit } from "#/server/db";
+import type { ChildLogger } from "#/server/log";
 import type { PubSubUnit } from "#/server/pubsub";
 import type { JsonValue } from "#/server/types";
-import { getContext } from "#/server/utils";
 import { Workflow } from "#/server/workflows";
 
 const NotifyInputSchema = z.object({ input: NotifySchema });
@@ -45,12 +45,10 @@ export interface NotifyResult {
 	skipped: DispatchSkipped[];
 }
 /**
- * Factory because notify needs the DatabaseUnit for ensure-defaults
- * (provider lookup on the control plane) and for push fan-out (subscriptions
- * are host-global). The module wires this with its own DatabaseUnit and the
- * VAPID config.
+ * Factory because notify needs the Web Push VAPID config. Unit access
+ * (tenant db, control-plane provider lookup, push fan-out) comes from ctx.
  */
-export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig) {
+export function createNotify(pushConfig?: CommsPushConfig) {
 	return Workflow.name("comms.notification.notify")
 		.input(NotifyInputSchema)
 		.handler(async ({ input }, ctx): Promise<NotifyResult> => {
@@ -63,12 +61,12 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 					`Recipient "${input.recipient.type}:${input.recipient.id}" could not be resolved.`,
 				);
 			}
-			const ensure = ensureDefaults(dbUnit);
 			const routed = await routeNotification(input, resolved, {
-				db: ctx.db,
-				ensureDefaults: ensure,
+				db: ctx.dbUnit.db,
+				ensureDefaults,
+				tenantId: ctx.tenantId,
 			});
-			const [row] = await ctx.db
+			const [row] = await ctx.dbUnit.db
 				.insert(commsNotification)
 				.values({
 					body: input.body ?? null,
@@ -87,13 +85,14 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 			if (!row) {
 				throw new Error("Failed to create notification.");
 			}
-			const template = await fetchTemplate(ctx.db, {
+			const template = await fetchTemplate(ctx.dbUnit.db, {
 				templateId: input.templateId ?? null,
 				templateRef: input.templateRef ?? undefined,
 			});
 			const { dispatched, skipped } = await enqueueOutOfBandMessages({
-				db: ctx.db,
-				dbUnit,
+				db: ctx.dbUnit.db,
+				dbUnit: ctx.dbUnit,
+				log: ctx.log,
 				notificationId: row.id,
 				parsed: input,
 				pubsub: ctx.pubsub,
@@ -101,6 +100,7 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 				resolved,
 				routed: routed.outOfBand,
 				template,
+				tenantId: ctx.tenantId,
 			});
 			if (skipped.length > 0) {
 				ctx.log.warn(`notify skipped ${skipped.length} out-of-band channel(s).`, {
@@ -135,6 +135,7 @@ export function createNotify(dbUnit: DatabaseUnit, pushConfig?: CommsPushConfig)
 interface EnqueueContext {
 	db: PostgresDatabase;
 	dbUnit: DatabaseUnit;
+	log: ChildLogger;
 	notificationId: string;
 	parsed: NotifyInput;
 	pubsub: PubSubUnit;
@@ -142,6 +143,7 @@ interface EnqueueContext {
 	resolved: ResolvedRecipient;
 	routed: RoutedOutOfBand[];
 	template: CommsTemplate | null;
+	tenantId?: string;
 }
 interface EnqueueOutcome {
 	dispatched: DispatchedMessage | null;
@@ -184,7 +186,7 @@ async function fetchTemplate(
 	return template ?? null;
 }
 async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueResult> {
-	const { db, notificationId, parsed, pubsub, resolved, routed, template } = ctx;
+	const { db, notificationId, parsed, pubsub, resolved, routed, template, tenantId } = ctx;
 	if (template && !template.is_active) {
 		return {
 			dispatched: [],
@@ -195,7 +197,6 @@ async function enqueueOutOfBandMessages(ctx: EnqueueContext): Promise<EnqueueRes
 		};
 	}
 	const params = templateParams(parsed);
-	const { tenantId } = getContext();
 	const now = new Date();
 	const pushOutcomes = await dispatchPush(ctx);
 	const channelDecisions = routed.filter((decision) => decision.channelType !== CHANNEL_TYPE.PUSH);
@@ -288,7 +289,7 @@ function pushSkip(reason: string): EnqueueOutcome {
  * reported per endpoint and never fail the whole notify.
  */
 async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
-	const { db, dbUnit, notificationId, parsed, pushConfig, resolved, routed, template } = ctx;
+	const { db, dbUnit, log, notificationId, parsed, pushConfig, resolved, routed, template } = ctx;
 	if (!routed.some((decision) => decision.channelType === CHANNEL_TYPE.PUSH)) {
 		return [];
 	}
@@ -313,7 +314,7 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 				value: await sendPushToSubscriptions({
 					config: pushConfig,
 					db: dbUnit.controlPlaneDb,
-					log: getContext().log,
+					log,
 					payload,
 					userId: resolved.recipientId,
 				}),
@@ -329,7 +330,7 @@ async function dispatchPush(ctx: EnqueueContext): Promise<EnqueueOutcome[]> {
 	if (outcomes.length === 0) {
 		return [pushSkip("push_no_subscriptions")];
 	}
-	const { tenantId } = getContext();
+	const { tenantId } = ctx;
 	const now = new Date();
 	// One multi-row statement for every device outcome; rows pair back to
 	// outcomes by index (multi-row RETURNING preserves VALUES order).

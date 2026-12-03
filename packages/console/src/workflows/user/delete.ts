@@ -1,35 +1,36 @@
-import { Workflow } from "@aspen-os/platform/server";
+import { members } from "@aspen-os/platform/server/db-schemas";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { PLATFORM_USER_EVENTS } from "#/pubsub";
+import { managedOrganization } from "#/db-schemas";
 import { IdSchema } from "#/types";
-import { AUDIT_ACTION, AUDIT_ENTITY_TYPE } from "#/utils/constants";
-import { requireAuth } from "#/utils/require-auth";
-import { clearSpAssignment } from "#/utils/sp-assignment";
-import { fetchUserStep } from "#/workflow-steps/fetch-user";
+import { Workflow } from "#/utils/workflow";
+import { fetchUser } from "#/workflows/user/fetch";
 
 export const deleteUser = Workflow.name("user.delete")
 	.input(z.object({ id: IdSchema }))
+	.auth({ action: "delete", resource: "user" })
 	.handler(async (input, ctx) => {
-		const auth = requireAuth(ctx);
 		const { id } = input;
-		const previousState = await ctx.step.run(fetchUserStep, { id });
-		await ctx.step.run("delete-sp-assignment", async () => {
-			await clearSpAssignment(ctx, id);
+		const previous = await ctx.runWorkflow(fetchUser, { id });
+		await ctx.step.run("leave-workspaces", async () => {
+			await ctx.dbUnit.db.delete(members).where(eq(members.userId, id));
+		});
+		await ctx.step.run("unassign-tenants", async () => {
+			await ctx.dbUnit.db
+				.update(managedOrganization)
+				.set({ contractor_id: null, updated_at: new Date() })
+				.where(eq(managedOrganization.contractor_id, id));
 		});
 		await ctx.step.run("delete-auth-user", async () => {
-			await auth.rest.user.remove({ id });
+			await ctx.auth.rest.user.remove({ id });
 		});
-		await ctx.step.run("audit-and-notify", async () => {
-			await ctx.audit.write({
-				action: AUDIT_ACTION.PLATFORM_USER_DELETED,
-				crudAction: "delete",
-				entityId: id,
-				entityType: AUDIT_ENTITY_TYPE.PLATFORM_USER,
-				previousState,
-			});
-			await ctx.pubsub.publish(PLATFORM_USER_EVENTS.DELETED, {
-				userId: id,
-			});
+		await ctx.notify({
+			action: "DELETED",
+			entityId: id,
+			entityType: "PLATFORM_USER",
+			newData: null,
+			prevData: previous,
 		});
+		return { id };
 	});

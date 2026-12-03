@@ -180,7 +180,7 @@ async function handleReminderDue(
 	event: InferSchemaOutput<typeof ReminderDueEventSchema>,
 	deps: EventBridgeDeps,
 ): Promise<void> {
-	const notify = createNotify(deps.dbUnit);
+	const notify = createNotify();
 	// Single dispatcher path: all reminders (task, compliance_document, custom) fire
 	// via calendar.reminder_due and become one comms notification + outbox messages.
 	const targetType = event.reminder.targetType ?? "reminder";
@@ -219,7 +219,7 @@ async function handleDeliveryDue(
 		});
 		return;
 	}
-	const notify = createNotify(deps.dbUnit);
+	const notify = createNotify();
 	// Fan-out like announcements but via single delivery owner (comms sweeper) —
 	// no silent drop when host misses the event.
 	// Sequential per-recipient notify preserves delivery order and isolates failures.
@@ -253,7 +253,7 @@ async function handleFileExpired(
 	event: InferSchemaOutput<typeof FileExpiredEventSchema>,
 	deps: EventBridgeDeps,
 ): Promise<void> {
-	const notify = createNotify(deps.dbUnit);
+	const notify = createNotify();
 	await notify.run(
 		{
 			input: {
@@ -272,7 +272,7 @@ async function handleAnnouncementPublished(
 	event: InferSchemaOutput<typeof AnnouncementPublishedEventSchema>,
 	deps: EventBridgeDeps,
 ): Promise<void> {
-	const notify = createNotify(deps.dbUnit);
+	const notify = createNotify();
 	// The subscription runs in the `$global` scope (control-plane DB), but
 	// notifications, preferences, channels, and settings all live in the tenant
 	// DB. Re-enter the tenant scope so `notify` reads/writes the right database.
@@ -318,11 +318,11 @@ async function handleTenantLifecycle(tenantId: string, deps: EventBridgeDeps): P
 	if (isGlobalTenantId(tenantId)) {
 		return;
 	}
-	const ensure = ensureDefaults(deps.dbUnit);
+	const ensure = ensureDefaults;
 	const run = (db: PostgresDatabase) =>
 		ensure.run(
 			{ input: { entityId: tenantId, entityType: "organization" } },
-			{ audit: deps.audit, db, log: deps.log, pubsub: deps.pubsub },
+			{ audit: deps.audit, db, dbUnit: deps.dbUnit, log: deps.log, pubsub: deps.pubsub },
 		);
 	const tenantDb = await deps.dbUnit.getTenantDb(tenantId);
 	await run(tenantDb);
@@ -357,7 +357,7 @@ async function handleOtpRequested(
 	// so OTP is never "no notification row", then enqueue a message for the
 	// sweeper; we still send inline for low-latency OTP but the sweeper remains
 	// the single delivery owner for retries/audit.
-	const notify = createNotify(deps.dbUnit);
+	const notify = createNotify();
 	try {
 		await notify.run(
 			{
@@ -411,6 +411,8 @@ function runOptions(deps: EventBridgeDeps) {
 		audit: deps.audit,
 		auth: deps.auth,
 		db: deps.db,
+		dbUnit: deps.dbUnit,
+		kvStore: deps.kvStore,
 		log: deps.log,
 		pubsub: deps.pubsub,
 	};

@@ -22,7 +22,7 @@ export function applyTheme(mode: ThemeMode) {
 
 export function readStoredTheme(): ThemeMode {
 	const stored = globalThis.localStorage.getItem(THEME_STORAGE_KEY);
-	return stored === "dark" || stored === "system" ? stored : "light";
+	return stored === "light" || stored === "dark" || stored === "system" ? stored : "dark";
 }
 
 export function storeTheme(mode: ThemeMode) {

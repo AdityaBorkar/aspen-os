@@ -7,4 +7,4 @@ import { Workflow } from "#/server/workflows";
 const GetInputSchema = z.object({ input: GetSettingSchema });
 export const getSettingWorkflow = Workflow.name("comms.settings.get")
 	.input(GetInputSchema)
-	.handler(async ({ input }, ctx) => getSetting(ctx.db, input.key));
+	.handler(async ({ input }, ctx) => getSetting(ctx.dbUnit.db, input.key));

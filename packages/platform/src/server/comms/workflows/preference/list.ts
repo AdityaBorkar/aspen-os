@@ -24,7 +24,7 @@ export const listPreferences = Workflow.name("comms.preference.list")
 		const { limit, offset } = listPagination(filters ?? undefined);
 		// `and()` with no conditions returns undefined, and `.where(undefined)`
 		// is a no-op — one chain covers the filtered and unfiltered cases.
-		return ctx.db
+		return ctx.dbUnit.db
 			.select()
 			.from(commsPreference)
 			.where(and(...where))

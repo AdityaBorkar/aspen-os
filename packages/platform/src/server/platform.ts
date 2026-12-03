@@ -20,6 +20,7 @@ import type { StorageConfig } from "#/server/storage";
 import type {
 	ArrayModuleAccessors,
 	Module,
+	ModuleDefinition,
 	PlatformUnits,
 	SchemaMap,
 	UnitAccessors,
@@ -44,20 +45,35 @@ type UnionToIntersection<TValue> = (
 	? TResult
 	: never;
 
-export type InferControlPlaneSchemas<TModules extends Module[]> = UnionToIntersection<
-	TModules[number] extends Module<infer _N, infer TCP, infer _TT> ? TCP : never
+export type InferControlPlaneSchemas<TDefs extends ModuleDefinition[]> = UnionToIntersection<
+	TDefs[number] extends ModuleDefinition<infer _N, infer TModuleDefs>
+		? TModuleDefs extends { db: { control_plane_schemas: infer TCP } }
+			? TCP
+			: never
+		: never
 >;
 
-export type InferTenantSchemas<TModules extends Module[]> = UnionToIntersection<
-	TModules[number] extends Module<infer _N, infer _TCP, infer TT> ? TT : never
+export type InferTenantSchemas<TDefs extends ModuleDefinition[]> = UnionToIntersection<
+	TDefs[number] extends ModuleDefinition<infer _N, infer TModuleDefs>
+		? TModuleDefs extends { db: { tenant_schemas: infer TT } }
+			? TT
+			: never
+		: never
 >;
 
-export type MergedSchemas<TModules extends Module[]> = InferControlPlaneSchemas<TModules> &
-	InferTenantSchemas<TModules> &
+export type MergedSchemas<TDefs extends ModuleDefinition[]> = InferControlPlaneSchemas<TDefs> &
+	InferTenantSchemas<TDefs> &
 	Record<string, never>;
+
+export type InferModuleInstances<TDefs extends ModuleDefinition[]> = {
+	[K in keyof TDefs]: TDefs[K] extends ModuleDefinition<infer N, any>
+		? Module<N> & Readonly<Record<string, unknown>>
+		: never;
+};
 
 /** Units + modules assembled by {@link TenantPlatform.create}. */
 export interface CoreUnits<TModules extends Module[], TSchemas extends SchemaMap> {
+	definitions: ModuleDefinition[];
 	modules: TModules;
 	units: PlatformUnits<TSchemas>;
 }
@@ -78,7 +94,7 @@ export type TenantConfig = CommonConfig & {
 
 export type TenantPlatformInstance<
 	TModules extends Module[],
-	TSchemas extends SchemaMap = MergedSchemas<TModules>,
+	TSchemas extends SchemaMap = Record<string, never>,
 > = TenantPlatform<TModules, TSchemas> &
 	UnitAccessors<TSchemas> &
 	ArrayModuleAccessors<TModules, ExtractModuleNames<TModules>[number]>;
@@ -87,6 +103,7 @@ interface CollectedInfra {
 	acl: Record<string, readonly string[]>;
 	commsTemplates: CommsTemplateDefinition[];
 	controlPlaneSchemas: SchemaMap;
+	roles: Record<string, Record<string, readonly string[]>>;
 	tenantSchemas: SchemaMap;
 }
 
@@ -105,27 +122,35 @@ function mergeSchemas(target: SchemaMap, source: SchemaMap, origin: string): voi
  * Single aggregation for module schemas and ACLs. Used by both `create()` and
  * `$prepareInfra()` so eager provisioning and infra preparation never drift.
  * Schema collisions throw; ACL actions are deduped per resource.
+ *
+ * New architecture: `prepare()` returns `defs` (no `$prepareInfra`,
+ * no events). Owner names come from initialized instances for error messages.
  */
-function collectModuleInfra(modules: readonly Module[]): CollectedInfra {
+function collectModuleInfra(
+	definitions: readonly ModuleDefinition[],
+	instances: readonly Module[],
+): CollectedInfra {
 	const controlPlaneSchemas: SchemaMap = {};
 	const tenantSchemas: SchemaMap = {};
 	const actionsByResource = new Map<string, Set<string>>();
+	const grantsByRole = new Map<string, Map<string, Set<string>>>();
 	const commsByKey = new Map<string, { def: CommsTemplateDefinition; owner: string }>();
 	for (const [resource, actions] of Object.entries(commsAcl)) {
 		actionsByResource.set(resource, new Set(actions));
 	}
-	for (const mod of modules) {
-		const infra = mod.$prepareInfra?.();
-		if (!infra) {
+	for (let i = 0; i < definitions.length; i++) {
+		const def = definitions[i]?.prepare();
+		const owner = instances[i]?.$name ?? `#${i}`;
+		if (!def) {
 			continue;
 		}
 		mergeSchemas(
 			controlPlaneSchemas,
-			infra.db.control_plane_schemas,
-			`module "${mod.$name}" control-plane`,
+			def.db.control_plane_schemas,
+			`module "${owner}" control-plane`,
 		);
-		mergeSchemas(tenantSchemas, infra.db.tenant_schemas, `module "${mod.$name}" tenant`);
-		for (const [resource, actions] of Object.entries(infra.auth.acl)) {
+		mergeSchemas(tenantSchemas, def.db.tenant_schemas, `module "${owner}" tenant`);
+		for (const [resource, actions] of Object.entries(def.auth.acl)) {
 			let seen = actionsByResource.get(resource);
 			if (!seen) {
 				seen = new Set();
@@ -135,32 +160,58 @@ function collectModuleInfra(modules: readonly Module[]): CollectedInfra {
 				seen.add(action);
 			}
 		}
-		for (const def of infra.comms?.templates ?? []) {
-			const key = `${def.channelType}:${def.name}`;
+		for (const [roleName, grants] of Object.entries(def.auth.roles ?? {})) {
+			let byResource = grantsByRole.get(roleName);
+			if (!byResource) {
+				byResource = new Map();
+				grantsByRole.set(roleName, byResource);
+			}
+			for (const [resource, actions] of Object.entries(grants)) {
+				let seen = byResource.get(resource);
+				if (!seen) {
+					seen = new Set();
+					byResource.set(resource, seen);
+				}
+				for (const action of actions) {
+					seen.add(action);
+				}
+			}
+		}
+		for (const template of def.comms?.templates ?? []) {
+			const key = `${template.channelType}:${template.name}`;
 			const prior = commsByKey.get(key);
 			if (prior) {
 				const same =
-					prior.def.body === def.body &&
-					(prior.def.subject ?? null) === (def.subject ?? null) &&
-					(prior.def.providerTemplateId ?? null) === (def.providerTemplateId ?? null);
+					prior.def.body === template.body &&
+					(prior.def.subject ?? null) === (template.subject ?? null) &&
+					(prior.def.providerTemplateId ?? null) === (template.providerTemplateId ?? null);
 				if (!same) {
 					throw new Error(
-						`Template collision: "${key}" is provided by both "${prior.owner}" and "${mod.$name}" with different content`,
+						`Template collision: "${key}" is provided by both "${prior.owner}" and "${owner}" with different content`,
 					);
 				}
 				continue;
 			}
-			commsByKey.set(key, { def, owner: mod.$name });
+			commsByKey.set(key, { def: template, owner });
 		}
 	}
 	const acl: Record<string, readonly string[]> = {};
 	for (const [resource, seen] of actionsByResource) {
 		acl[resource] = [...seen];
 	}
+	const roles: Record<string, Record<string, readonly string[]>> = {};
+	for (const [roleName, byResource] of grantsByRole) {
+		const grants: Record<string, readonly string[]> = {};
+		for (const [resource, seen] of byResource) {
+			grants[resource] = [...seen];
+		}
+		roles[roleName] = grants;
+	}
 	return {
 		acl,
 		commsTemplates: [...commsByKey.values()].map((entry) => entry.def),
 		controlPlaneSchemas,
+		roles,
 		tenantSchemas,
 	};
 }
@@ -178,7 +229,7 @@ async function prepareWithLabel(name: string, fn: () => Promise<void>): Promise<
 
 export class TenantPlatform<
 	TModules extends Module[],
-	TSchemas extends SchemaMap = MergedSchemas<TModules>,
+	TSchemas extends SchemaMap = Record<string, never>,
 > implements UnitAccessors<TSchemas> {
 	declare readonly audit: PlatformUnits<TSchemas>["audit"];
 	declare readonly auth: PlatformUnits<TSchemas>["auth"];
@@ -190,13 +241,19 @@ export class TenantPlatform<
 	declare readonly rpc: PlatformUnits<TSchemas>["rpc"];
 	declare readonly storage: PlatformUnits<TSchemas>["storage"];
 
+	protected readonly definitions: ModuleDefinition[];
 	protected readonly modules: TModules;
 	protected readonly units: PlatformUnits<TSchemas>;
 	readonly #moduleByName = new Map<string, Module>();
 
-	constructor(units: PlatformUnits<TSchemas>, modules: TModules) {
+	constructor(
+		units: PlatformUnits<TSchemas>,
+		modules: TModules,
+		definitions: ModuleDefinition[] = [],
+	) {
 		this.units = units;
 		this.modules = modules;
+		this.definitions = definitions;
 		for (const mod of modules) {
 			this.#moduleByName.set(mod.$name, mod);
 		}
@@ -220,41 +277,48 @@ export class TenantPlatform<
 
 	static create<TModules extends Module[]>(
 		config: TenantConfig,
-		modules: TModules,
+		definitions: ModuleDefinition[],
 	): TenantPlatformInstance<TModules> {
-		const db = new DatabaseUnit<MergedSchemas<TModules>>(toDatabaseConfig(config.db));
-		const core = TenantPlatform.createCore<TModules, MergedSchemas<TModules>>(db, config, modules);
+		const db = new DatabaseUnit(toDatabaseConfig(config.db));
+		const core = TenantPlatform.createCore<TModules>(db, config, definitions);
 		// Aggregate module schemas eagerly so `provisionTenant` pushes complete
 		// tenant databases in any process — not only ones that ran $prepareInfra.
-		// (Previously tenants onboarded from the dev server/seed got platform
-		// tables only, silently missing all domain tables.)
-		const { commsTemplates, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(modules);
+		const { commsTemplates, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(
+			definitions,
+			core.modules,
+		);
 		core.units.comms.registerTemplates(commsTemplates);
 		db.setStoredSchemas(controlPlaneSchemas, tenantSchemas);
-		// SAFETY: create() returned an instance whose units/modules match the merged schema type.
+		// SAFETY: create() assembled instances whose $name keys match the proxy contract.
 		return new TenantPlatform<TModules>(
 			core.units,
 			core.modules,
+			core.definitions,
 		) as TenantPlatformInstance<TModules>;
 	}
 
-	protected static createCore<TModules extends Module[], TSchemas extends SchemaMap>(
+	protected static createCore<
+		TModules extends Module[],
+		TSchemas extends SchemaMap = Record<string, never>,
+	>(
 		db: DatabaseUnit<TSchemas>,
 		config: CommonConfig,
-		modules: TModules,
+		definitions: ModuleDefinition[],
 	): CoreUnits<TModules, TSchemas> {
 		const logs = new LogUnit(config.logs, { db });
 		const audit = new AuditUnit({ db });
-		const pubsub = new PubSubUnit(config.pubsub, { audit, db, log: logs });
-		const auth = new AuthUnit(config.auth, { db, pubsub });
-		pubsub.setAuth(auth);
 		const storage = new StorageUnit(config.storage, { db });
 		const kvStore = new KvStoreUnit(config.kvStore, { db });
+		const pubsub = new PubSubUnit(config.pubsub, { audit, db, kvStore, log: logs, storage });
+		const auth = new AuthUnit(config.auth, { db, pubsub });
+		pubsub.setAuth(auth);
 		const rpc = new RpcUnit({ auth, db, logs, pubsub }, config.rpc);
-		const comms = new CommsUnit({ audit, auth, db, kvStore, logs, pubsub }, config.comms);
+		const comms = new CommsUnit({ audit, auth, db, kvStore, logs, pubsub, storage }, config.comms);
+		pubsub.setComms(comms);
 
 		const units = { audit, auth, comms, db, kvStore, logs, pubsub, rpc, storage };
 
+		const modules = definitions.map((definition) => definition.initialize()) as unknown as TModules;
 		const moduleNames = new Set(modules.map((module) => module.$name));
 		for (const mod of modules) {
 			for (const dep of mod.$dependencies) {
@@ -262,19 +326,18 @@ export class TenantPlatform<
 					throw new Error(`Module "${mod.$name}" depends on "${dep}", but it was not provided`);
 				}
 			}
-			mod.$initialize?.(units);
 		}
 
-		return { modules, units };
+		return { definitions, modules, units };
 	}
 
 	async $prepareInfra(): Promise<void> {
-		const { acl, commsTemplates, controlPlaneSchemas, tenantSchemas } = collectModuleInfra(
+		const { acl, commsTemplates, controlPlaneSchemas, roles, tenantSchemas } = collectModuleInfra(
+			this.definitions,
 			this.modules,
 		);
 		this.units.comms.registerTemplates(commsTemplates);
-		await this.prepareUnits(controlPlaneSchemas, tenantSchemas, acl);
-		await this.prepareRuntimeModules();
+		await this.prepareUnits(controlPlaneSchemas, tenantSchemas, acl, roles);
 		await this.prepareTenantModules();
 	}
 
@@ -282,13 +345,14 @@ export class TenantPlatform<
 		controlPlaneSchemas: SchemaMap,
 		tenantSchemas: SchemaMap,
 		acl: Record<string, readonly string[]>,
+		roles: Record<string, Record<string, readonly string[]>>,
 	): Promise<void> {
 		// db and auth have no ordering dependency; remaining units are independent.
 		await Promise.all([
 			prepareWithLabel(this.units.db.$name, () =>
 				this.units.db.$prepareInfra(controlPlaneSchemas, tenantSchemas),
 			),
-			prepareWithLabel(this.units.auth.$name, () => this.units.auth.$prepareInfra(acl)),
+			prepareWithLabel(this.units.auth.$name, () => this.units.auth.$prepareInfra(acl, roles)),
 		]);
 		const rest = Object.values(this.units).filter(
 			(unit) => unit.$name !== "db" && unit.$name !== "auth",
@@ -298,26 +362,6 @@ export class TenantPlatform<
 				prepareWithLabel(unit.$name, () => unit.$prepareInfra?.() ?? Promise.resolve()),
 			),
 		);
-	}
-
-	private async prepareRuntimeModules(): Promise<void> {
-		const outcomes = await Promise.allSettled(
-			this.modules.map((mod) => this.run("$global", () => mod.$prepareRuntime?.())),
-		);
-		const failures: unknown[] = [];
-		outcomes.forEach((outcome, index) => {
-			if (outcome.status === "rejected") {
-				const name = this.modules[index]?.$name ?? `#${index}`;
-				const message =
-					outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason);
-				failures.push(
-					new Error(`Failed to prepare module "${name}": ${message}`, { cause: outcome.reason }),
-				);
-			}
-		});
-		if (failures.length > 0) {
-			throw new AggregateError(failures, `Failed to prepare ${failures.length} module(s)`);
-		}
 	}
 
 	private async prepareTenantModules(): Promise<void> {
@@ -338,44 +382,15 @@ export class TenantPlatform<
 
 	private async prepareOneTenant(tenantId: string): Promise<void> {
 		await this.run(tenantId, async () => {
-			const outcomes = await Promise.allSettled(
-				this.modules.map((mod) => mod.$prepareTenant?.(tenantId) ?? Promise.resolve()),
-			);
-			const failures: unknown[] = [];
-			outcomes.forEach((outcome, index) => {
-				if (outcome.status === "rejected") {
-					const name = this.modules[index]?.$name ?? `#${index}`;
-					const message =
-						outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason);
-					failures.push(
-						new Error(`Failed to prepare tenant "${tenantId}" for module "${name}": ${message}`, {
-							cause: outcome.reason,
-						}),
-					);
-				}
-			});
-			try {
-				await this.units.comms.syncTemplates();
-			} catch (error) {
-				failures.push(
-					new Error(
-						`Failed to prepare tenant "${tenantId}" for comms templates: ${error instanceof Error ? error.message : String(error)}`,
-						{ cause: error },
-					),
-				);
-			}
-			if (failures.length > 0) {
-				throw new AggregateError(
-					failures,
-					`Failed to prepare tenant "${tenantId}" for ${failures.length} module(s)`,
-				);
-			}
+			// New architecture: modules expose no `$prepareTenant` hooks.
+			// Per-tenant work is unit-level (comms template sync).
+			await this.units.comms.syncTemplates();
 		});
 	}
 
 	async $cleanup(): Promise<void> {
 		const moduleResults = await Promise.allSettled(
-			this.modules.map((module) => this.run("$global", () => module.$cleanup())),
+			this.definitions.map((definition) => this.run("$global", () => definition.cleanup())),
 		);
 		const unitResults = await Promise.allSettled(
 			Object.values(this.units).map((unit) => unit.$cleanup()),
@@ -408,15 +423,19 @@ export class TenantPlatform<
 			actorId: parent?.actorId,
 			audit: this.units.audit,
 			auth: this.units.auth,
+			comms: this.units.comms,
 			// SAFETY: the Context db surface is schema-agnostic; the platform's merged-schema
 			// drizzle instances share the same runtime query/select surface, so this cast only
 			// narrows/loosens the static schema type without changing behaviour.
 			db: isGlobalTenantId(tenantId)
 				? this.units.db.controlPlaneDb
 				: await this.units.db.getTenantDb(tenantId),
+			dbUnit: this.units.db,
+			kvStore: this.units.kvStore,
 			log: this.units.logs,
 			pubsub: this.units.pubsub,
 			requestId: parent?.requestId,
+			storage: this.units.storage,
 			tenantId,
 			traceId: parent?.traceId,
 		};

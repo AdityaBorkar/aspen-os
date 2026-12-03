@@ -4,156 +4,134 @@ description: Workflows exposed by the Console Plane module.
 icon: IconListCheck
 ---
 
-The Console Plane exposes `tenants`, `serviceProviders`, `organizations`, and `users` via `p.console` (`$name = "console"`).
+The Console Plane exposes `organizations`, `users`, `contractors`, and `storage` via `p.console` (`$name = "console"`).
 
-Workflows validate with Zod; `create` takes a single input object, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Mutations write an audit entry and publish a domain event.
+Workflows validate with Zod; `create` takes a single input object, `update` takes `{ id, patch }` where `undefined` leaves the column untouched. Every workflow declares its ACL via `.auth({ action, resource })` — the engine denies actors without the grant (`ForbiddenError`) before the run starts. Mutations announce themselves with a single `ctx.notify()` (audit entry + event); reads are quiet. Workflows reuse each other inline via `ctx.runWorkflow()`, which executes the child as a persisted step of the current run instead of a nested run.
 
 ## Features
 
-### Tenants
+### Organizations
 
-Lifecycle, SP assignment, reads and profile updates.
+Provisioning, CRUD, lifecycle status, contractor assignment, and logos. One
+surface owns both the better-auth organization and its `managed_organization`
+companion row.
 
 ```ts
-// Provision
-await p.console.tenants.onboard({
-	tenant: { name: "Acme", slug: "acme", plan: "pro", serviceProviderId: "sp-1" },
-	userId: "user-1",
+// Provision (creates the org, its isolated database + bucket, and the companion)
+await p.console.organizations.create({
+	name: "Acme",
+	slug: "acme",
+	plan: "pro",
+	contractorId: "user-1",
+	logo: "logos/tenant/<id>/logo.png",
+	userId: "owner-1",
 });
 
-// Lifecycle
-await p.console.tenants.activate({ id: tenantId });
-await p.console.tenants.suspend({ id: tenantId, reason: "unpaid" });
-await p.console.tenants.reactivate({ id: tenantId });
-await p.console.tenants.churn({ id: tenantId, reason: "competitor" });
-
-// SP assignment
-await p.console.tenants.assignServiceProvider({ tenantId, serviceProviderId: "sp-1" });
-await p.console.tenants.unassignServiceProvider({ tenantId });
-
-// Reads & updates
-const tenant = await p.console.tenants.get({ id: tenantId });
-const tenants = await p.console.tenants.list({
-	filters: { status: "active", plan, serviceProviderId, search, limit: 50, offset: 0 },
+// Reads
+const org = await p.console.organizations.get({ id: orgId });
+const orgs = await p.console.organizations.list({
+	filters: { status: "active", plan, contractorId, search, limit: 50, offset: 0 },
 });
-await p.console.tenants.update({ id: tenantId, profile: { name, slug }, companion: { plan } });
+const contractorTenants = await p.console.organizations.listByContractor({
+	contractorId: "user-1",
+	limit: 50,
+	offset: 0,
+});
 
-// Public branding reads (no session required; login page, organization picker)
+// Public reads (no session required; login page, organization picker)
 // `logo` fields below are Storage keys; resolve display URLs via getLogoUrl.
-const branding = await p.console.tenants.getBySlug({ slug: "acme" });
-const picker = await p.console.tenants.listBranding({ limit: 50, offset: 0 });
+const branding = await p.console.organizations.getBySlug({ slug: "acme" });
+const picker = await p.console.organizations.listBranding({ limit: 50, offset: 0 });
+const database = await p.console.organizations.resolveDatabase({ slug: "acme" });
+
+// Update anything: profile, plan, branding, contractor, lifecycle status
+await p.console.organizations.update({
+	id: orgId,
+	patch: { name: "Acme Central", plan: "scale", status: "suspended", suspendedReason: "unpaid" },
+});
+
+// Contractor assignment is update shorthand; unassign clears the link
+await p.console.organizations.assignContractor({ id: orgId, contractorId: "user-2" });
+await p.console.organizations.unassignContractor({ id: orgId });
+
+// Delete removes memberships, the companion, and the organization row.
+// The isolated tenant database and bucket are kept — remove them manually.
+await p.console.organizations.delete({ id: orgId });
 ```
 
 ### Logos (Storage-backed)
 
-Logo bytes always go through the Storage unit (`logos/<owner>/<id>/<file>`, images only, max 2 MB). The database stores only the logical key: better-auth `organization.logo` for tenants, `managed_organization.branding.logo` for organizations, `service_provider.logo` for service providers. `update`/`onboard` accept only Storage keys — upload first, then attach.
+Logo bytes always go through the Storage unit (`logos/<owner>/<id>/<file>`, images only, max 2 MB). The database stores only the logical key on `organization.logo`. `update`/`create` accept only Storage keys — upload first, then attach.
 
 ```ts
 // Server-side upload (bytes in workflow, Storage upload + DB reference in one call)
-await p.console.tenants.uploadLogo({
-	id: tenantId,
-	fileName: "logo.png",
-	contentType: "image/png",
-	body: buffer,
-});
 await p.console.organizations.uploadLogo({
 	id: orgId,
 	fileName: "logo.png",
 	contentType: "image/png",
 	body: buffer,
 });
-await p.console.serviceProviders.uploadLogo({
-	id: spId,
-	fileName: "logo.png",
-	contentType: "image/png",
-	body: buffer,
-});
 
 // Direct-to-Storage upload (client PUTs bytes, then attaches the key)
-const { key, uploadUrl } = await p.console.tenants.issueLogoUploadUrl({
-	id: tenantId,
+const { key, uploadUrl } = await p.console.organizations.issueLogoUploadUrl({
+	id: orgId,
 	fileName: "logo.png",
 	contentType: "image/png",
 });
 await fetch(uploadUrl, { method: "PUT", body: buffer, headers: { "Content-Type": "image/png" } });
-await p.console.tenants.attachLogo({ id: tenantId, storageKey: key });
+await p.console.organizations.attachLogo({ id: orgId, storageKey: key });
 
 // Display + removal
-const { url } = await p.console.tenants.getLogoUrl({ id: tenantId });
-await p.console.tenants.removeLogo({ id: tenantId });
-```
-
-<Callout type="warn">
-	Status changes only via lifecycle transitions; `update` cannot change `status`. Tenant transitions
-	throw on wrong source status; SP transitions are idempotent.
-</Callout>
-
-### Service Providers
-
-Create, read, update, lifecycle, and assigned-entity listings.
-
-```ts
-const sp = await p.console.serviceProviders.create({
-	name: "Acme Integrators",
-	slug: "acme-integrators",
-	email: "ops@acme.com",
-});
-const sps = await p.console.serviceProviders.list({
-	filters: { status: "active", search, limit: 50, offset: 0 },
-});
-const one = await p.console.serviceProviders.get({ id: spId });
-await p.console.serviceProviders.update({ id: spId, patch: { phone: "+91-9999999999" } });
-await p.console.serviceProviders.deactivate({ id: spId });
-await p.console.serviceProviders.activate({ id: spId });
-const tenants = await p.console.serviceProviders.listAssignedTenants({
-	spId,
-	limit: 50,
-	offset: 0,
-});
-const users = await p.console.serviceProviders.listUsers({ spId, limit: 50, offset: 0 });
-```
-
-### Organizations
-
-The `managed_organization` companion (get/list/update + logo). There is no `create` — the companion row is inserted by `tenants.onboard`.
-
-```ts
-const one = await p.console.organizations.get({ id: orgId });
-const orgs = await p.console.organizations.list({ filters: { search, limit: 50, offset: 0 } });
-await p.console.organizations.update({ id: orgId, patch: { name: "Acme Central" } });
+const { url } = await p.console.organizations.getLogoUrl({ id: orgId });
+await p.console.organizations.removeLogo({ id: orgId });
 ```
 
 ### Users
 
-Create, read, update, delete, and role/SP assignment.
+Platform users plus workspace membership. Members are users joined to an
+organization (`admin` or `member` role); membership calls are org-scoped.
 
 ```ts
 await p.console.users.create({
 	email: "admin@aspen-os.com",
 	name: "Admin",
 	password: "secret",
-	role: "platform_admin",
 });
-await p.console.users.create({
+const users = await p.console.users.list({ limit: 50, offset: 0 });
+const user = await p.console.users.get({ id: userId });
+await p.console.users.update({ id: userId, patch: { name } });
+await p.console.users.delete({ id: userId }); // also leaves workspaces + unassigns tenants
+
+// Membership (organization-scoped)
+await p.console.users.addMember({ organizationId, userId }); // existing user
+await p.console.users.addMember({
+	organizationId,
 	email: "field@acme.com",
 	name: "Field",
 	password: "secret",
-	role: "sp_user",
-	spId: "sp-1",
-});
-const users = await p.console.users.list({
-	filters: { role: "sp_user", spId: "sp-1", search, limit: 50, offset: 0 },
-});
-const user = await p.console.users.get({ id: userId });
-await p.console.users.update({ id: userId, patch: { name, role, spId } });
-await p.console.users.delete({ id: userId });
-await p.console.users.assignRole({ id: userId, role: "platform_admin" });
-await p.console.users.assignToServiceProvider({ id: userId, spId: "sp-2" });
+	role: "member",
+}); // or create-and-add in one call
+const members = await p.console.users.listMembers({ organizationId, limit: 50, offset: 0 });
+const member = await p.console.users.getMember({ organizationId, userId });
+await p.console.users.updateMember({ organizationId, userId, patch: { role: "admin" } });
+await p.console.users.removeMember({ organizationId, userId }); // keeps the auth user
+const mine = await p.console.users.listOrganizations({ userId, limit: 50, offset: 0 });
 ```
 
-<Callout type="warn">
-	`spId` required when the resulting role is `sp_user` and must be absent otherwise; both verify the
-	SP exists.
-</Callout>
+### Contractors
+
+Dedicated CRUD surface for contractors, delegating to `users.*` workflows.
+
+```ts
+const contractor = await p.console.contractors.create({
+	name: "Acme Integrators",
+	email: "ops@acme.com",
+	password: "secret",
+});
+const contractors = await p.console.contractors.list({ limit: 50, offset: 0 });
+const one = await p.console.contractors.get({ id: contractorId });
+await p.console.contractors.update({ id: contractorId, name: "Acme Partners" });
+await p.console.contractors.delete({ id: contractorId }); // unassigns its tenants
+```
 
 Links: [Events](/docs/console/events) · [DB Schemas](/docs/console/db-schemas)

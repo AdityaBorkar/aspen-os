@@ -28,7 +28,39 @@ const myWorkflow = Workflow.name("my-workflow")
 await myWorkflow.run({ id: "123" }, { actorId: "user-1" }); // inside or outside run()
 ```
 
-`ctx` provides `{ actorId, audit, auth, config, db, log, pubsub, runId, step }`. `RunOptions` overrides ambient context; if omitted, `getContext()` supplies `audit`, `auth`, `db`, `log`, `pubsub`.
+`ctx` provides `{ actorId, audit, auth, config, db, log, notify, pubsub, runId, runWorkflow, step }`. `RunOptions` overrides ambient context; if omitted, `getContext()` supplies `audit`, `auth`, `db`, `log`, `pubsub`.
+
+## Authorization
+
+Declare the ACL a workflow needs with `.auth()` — before the run starts, the engine asks the platform `AuthUnit` whether the actor holds it. Denied actors get a `ForbiddenError` and no run row is recorded. Actor-less runs (schedules, pubsub handlers, system work) run as the platform itself and bypass the check.
+
+```ts
+const createTenant = Workflow.name("tenant.create")
+	.input(ProvisionTenantSchema)
+	.auth({ action: "create", resource: "tenant" })
+	.handler(async (input, ctx) => {
+		// ...
+	});
+
+await createTenant.run(input, { actorId: "user-1" }); // 403 unless user-1 may tenant:create
+```
+
+Permissions come from module role grants (`defineRoles` in a module's `auth.ts`, merged at `$prepareInfra`); unknown resources or actions throw during preparation, and unknown, role-less, or ungranted users deny.
+
+## Notifications
+
+Mutations announce themselves with a single `ctx.notify()` call instead of hand-writing an audit entry plus a pubsub publish. The topic derives from the entity and action (`organization.created`-style, lowercase); the envelope auto-fills `id`, `timestamp`, `tenantId`, `actorId`, `workflowId`, and `status`, and `diffData` is computed from `prevData`/`newData` when omitted.
+
+```ts
+await ctx.notify({
+	action: "CREATED",
+	diffData: contractor, // optional; auto-diffed when omitted
+	entityId: contractor.id,
+	entityType: "CONTRACTOR",
+	newData: contractor,
+	prevData: null,
+	// auto-inserted: id, timestamp, tenantId, actorId, workflowId, status
+});
 
 ## Reusable Steps
 
@@ -45,6 +77,17 @@ await ctx.step.run(fetchStep, { id: "123" }, { retries: 3 });
 ```
 
 On retry, a completed step's cached `output` is returned without re-executing the handler.
+
+## Nested Workflows
+
+Any `Workflow` can run inline as a step of the current run via `ctx.runWorkflow(workflow, input)`. The child handler executes with the current run's context and is persisted as a step (no child run row); the entry workflow's auth is not re-checked. Pass `stepName` when calling the same workflow twice with different inputs — step output is cached by (run, step name).
+
+```ts
+const org = await ctx.runWorkflow(fetchOrganization, { id });
+const refreshed = await ctx.runWorkflow(fetchOrganization, { id }, { stepName: "fetch-updated" });
+```
+
+Prefer `ctx.runWorkflow()` over `ctx.step.run()` with inline closures when the logic is reusable or deserves its own name in the run history.
 
 ## Inline Steps
 

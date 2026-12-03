@@ -45,7 +45,7 @@ export function getRegisteredTemplates(): readonly CommsTemplateDefinition[] {
 }
 /**
  * Idempotent sync of seed templates into the ambient tenant DB (call inside
- * `TenantPlatform.run(tenantId)` so `ctx.db` is tenant-scoped). Lookup is by
+ * `TenantPlatform.run(tenantId)` so `ctx.dbUnit.db` is tenant-scoped). Lookup is by
  * `(channel_type, name)`; missing rows are inserted with an audit write plus
  * `TEMPLATE_EVENTS.CREATED`. Existing rows are never updated so tenant
  * customizations and deliberate deactivations survive restarts.

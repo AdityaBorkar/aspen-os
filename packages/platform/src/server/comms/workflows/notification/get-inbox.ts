@@ -32,7 +32,7 @@ export const getInbox = Workflow.name("comms.notification.get-inbox")
 		}
 		const limit = clampListLimit(filters?.limit);
 		const offset = clampListOffset(filters?.offset);
-		return ctx.db
+		return ctx.dbUnit.db
 			.select()
 			.from(commsNotification)
 			.where(and(...where))

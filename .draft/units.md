@@ -25,7 +25,7 @@
   - Agent Auth
   - MCP
   - Multi-Session
-- https://better-auth.com/docs/guides/optimizing-for-performance
+- <https://better-auth.com/docs/guides/optimizing-for-performance>
 - Expand to configuring all options for `better-auth`
 
 ## i18n Unit
@@ -41,18 +41,8 @@
 - Logging server on the same machine. Only ensure to have 24x7 backups till the last minute to ensure continuous logging.
 - Ensure a backup option to spin up a standalone log-viewer server to view logs remotely.
 - Logging: OTEL + Signoz Integration
-  - Ensure structured logging (https://loggingsucks.com/) is compliant with OTEL. Aim is to implement the structured logging using OTEL to maintain a single source of universal logging.
+  - Ensure structured logging (<https://loggingsucks.com/>) is compliant with OTEL. Aim is to implement the structured logging using OTEL to maintain a single source of universal logging.
   - --verbose flag for debugging in the `platform`. Take input a debugLogsDir: "./local/dir/" and store the logs there. Use the request time as the log file name for easier navigation.
-
-## Workflows Unit
-
-- Examples
-  - https://activiti.org/
-  - https://flowable.com/
-  - https://temporal.io/
-  - https://hatchet.run/
-  - https://restate.dev/
-  - https://inngest.com/
 
 ## Notification Unit
 

@@ -2,23 +2,32 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { AuditUnit } from "#/server/audit";
 import type { AuthUnit } from "#/server/auth";
+import type { CommsUnit } from "#/server/comms/unit";
+import type { DatabaseUnit, DrizzleDB } from "#/server/db";
+import type { KvStoreUnit } from "#/server/kv-store";
 import type { LogUnit } from "#/server/log";
 import type { PubSubUnit } from "#/server/pubsub";
-import type { DrizzleDB } from "./db";
+import type { StorageUnit } from "#/server/storage";
 
 /**
  * The execution surface exposed to `getContext()` callers. The core units
- * (`db`, `audit`, `auth`, `pubsub`, `log`) are strictly defined — they are always
- * populated by the platform when a context scope is entered. Only the
- * request-scoped metadata identifiers are optional, because they genuinely may
- * be absent (background jobs, system-initiated work, etc.).
+ * (`dbUnit`, `kvStore`, `comms`, `audit`, `auth`, `pubsub`, `log`, `storage`)
+ * are strictly defined — they are always populated by the platform when a
+ * context scope is entered. `db` stays as the tenant-resolved query handle
+ * (same instance as `dbUnit.db`); new code should prefer `dbUnit`.
+ * Only the request-scoped metadata identifiers are optional, because they
+ * genuinely may be absent (background jobs, system-initiated work, etc.).
  */
 export interface Context {
 	db: DrizzleDB;
+	dbUnit: DatabaseUnit<any>;
+	kvStore: KvStoreUnit;
+	comms: CommsUnit;
 	audit: AuditUnit;
 	auth: AuthUnit;
 	pubsub: PubSubUnit;
 	log: LogUnit;
+	storage: StorageUnit;
 	actorId?: string;
 	tenantId?: string;
 	requestId?: string;
@@ -37,9 +46,13 @@ export interface ContextOverrides {
 	actorId?: string;
 	audit?: AuditUnit;
 	auth?: AuthUnit;
+	comms?: CommsUnit;
 	db?: DrizzleDB;
+	dbUnit?: DatabaseUnit<any>;
+	kvStore?: KvStoreUnit;
 	log?: LogUnit;
 	pubsub?: PubSubUnit;
+	storage?: StorageUnit;
 	requestId?: string;
 	tenantId?: string;
 	traceId?: string;
@@ -70,21 +83,29 @@ export function getContext(overrides?: ContextOverrides): Context {
 	const auth = overrides.auth ?? ctx?.auth;
 	// SAFETY: overrides.db and Context.db share the same built-in Postgres drizzle instance type.
 	const db = overrides.db ?? ctx?.db;
+	const dbUnit = overrides.dbUnit ?? ctx?.dbUnit;
+	const kvStore = overrides.kvStore ?? ctx?.kvStore;
+	const comms = overrides.comms ?? ctx?.comms;
 	const log = overrides.log ?? ctx?.log;
 	const pubsub = overrides.pubsub ?? ctx?.pubsub;
-	if (!audit || !auth || !db || !log || !pubsub) {
+	const storage = overrides.storage ?? ctx?.storage;
+	if (!audit || !auth || !comms || !db || !dbUnit || !kvStore || !log || !pubsub || !storage) {
 		throw new Error(
-			"Incomplete execution context; provide audit, auth, db, log, and pubsub in overrides or call inside Platform.run().",
+			"Incomplete execution context; provide audit, auth, comms, db, dbUnit, kvStore, log, pubsub, and storage in overrides or call inside Platform.run().",
 		);
 	}
 	return {
 		actorId: overrides.actorId ?? ctx?.actorId,
 		audit,
 		auth,
+		comms,
 		db,
+		dbUnit,
+		kvStore,
 		log,
 		pubsub,
 		requestId: overrides.requestId ?? ctx?.requestId,
+		storage,
 		tenantId: overrides.tenantId ?? ctx?.tenantId,
 		traceId: overrides.traceId ?? ctx?.traceId,
 	};

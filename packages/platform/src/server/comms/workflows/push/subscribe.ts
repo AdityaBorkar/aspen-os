@@ -18,7 +18,7 @@ export const subscribe = Workflow.name("comms.push.subscribe")
 			throw new Error("Push subscribe requires an authenticated actor.");
 		}
 		const now = new Date();
-		const [row] = await ctx.db
+		const [row] = await ctx.dbUnit.db
 			.insert(commsPushSubscription)
 			.values({
 				auth: input.auth,

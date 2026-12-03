@@ -4,7 +4,6 @@ import { IdSchema } from "#/schemas/utils";
 
 export const LOGO_OWNER_TYPE = {
 	ORGANIZATION: "organization",
-	SERVICE_PROVIDER: "service-provider",
 	TENANT: "tenant",
 } as const;
 export type LogoOwnerType = (typeof LOGO_OWNER_TYPE)[keyof typeof LOGO_OWNER_TYPE];
@@ -72,5 +71,3 @@ export const AttachLogoSchema = z.object({
 	storageKey: LogoStorageKeySchema,
 });
 export type AttachLogoInput = z.infer<typeof AttachLogoSchema>;
-export const NullableLogoStorageKeySchema = z.nullable(LogoStorageKeySchema);
-export const OptionalNullableLogoSchema = z.optional(NullableLogoStorageKeySchema);

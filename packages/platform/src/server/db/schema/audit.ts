@@ -13,7 +13,7 @@ import { uuidv7 } from "#/server/db/schema/data-types";
 import type { JsonValue } from "#/server/types";
 
 export const auditLog = pgTable(
-	"audit_log",
+	"audit_trail",
 	{
 		action: text().notNull(),
 		actor_id: text().notNull(),
@@ -36,12 +36,12 @@ export const auditLog = pgTable(
 		workflow_run_id: text(),
 	},
 	(table) => [
-		uniqueIndex("idx_audit_log_idempotency").on(table.tenant_id, table.idempotency_key),
-		index("idx_audit_log_entity_seq").on(table.entity_type, table.entity_id, table.seq),
-		index("idx_audit_log_workflow").on(table.workflow_run_id),
-		index("idx_audit_log_actor").on(table.actor_id),
-		index("idx_audit_log_action").on(table.action),
-		index("idx_audit_log_performed_at").on(table.performed_at),
+		uniqueIndex("idx_audit_trail_idempotency").on(table.tenant_id, table.idempotency_key),
+		index("idx_audit_trail_entity_seq").on(table.entity_type, table.entity_id, table.seq),
+		index("idx_audit_trail_workflow").on(table.workflow_run_id),
+		index("idx_audit_trail_actor").on(table.actor_id),
+		index("idx_audit_trail_action").on(table.action),
+		index("idx_audit_trail_performed_at").on(table.performed_at),
 	],
 );
 

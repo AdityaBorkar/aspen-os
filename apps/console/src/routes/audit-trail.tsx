@@ -1,8 +1,32 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { PrinterIcon, SearchIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 
+import { EmptyState, PageHeader } from "../components/page";
+import { Alert } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "../components/ui/select";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../components/ui/table";
 import type { AuditLogRow } from "../lib/console";
+import { formatTimestamp, plural } from "../lib/format";
 
 interface AuditFilters {
 	action: string;
@@ -36,10 +60,9 @@ const fetchAuditLogs = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/audit-trail")({
 	component: AuditTrailPage,
+	head: () => ({ meta: [{ title: "Audit Trail · Aspen OS Console" }] }),
 	loader: () => fetchAuditLogs({ data: EMPTY_FILTERS }),
 });
-
-const INPUT_CLASS = "rounded-control border px-3 py-2 text-sm";
 
 function AuditTrailPage() {
 	const initial = Route.useLoaderData();
@@ -70,185 +93,227 @@ function AuditTrailPage() {
 		}
 	}
 
-	async function onSearch(event?: React.FormEvent) {
-		event?.preventDefault();
-		await runQuery(filters);
-	}
-
-	async function onReset() {
-		setFilters(EMPTY_FILTERS);
-		await runQuery(EMPTY_FILTERS);
-	}
-
+	const filterLabels: Record<keyof AuditFilters, string> = {
+		action: "Action",
+		actorId: "Actor",
+		crudAction: "CRUD",
+		entityId: "Entity ID",
+		entityType: "Entity type",
+	};
 	const activeFilterSummary = Object.values(applied).some((v) => v)
 		? Object.entries(applied)
 				.filter(([, v]) => v)
-				.map(([k, v]) => `${k}=${v}`)
-				.join(", ")
+				.map(([k, v]) => `${filterLabels[k as keyof AuditFilters]}: ${v}`)
+				.join(" · ")
 		: "none";
 
 	return (
-		<div>
-			<style>{`@media print {
-				aside { display: none !important; }
-				main { overflow: visible !important; padding: 0 !important; }
-				tr { break-inside: avoid; }
-			}`}</style>
-			<div className="flex items-center justify-between print:hidden">
-				<h1 className="text-display-sm font-semibold tracking-tight">Audit Trail</h1>
-				<button
-					type="button"
-					className="rounded-control border px-3 py-2 text-sm font-semibold"
-					onClick={() => globalThis.print()}
-				>
-					Print
-				</button>
-			</div>
-			<h1 className="hidden text-display-sm font-semibold tracking-tight print:block">
-				Audit Trail
-			</h1>
-			<p className="mt-2 hidden text-sm text-muted-foreground print:block">
-				Generated {generatedAt ?? "initial load"} · {rows.length} records · Filters:{" "}
-				{activeFilterSummary}
-			</p>
+		<div className="flex flex-col gap-4">
+			<PageHeader
+				eyebrow="Admin"
+				title="Audit Trail"
+				description={`${generatedAt ? `Generated ${formatTimestamp(generatedAt)}` : "Initial load"} · Showing ${plural(rows.length, "record")} of up to 200 · Filters: ${activeFilterSummary}`}
+				actions={
+					<Button variant="outline" className="print:hidden" onClick={() => globalThis.print()}>
+						<PrinterIcon /> Print
+					</Button>
+				}
+			/>
 			{error && (
-				<p className="mt-4 rounded-control border border-danger px-3 py-2 text-sm text-danger print:hidden">
-					{error}
-				</p>
+				<Alert variant="destructive">
+					<p className="text-sm">{error}</p>
+				</Alert>
 			)}
-			<form
-				onSubmit={onSearch}
-				className="mt-4 grid gap-2 rounded-card border bg-card p-5 sm:grid-cols-2 lg:grid-cols-3 print:hidden"
-			>
-				<input
-					className={INPUT_CLASS}
-					placeholder="Action (e.g. tenant.onboarded)"
-					aria-label="Action"
-					value={filters.action}
-					onChange={(event) => set("action", event.target.value)}
-				/>
-				<input
-					className={INPUT_CLASS}
-					placeholder="Entity type"
-					aria-label="Entity type"
-					value={filters.entityType}
-					onChange={(event) => set("entityType", event.target.value)}
-				/>
-				<input
-					className={INPUT_CLASS}
-					placeholder="Entity ID"
-					aria-label="Entity ID"
-					value={filters.entityId}
-					onChange={(event) => set("entityId", event.target.value)}
-				/>
-				<input
-					className={INPUT_CLASS}
-					placeholder="Actor ID"
-					aria-label="Actor ID"
-					value={filters.actorId}
-					onChange={(event) => set("actorId", event.target.value)}
-				/>
-				<select
-					className={INPUT_CLASS}
-					aria-label="CRUD action"
-					value={filters.crudAction}
-					onChange={(event) => set("crudAction", event.target.value)}
+			<Card className="print:hidden">
+				<form
+					onSubmit={(e) => {
+						e.preventDefault();
+						void runQuery(filters);
+					}}
+					className="grid grid-cols-2 gap-3 lg:grid-cols-3"
 				>
-					<option value="">All CRUD actions</option>
-					<option value="create">create</option>
-					<option value="update">update</option>
-					<option value="delete">delete</option>
-				</select>
-				<div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-					<button
-						type="submit"
-						disabled={loading}
-						className="rounded-control bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-					>
-						{loading ? "Searching…" : "Search"}
-					</button>
-					<button
-						type="button"
-						onClick={onReset}
-						disabled={loading}
-						className="rounded-control border px-3 py-2 text-sm disabled:opacity-50"
-					>
-						Reset
-					</button>
+					<div className="grid gap-1.5">
+						<Label htmlFor="audit-action">Action</Label>
+						<Input
+							id="audit-action"
+							placeholder="tenant.onboarded"
+							value={filters.action}
+							onChange={(e) => set("action", e.target.value)}
+						/>
+					</div>
+					<div className="grid gap-1.5">
+						<Label htmlFor="audit-entity-type">Entity type</Label>
+						<Input
+							id="audit-entity-type"
+							value={filters.entityType}
+							onChange={(e) => set("entityType", e.target.value)}
+						/>
+					</div>
+					<div className="grid gap-1.5">
+						<Label htmlFor="audit-entity-id">Entity ID</Label>
+						<Input
+							id="audit-entity-id"
+							value={filters.entityId}
+							onChange={(e) => set("entityId", e.target.value)}
+						/>
+					</div>
+					<div className="grid gap-1.5">
+						<Label htmlFor="audit-actor-id">Actor ID</Label>
+						<Input
+							id="audit-actor-id"
+							value={filters.actorId}
+							onChange={(e) => set("actorId", e.target.value)}
+						/>
+					</div>
+					<div className="col-span-2 grid gap-1.5 lg:col-span-1">
+						<Label htmlFor="audit-crud">CRUD action</Label>
+						<Select
+							value={filters.crudAction || "all"}
+							onValueChange={(value) =>
+								set("crudAction", value === null || value === "all" ? "" : value)
+							}
+						>
+							<SelectTrigger id="audit-crud" aria-label="CRUD action" className="w-full capitalize">
+								<SelectValue placeholder="All CRUD actions" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="all">All CRUD actions</SelectItem>
+								<SelectItem value="create">create</SelectItem>
+								<SelectItem value="update">update</SelectItem>
+								<SelectItem value="delete">delete</SelectItem>
+							</SelectContent>
+						</Select>
+					</div>
+					<div className="col-span-2 flex items-end gap-2 lg:col-span-1">
+						<Button type="submit" disabled={loading}>
+							<SearchIcon /> {loading ? "Searching…" : "Search"}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={loading}
+							onClick={() => {
+								setFilters(EMPTY_FILTERS);
+								void runQuery(EMPTY_FILTERS);
+							}}
+						>
+							Reset
+						</Button>
+					</div>
+				</form>
+			</Card>
+
+			<Card className="gap-3 print:border-0 print:p-0 print:shadow-none">
+				<div className="flex items-center justify-between print:hidden">
+					<CardTitle>Events</CardTitle>
+					<Badge variant="secondary">{rows.length}</Badge>
 				</div>
-			</form>
-			<section className="mt-4 rounded-card border bg-card p-5 print:border-0 print:p-0">
-				<h2 className="font-semibold print:hidden">Records ({rows.length})</h2>
 				{rows.length === 0 ? (
-					<p className="mt-4 text-sm text-muted-foreground">No records found.</p>
+					<EmptyState
+						action={
+							<Button
+								variant="outline"
+								onClick={() => {
+									setFilters(EMPTY_FILTERS);
+									void runQuery(EMPTY_FILTERS);
+								}}
+							>
+								Clear filters
+							</Button>
+						}
+						message="No audit events match these filters."
+					/>
 				) : (
-					<div className="mt-3 overflow-x-auto print:overflow-visible">
-						<table className="w-full text-left text-sm">
-							<thead>
-								<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-									<th className="pr-4 pb-2 font-semibold">Time</th>
-									<th className="pr-4 pb-2 font-semibold">Action</th>
-									<th className="pr-4 pb-2 font-semibold">Entity</th>
-									<th className="pr-4 pb-2 font-semibold">Actor</th>
-									<th className="pr-4 pb-2 font-semibold">CRUD</th>
-									<th className="pb-2 font-semibold print:hidden">Detail</th>
-								</tr>
-							</thead>
-							<tbody>
-								{rows.map((row) => (
-									<Fragment key={row.id}>
-										<tr key={row.id} className="border-t align-top">
-											<td className="py-2 pr-4 font-mono text-2xs whitespace-nowrap">
+					<Table aria-label="Audit events">
+						<TableHeader>
+							<TableRow>
+								<TableHead>
+									Time<span className="hidden sm:inline"> (UTC)</span>
+								</TableHead>
+								<TableHead>Action</TableHead>
+								<TableHead className="max-sm:hidden">Entity</TableHead>
+								<TableHead className="max-2xl:hidden">Actor</TableHead>
+								<TableHead className="max-2xl:hidden">CRUD</TableHead>
+								<TableHead className="text-right print:hidden">Detail</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{rows.map((row) => (
+								<Fragment key={row.id}>
+									<TableRow>
+										<TableCell className="font-mono text-xs whitespace-nowrap">
+											<span className="sm:hidden">{row.performed_at.slice(11, 19)}</span>
+											<span className="hidden sm:inline">
 												{row.performed_at.slice(0, 19).replace("T", " ")}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{row.action}</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{row.entity_type}
-												<br />
-												<span className="text-muted-foreground">{row.entity_id}</span>
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{row.actor_id}</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{row.crud_action ?? "—"}</td>
-											<td className="py-2 print:hidden">
-												<button
-													type="button"
-													className="text-sm text-brand underline"
-													onClick={() => setExpandedId(expandedId === row.id ? null : row.id)}
-												>
-													{expandedId === row.id ? "Hide" : "View"}
-												</button>
-											</td>
-										</tr>
-										{expandedId === row.id && (
-											<tr key={`${row.id}-detail`}>
-												<td colSpan={6} className="pb-3">
-													<pre className="overflow-x-auto rounded-control bg-container p-3 font-mono text-2xs">
+											</span>
+										</TableCell>
+										<TableCell className="font-mono text-xs max-sm:max-w-[170px] max-sm:truncate">
+											{row.action}
+										</TableCell>
+										<TableCell className="font-mono text-xs max-sm:hidden">
+											{row.entity_type}
+											<span className="block text-muted-foreground">{row.entity_id}</span>
+										</TableCell>
+										<TableCell
+											className="max-w-32 truncate font-mono text-xs max-2xl:hidden"
+											title={row.actor_id}
+										>
+											{row.actor_id}
+										</TableCell>
+										<TableCell className="max-2xl:hidden">
+											{row.crud_action ? (
+												<Badge variant="outline">{row.crud_action}</Badge>
+											) : (
+												<span className="text-muted-foreground">—</span>
+											)}
+										</TableCell>
+										<TableCell className="text-right print:hidden">
+											<Button
+												variant="ghost"
+												size="sm"
+												aria-expanded={expandedId === row.id}
+												aria-label={`${expandedId === row.id ? "Hide" : "View"} details for ${row.action}`}
+												onClick={() => setExpandedId(expandedId === row.id ? null : row.id)}
+											>
+												{expandedId === row.id ? "Hide" : "View"}
+											</Button>
+										</TableCell>
+									</TableRow>
+									{expandedId === row.id && (
+										<TableRow id={`audit-detail-${row.id}`}>
+											<TableCell colSpan={6} className="bg-muted/40 whitespace-normal">
+												<div className="max-w-[260px] overflow-x-auto sm:max-w-none">
+													<pre className="thin-scrollbar overflow-x-auto rounded-control bg-container p-3 font-mono text-2xs">
 														{JSON.stringify(
 															{
+																actor_id: row.actor_id,
 																changes: row.changes,
-																idempotency_key: row.idempotency_key,
+																crud_action: row.crud_action,
+																entity_id: row.entity_id,
+																entity_type: row.entity_type,
 																metadata: row.metadata,
 																new_state: row.new_state,
 																previous_state: row.previous_state,
 																request_id: row.request_id,
-																seq: row.seq,
 																trace_id: row.trace_id,
-																workflow_run_id: row.workflow_run_id,
 															},
 															null,
 															2,
 														)}
 													</pre>
-												</td>
-											</tr>
-										)}
-									</Fragment>
-								))}
-							</tbody>
-						</table>
-					</div>
+												</div>
+											</TableCell>
+										</TableRow>
+									)}
+								</Fragment>
+							))}
+						</TableBody>
+					</Table>
 				)}
-			</section>
+				<p className="border-t border-border pt-3 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
+					Showing {plural(rows.length, "record")} · limit 200 · newest first
+				</p>
+			</Card>
 		</div>
 	);
 }

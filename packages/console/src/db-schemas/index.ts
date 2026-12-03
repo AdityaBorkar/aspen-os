@@ -1,16 +1,15 @@
 import { organizations, users } from "@aspen-os/platform/server/db-schemas";
 
+import { contractor } from "#/db-schemas/contractor";
 import { managedOrganization, tenantStatusEnum } from "#/db-schemas/organization";
-import { serviceProvider, serviceProviderStatusEnum } from "#/db-schemas/service-provider";
 
+export { contractor } from "#/db-schemas/contractor";
 export { managedOrganization, tenantStatusEnum } from "#/db-schemas/organization";
-export { serviceProvider, serviceProviderStatusEnum } from "#/db-schemas/service-provider";
 export { organizations, users };
 
 export const control_plane_schemas = {
+	contractor,
 	managedOrganization,
-	serviceProvider,
-	serviceProviderStatusEnum,
 	tenantStatusEnum,
 } as const;
 

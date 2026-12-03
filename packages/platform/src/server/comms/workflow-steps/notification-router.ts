@@ -17,7 +17,6 @@ import { resolveDefaultChannel } from "#/server/comms/workflow-steps/channel-res
 import type { ChannelScope } from "#/server/comms/workflow-steps/channel-resolver";
 import type { ResolvedRecipient } from "#/server/comms/workflow-steps/recipient-resolver";
 import { getSetting } from "#/server/comms/workflow-steps/settings-service";
-import { getContext } from "#/server/utils";
 
 export interface RoutedOutOfBand {
 	channelType: ChannelType;
@@ -34,6 +33,7 @@ export interface NotificationRouterDeps {
 			materialized: number;
 		}>;
 	};
+	tenantId?: string;
 }
 export async function routeNotification(
 	input: NotifyInput,
@@ -43,7 +43,7 @@ export async function routeNotification(
 	const requested = input.channelTypes ?? [...DEFAULT_REQUESTED_CHANNEL_TYPES];
 	const suppressOutOfBand = await readSuppressOutOfBand(deps.db);
 	const preferenceRules = await loadPreferenceRules(resolved, input.type, deps.db);
-	const scope = tenantScope();
+	const scope = tenantScope(deps.tenantId);
 	// Push has no per-tenant channel: fan-out targets the recipient's stored
 	// browser subscriptions, so it joins `outOfBand` with a null channel instead
 	// of going through channel resolution.
@@ -123,10 +123,9 @@ function isEnabled(
 	const rule = rules.get(channelType);
 	return rule ? rule.enabled : true;
 }
-function tenantScope(): ChannelScope {
-	const context = getContext();
+function tenantScope(tenantId?: string): ChannelScope {
 	return {
-		entityId: context.tenantId ?? "default",
+		entityId: tenantId ?? "default",
 		entityType: MASTER_ENTITY_TYPE.ORGANIZATION,
 	};
 }

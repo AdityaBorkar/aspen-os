@@ -31,7 +31,7 @@ export const updateProvider = Workflow.name("comms.provider.update")
 		if (Object.keys(changes).length === 0) {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsProvider)
 			.set({ ...changes, updated_at: new Date() })
 			.where(eq(commsProvider.id, input.id))

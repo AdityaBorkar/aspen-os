@@ -25,7 +25,7 @@ export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 		// Both writes happen in one step so concurrent set-default calls cannot
 		// interleave into zero- or two-default states.
 		const updated = await ctx.step.run("set-default", async () => {
-			await ctx.db
+			await ctx.dbUnit.db
 				.update(commsChannel)
 				.set({ is_default: false })
 				.where(
@@ -36,7 +36,7 @@ export const setDefaultChannel = Workflow.name("comms.channel.set-default")
 						eq(commsChannel.is_default, true),
 					),
 				);
-			const [row] = await ctx.db
+			const [row] = await ctx.dbUnit.db
 				.update(commsChannel)
 				.set({ is_default: true, updated_at: new Date() })
 				.where(eq(commsChannel.id, input.id))

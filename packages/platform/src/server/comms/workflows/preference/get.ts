@@ -11,7 +11,7 @@ export const getPreference = Workflow.name("comms.preference.get")
 	.input(GetInputSchema)
 	.handler(async ({ input }, ctx) => {
 		if (input.type != null) {
-			const [exact] = await ctx.db
+			const [exact] = await ctx.dbUnit.db
 				.select()
 				.from(commsPreference)
 				.where(
@@ -26,7 +26,7 @@ export const getPreference = Workflow.name("comms.preference.get")
 				return exact;
 			}
 		}
-		const [defaultRule] = await ctx.db
+		const [defaultRule] = await ctx.dbUnit.db
 			.select()
 			.from(commsPreference)
 			.where(

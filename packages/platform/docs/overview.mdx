@@ -12,18 +12,18 @@ The platform is organized around three concepts: **units** (infrastructure), **m
 
 ```json title="package.json"
 {
-	"exports": {
-		"./client": { "default": "./.output/client/index.js", "types": "./.output/client/index.d.ts" },
-		"./server": { "default": "./.output/server/index.js", "types": "./.output/server/index.d.ts" },
-		"./server/db-schemas": {
-			"default": "./.output/server/db/schema/index.js",
-			"types": "./.output/server/db/schema/index.d.ts"
-		}
-	}
+ "exports": {
+  "./client": { "default": "./.output/client/index.js", "types": "./.output/client/index.d.ts" },
+  "./server": { "default": "./.output/server/index.js", "types": "./.output/server/index.d.ts" },
+  "./server/db-schemas": {
+   "default": "./.output/server/db/schema/index.js",
+   "types": "./.output/server/db/schema/index.d.ts"
+  }
+ }
 }
 ```
 
-No bare `"."` entry — import via subpaths. `./server/db-schemas` re-exports the platform's Drizzle schemas (`audit_log`, `workflow_runs`, etc.) for external tooling.
+No bare `"."` entry — import via subpaths. `./server/db-schemas` re-exports the platform's Drizzle schemas (`audit_trail`, `workflow_runs`, etc.) for external tooling.
 
 ### Server (`@aspen-os/platform/server`)
 
@@ -55,12 +55,12 @@ Exports a single `Platform` class (browser-side, 3 units: `auth`, `logs`, `rpc` 
 
 ```ts title="src/server/base-platform.ts"
 type CommonConfig = {
-	auth: AuthConfig;
-	kvStore: KvStoreConfig;
-	logs: LogConfig;
-	pubsub: PubSubConfig;
-	rpc: RpcConfig;
-	storage: StorageConfig;
+ auth: AuthConfig;
+ kvStore: KvStoreConfig;
+ logs: LogConfig;
+ pubsub: PubSubConfig;
+ rpc: RpcConfig;
+ storage: StorageConfig;
 };
 // TenantConfig = CommonConfig & { db: TenantDatabaseConfig }
 ```
@@ -172,7 +172,7 @@ The instance is a Proxy — units first, then modules by `$name`:
 p.db; // → DatabaseUnit
 p.auth; // → AuthUnit
 p.organization; // → Organization (module $name)
-p.console; // → ConsolePlane
+p.console; // → Console
 p.getUnit("db"); // → DatabaseUnit
 p.getModule("organization"); // throws if missing
 ```

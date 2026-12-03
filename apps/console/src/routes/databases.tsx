@@ -1,6 +1,22 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { ExternalLinkIcon, PlayIcon, RefreshCwIcon, SquareIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+
+import { EmptyState, PageHeader, StatCard } from "../components/page";
+import { Alert } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardTitle } from "../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../components/ui/table";
+import { formatTimestamp } from "../lib/format";
 
 export interface StudioInfo {
 	database: string;
@@ -452,7 +468,7 @@ const startStudioFn = createServerFn({ method: "POST" })
 		}
 		const startedAt = new Date().toISOString();
 		store.set(database, { configPath, database, dir, pid: child.pid, port, startedAt });
-		if (!(await waitForPort(port, 20000))) {
+		if (!(await waitForPort(port, 20_000))) {
 			await stopStudioProcess(database).catch(() => {});
 			throw new Error(`Drizzle Studio for “${database}” did not listen on port ${port} in time`);
 		}
@@ -508,6 +524,7 @@ const stopStudioFn = createServerFn({ method: "POST" })
 
 export const Route = createFileRoute("/databases")({
 	component: DatabasesPage,
+	head: () => ({ meta: [{ title: "Databases · Aspen OS Console" }] }),
 	loader: () => fetchDatabases(),
 });
 
@@ -551,34 +568,42 @@ function StudioActions({
 	}, [database, onStop]);
 	if (studioUrl === null || studioPort === null) {
 		return (
-			<button
-				type="button"
+			<Button
+				variant="outline"
+				size="xs"
+				aria-label={`Start Drizzle Studio for ${database}`}
 				disabled={pending}
 				onClick={handleStart}
-				className="rounded-control border px-2 py-1 text-2xs hover:bg-container disabled:opacity-50"
 			>
-				{pending ? "Starting…" : "Start Studio"}
-			</button>
+				<PlayIcon />
+				{pending ? <span>Starting…</span> : <span className="hidden sm:inline">Start Studio</span>}
+			</Button>
 		);
 	}
 	return (
-		<span className="flex items-center gap-2">
-			<a
-				href={studioUrl}
-				target="_blank"
-				rel="noreferrer"
-				className="rounded-control border px-2 py-1 text-2xs hover:bg-container"
-			>
-				Open
-			</a>
-			<button
-				type="button"
+		<span className="flex items-center gap-1.5">
+			<Button
+				variant="outline"
+				size="xs"
+				aria-label={`Open Drizzle Studio for ${database}`}
+				nativeButton={false}
+				render={
+					<a href={studioUrl} target="_blank" rel="noreferrer">
+						<ExternalLinkIcon />
+						<span className="hidden sm:inline">Open</span>
+					</a>
+				}
+			/>
+			<Button
+				variant="ghost"
+				size="xs"
+				aria-label={`Stop Drizzle Studio for ${database}`}
 				disabled={pending}
 				onClick={handleStop}
-				className="rounded-control border px-2 py-1 text-2xs hover:bg-container disabled:opacity-50"
 			>
-				{pending ? "…" : "Stop"}
-			</button>
+				<SquareIcon />
+				{pending ? <span>…</span> : <span className="hidden sm:inline">Stop</span>}
+			</Button>
 		</span>
 	);
 }
@@ -588,17 +613,23 @@ function DatabasesPage() {
 	const router = useRouter();
 	const [pending, setPending] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
+	const [refreshing, setRefreshing] = useState(false);
 	const refresh = useCallback(() => {
 		void router.invalidate();
+	}, [router]);
+	const manualRefresh = useCallback(async () => {
+		setRefreshing(true);
+		try {
+			await router.invalidate();
+		} finally {
+			setRefreshing(false);
+		}
 	}, [router]);
 	useEffect(() => {
 		const id = setInterval(refresh, 5000);
 		return () => clearInterval(id);
 	}, [refresh]);
-	const updatedAt = new Date(data.generatedAt).toLocaleString(undefined, {
-		dateStyle: "medium",
-		timeStyle: "medium",
-	});
+	const updatedAt = formatTimestamp(data.generatedAt);
 	const running = data.databases.filter((db) => db.studio !== null).length;
 	const totalSize = data.databases.reduce((sum, db) => sum + db.sizeBytes, 0);
 	const totalBackends = data.databases.reduce((sum, db) => sum + db.backends, 0);
@@ -636,125 +667,131 @@ function DatabasesPage() {
 	);
 
 	return (
-		<div>
-			<div className="flex flex-wrap items-center gap-3">
-				<div>
-					<h1 className="text-display-sm font-semibold tracking-tight">Databases</h1>
-					<p className="mt-1 max-w-prose text-sm text-muted-foreground">
-						Tenant databases on {data.host}:{data.port} (prefix “{data.tenantPrefix}_”). Start a
-						Drizzle Studio per database to inspect its live schema and rows.
-					</p>
-				</div>
-				<div className="ml-auto flex flex-col items-end gap-1">
-					<button
-						type="button"
-						onClick={refresh}
-						className="rounded-control border px-3 py-1.5 text-sm hover:bg-container"
+		<div className="flex flex-col gap-4">
+			<PageHeader
+				eyebrow="Resources"
+				title="Databases"
+				description={`Tenant databases on ${data.host}:${data.port} (prefix “${data.tenantPrefix}_”). Start a Drizzle Studio per database to inspect its live schema and rows.`}
+				actions={
+					<Button
+						variant="outline"
+						className="print:hidden"
+						disabled={refreshing}
+						onClick={manualRefresh}
 					>
-						Refresh
-					</button>
-					<p className="font-mono text-2xs text-muted-foreground">Updated {updatedAt}</p>
-					<p className="font-mono text-2xs text-muted-foreground">Refreshes every 5s</p>
-				</div>
-			</div>
+						<RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+						{refreshing ? "Refreshing…" : "Refresh"}
+					</Button>
+				}
+			/>
+			<p className="font-mono text-2xs text-muted-foreground print:hidden">
+				Updated {updatedAt} · Refreshes every 5s
+			</p>
 
 			{data.error && (
-				<section className="mt-4 rounded-card border border-danger bg-card p-5">
-					<h2 className="font-semibold text-danger">Unavailable</h2>
-					<p className="mt-1 text-sm text-muted-foreground">{data.error}</p>
-				</section>
+				<Alert variant="destructive">
+					<p className="text-sm font-medium">Unavailable</p>
+					<p className="text-sm text-muted-foreground">{data.error}</p>
+				</Alert>
 			)}
 			{actionError && (
-				<p className="mt-4 rounded-control border border-danger px-3 py-2 text-sm text-danger">
-					{actionError}
-				</p>
+				<Alert variant="destructive">
+					<p className="text-sm">{actionError}</p>
+				</Alert>
 			)}
 			{data.warnings.map((warning) => (
-				<p key={warning} className="mt-2 text-sm text-warning">
-					{warning}
-				</p>
+				<Alert key={warning} variant="warning">
+					<p className="text-sm">{warning}</p>
+				</Alert>
 			))}
 
 			{!data.error && (
 				<>
-					<div className="mt-6 grid gap-4 sm:grid-cols-4">
-						{[
-							{ label: "Databases", value: String(data.databases.length) },
-							{ label: "Total size", value: formatBytes(totalSize) },
-							{ label: "Connections", value: String(totalBackends) },
-							{ label: "Studios running", value: String(running) },
-						].map((card) => (
-							<section key={card.label} className="rounded-card border bg-card p-5">
-								<p className="eyebrow">{card.label}</p>
-								<p className="mt-2 font-mono text-lg">{card.value}</p>
-							</section>
-						))}
+					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+						<StatCard label="Databases" value={String(data.databases.length)} />
+						<StatCard label="Total size" value={formatBytes(totalSize)} />
+						<StatCard label="Connections" value={String(totalBackends)} />
+						<StatCard label="Studios running" value={String(running)} />
 					</div>
 
-					<section className="mt-4 rounded-card border bg-card p-5">
-						<h2 className="font-semibold">Tenant databases ({data.databases.length})</h2>
+					<Card className="gap-3">
+						<div className="flex items-center justify-between">
+							<CardTitle>Tenant databases</CardTitle>
+							<Badge variant="secondary">{data.databases.length}</Badge>
+						</div>
 						{data.databases.length === 0 ? (
-							<p className="mt-2 text-sm text-muted-foreground">No databases found.</p>
+							<EmptyState message="No databases found on this host." />
 						) : (
-							<div className="mt-3 overflow-x-auto">
-								<table className="w-full min-w-[960px] text-left text-sm">
-									<thead>
-										<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-											<th className="pr-4 pb-2 font-semibold">Database</th>
-											<th className="pr-4 pb-2 font-semibold">Kind</th>
-											<th className="pr-4 pb-2 font-semibold">Size</th>
-											<th className="pr-4 pb-2 font-semibold">Conns</th>
-											<th className="pr-4 pb-2 font-semibold">Cache hit</th>
-											<th className="pr-4 pb-2 font-semibold">Commits / Rollbacks</th>
-											<th className="pr-4 pb-2 font-semibold">Studio</th>
-											<th className="pb-2 font-semibold">Actions</th>
-										</tr>
-									</thead>
-									<tbody>
-										{data.databases.map((db) => (
-											<tr key={db.name} className="border-t">
-												<td className="py-2 pr-4 font-mono text-2xs">{db.name}</td>
-												<td className="py-2 pr-4">
-													<span className="rounded-pill bg-muted px-2 py-0.5 font-mono text-2xs text-muted-foreground">
-														{kindLabel(db.kind)}
+							<Table aria-label="Tenant databases">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Database</TableHead>
+										<TableHead className="max-2xl:hidden print:hidden">Kind</TableHead>
+										<TableHead className="text-right max-sm:hidden">Size</TableHead>
+										<TableHead className="text-right max-2xl:hidden print:hidden">Conns</TableHead>
+										<TableHead className="text-right max-2xl:hidden print:hidden">
+											Cache hit
+										</TableHead>
+										<TableHead className="text-right max-2xl:hidden print:hidden">
+											Commits / Rollbacks
+										</TableHead>
+										<TableHead className="max-lg:hidden">Studio</TableHead>
+										<TableHead className="text-right print:hidden">Actions</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{data.databases.map((db) => (
+										<TableRow key={db.name}>
+											<TableCell className="font-mono text-xs">
+												<span className="flex items-center gap-2">
+													<span className="max-sm:max-w-[135px] max-sm:truncate">{db.name}</span>
+													<span className="lg:hidden">
+														{db.studio ? (
+															<Badge variant="success">live</Badge>
+														) : (
+															<Badge variant="secondary">stopped</Badge>
+														)}
 													</span>
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{formatBytes(db.sizeBytes)}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">{db.backends}</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{formatPercent(db.cacheHit)}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{db.commits} / {db.rollbacks}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">
-													{db.studio ? (
-														<span>
-															:{db.studio.port} <span className="text-success">●</span>
-														</span>
-													) : (
-														<span className="text-muted-foreground">stopped</span>
-													)}
-												</td>
-												<td className="py-2">
-													<StudioActions
-														database={db.name}
-														pending={pending === db.name}
-														onStart={startDatabase}
-														onStop={stopDatabase}
-														studioPort={db.studio?.port ?? null}
-														studioUrl={db.studio?.url ?? null}
-													/>
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
+												</span>
+											</TableCell>
+											<TableCell className="max-2xl:hidden print:hidden">
+												<Badge variant="outline">{kindLabel(db.kind)}</Badge>
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+												{formatBytes(db.sizeBytes)}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-2xl:hidden print:hidden">
+												{db.backends}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-2xl:hidden print:hidden">
+												{formatPercent(db.cacheHit)}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs max-2xl:hidden print:hidden">
+												{db.commits} / {db.rollbacks}
+											</TableCell>
+											<TableCell className="font-mono text-xs max-lg:hidden">
+												{db.studio ? (
+													<Badge variant="success">:{db.studio.port} ● live</Badge>
+												) : (
+													<span className="text-muted-foreground">stopped</span>
+												)}
+											</TableCell>
+											<TableCell className="text-right print:hidden">
+												<StudioActions
+													database={db.name}
+													pending={pending === db.name}
+													onStart={startDatabase}
+													onStop={stopDatabase}
+													studioPort={db.studio?.port ?? null}
+													studioUrl={db.studio?.url ?? null}
+												/>
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
 						)}
-					</section>
+					</Card>
 				</>
 			)}
 		</div>

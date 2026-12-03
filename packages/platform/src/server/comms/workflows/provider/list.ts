@@ -21,7 +21,7 @@ export const listProviders = Workflow.name("comms.provider.list")
 		const { limit, offset } = listPagination(filters ?? undefined);
 		// `and()` with no conditions returns undefined, and `.where(undefined)`
 		// is a no-op — one chain covers the filtered and unfiltered cases.
-		return ctx.db
+		return ctx.dbUnit.db
 			.select()
 			.from(commsProvider)
 			.where(and(...where))

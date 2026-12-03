@@ -23,7 +23,7 @@ export const unsubscribe = Workflow.name("comms.push.unsubscribe")
 			if (!ctx.actorId) {
 				throw new Error("Push unsubscribe requires an authenticated actor.");
 			}
-			const removed = await ctx.db
+			const removed = await ctx.dbUnit.db
 				.delete(commsPushSubscription)
 				.where(
 					and(

@@ -1,4 +1,3 @@
-import { Workflow } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { and, asc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
@@ -7,7 +6,8 @@ import { z } from "zod";
 import { managedOrganization } from "#/db-schemas";
 import { OrganizationFiltersSchema } from "#/types";
 import { escapeLikeTerm } from "#/utils/escape-like";
-import { tenantProjection } from "#/workflow-steps/tenant-projection";
+import { Workflow } from "#/utils/workflow";
+import { organizationProjection } from "#/workflows/organization/projection";
 
 export const listOrganizations = Workflow.name("organization.list")
 	.input(
@@ -15,10 +15,20 @@ export const listOrganizations = Workflow.name("organization.list")
 			filters: z.optional(OrganizationFiltersSchema),
 		}),
 	)
+	.auth({ action: "read", resource: "organization" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
 			const parsed = input.filters ?? {};
 			const conditions: SQL[] = [];
+			if (parsed.status) {
+				conditions.push(eq(managedOrganization.status, parsed.status));
+			}
+			if (parsed.contractorId) {
+				conditions.push(eq(managedOrganization.contractor_id, parsed.contractorId));
+			}
+			if (parsed.plan) {
+				conditions.push(eq(managedOrganization.plan, parsed.plan));
+			}
 			if (parsed.search) {
 				const term = `%${escapeLikeTerm(parsed.search)}%`;
 				const searchCondition = or(
@@ -30,10 +40,10 @@ export const listOrganizations = Workflow.name("organization.list")
 				}
 			}
 			const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-			return ctx.db
-				.select(tenantProjection)
-				.from(managedOrganization)
-				.innerJoin(organizations, eq(organizations.id, managedOrganization.id))
+			return ctx.dbUnit.db
+				.select(organizationProjection)
+				.from(organizations)
+				.leftJoin(managedOrganization, eq(managedOrganization.id, organizations.id))
 				.where(whereClause)
 				.orderBy(asc(organizations.name))
 				.limit(parsed.limit ?? 50)

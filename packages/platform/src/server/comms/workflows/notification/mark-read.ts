@@ -18,7 +18,7 @@ export const markRead = Workflow.name("comms.notification.mark-read")
 			return current;
 		}
 		const at = new Date();
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsNotification)
 			.set({ read_at: at, status: "read", updated_at: at })
 			.where(eq(commsNotification.id, input.id))

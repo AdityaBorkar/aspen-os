@@ -11,7 +11,7 @@ const SetInputSchema = z.object({ input: SetSettingSchema });
 export const setSettingWorkflow = Workflow.name("comms.settings.set")
 	.input(SetInputSchema)
 	.handler(async ({ input }, ctx) => {
-		await setSetting(ctx.db, input.key, input.value);
+		await setSetting(ctx.dbUnit.db, input.key, input.value);
 		await auditAndPublish(ctx, {
 			action: AUDIT_ACTION.UPDATED,
 			crudAction: "update",

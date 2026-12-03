@@ -48,7 +48,7 @@ export const updateTemplate = Workflow.name("comms.template.update")
 		if (Object.keys(set).length === 0) {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsTemplate)
 			.set({ ...set, updated_at: new Date() })
 			.where(eq(commsTemplate.id, input.id))

@@ -14,18 +14,19 @@ export const tenantStatusEnum = pgEnum("tenant_status", [
 /**
  * Control-plane companion to a better-auth `organization` row, sharing its
  * primary key 1:1. Holds what better-auth does not: branding, lifecycle
- * status, plan, service-provider assignment, and signup/suspension stamps.
+ * status, plan, contractor assignment, and signup/suspension stamps.
  * `name`, `slug`, `logo`, and `createdAt` live on the better-auth organization.
+ * `contractor_id` is the assigned contractor's `contractor.id`.
  */
 export const managedOrganization = pgTable(
 	"managed_organization",
 	{
 		branding: jsonb().$type<JsonValue | null>(),
+		contractor_id: text(),
 		id: text()
 			.primaryKey()
 			.references(() => organizations.id, { onDelete: "cascade" }),
 		plan: text(),
-		service_provider_id: text(),
 		signup_at: timestamp({ withTimezone: true }).notNull(),
 		status: tenantStatusEnum().notNull().default("onboarding"),
 		suspended_at: timestamp({ withTimezone: true }),
@@ -34,7 +35,7 @@ export const managedOrganization = pgTable(
 	},
 	(table) => [
 		index("idx_managed_organization_status").on(table.status),
-		index("idx_managed_organization_service_provider").on(table.service_provider_id),
+		index("idx_managed_organization_contractor").on(table.contractor_id),
 		index("idx_managed_organization_plan").on(table.plan),
 	],
 );

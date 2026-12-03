@@ -17,7 +17,7 @@ export const deactivateProvider = Workflow.name("comms.provider.deactivate")
 		if (!current.is_active) {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsProvider)
 			.set({ is_active: false, updated_at: new Date() })
 			.where(eq(commsProvider.id, input.id))

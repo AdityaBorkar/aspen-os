@@ -50,7 +50,7 @@ export const commsTables = {
 /**
  * Provider rows and push subscriptions are host-global (control plane).
  * Everything else is per-tenant. Do not query commsProvider or
- * commsPushSubscription on a tenant `ctx.db` — use the control-plane handle
+ * commsPushSubscription on a tenant `ctx.dbUnit.db` — use the control-plane handle
  * (see findFirstActiveProvider / ensure-defaults / services/push).
  *
  * drizzle-kit's push only creates enum types listed as top-level values of

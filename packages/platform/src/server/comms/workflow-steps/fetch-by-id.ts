@@ -32,7 +32,11 @@ export function makeFetchStep<
 	return WorkflowStep.name(stepName)
 		.input(IdInputSchema)
 		.handler(async (input, ctx) => {
-			const [row] = await ctx.db.select().from(source).where(eq(table.id, input.id)).limit(1);
+			const [row] = await ctx.dbUnit.db
+				.select()
+				.from(source)
+				.where(eq(table.id, input.id))
+				.limit(1);
 			if (!row) {
 				throw new Error(`${noun} with id "${input.id}" not found.`);
 			}

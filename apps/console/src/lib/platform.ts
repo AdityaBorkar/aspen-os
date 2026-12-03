@@ -1,7 +1,7 @@
-import type { ConsolePlane } from "@aspen-os/console";
+import type { Console } from "@aspen-os/console";
 import type { TenantPlatformInstance } from "@aspen-os/platform/server";
 
-export type ConsolePlatform = TenantPlatformInstance<[ConsolePlane]>;
+export type ConsolePlatform = TenantPlatformInstance<[Console]>;
 
 const cache = globalThis as unknown as Record<
 	string,
@@ -34,8 +34,6 @@ function buildConfig() {
 		rpc: {},
 		storage: {
 			bucket: process.env.STORAGE_BUCKET ?? "console-local",
-			tenantBucketPrefix:
-				process.env.STORAGE_TENANT_BUCKET_PREFIX ?? process.env.STORAGE_BUCKET ?? "console-local",
 			provider: {
 				credentials: {
 					accessKeyId: process.env.STORAGE_ACCESS_KEY ?? "minio",
@@ -46,6 +44,8 @@ function buildConfig() {
 				region: process.env.STORAGE_REGION ?? "us-east-1",
 				type: "s3" as const,
 			},
+			tenantBucketPrefix:
+				process.env.STORAGE_TENANT_BUCKET_PREFIX ?? process.env.STORAGE_BUCKET ?? "console-local",
 		},
 	};
 }
@@ -63,12 +63,12 @@ export function getPlatform(): Promise<ConsolePlatform> {
 	// DB drivers) out of the Vite/Nitro bundles. They resolve from
 	// node_modules when the server function runs on node.
 	const ready = (async () => {
-		const [{ TenantPlatform }, { ConsolePlane }] = await Promise.all([
+		const [{ TenantPlatform }, { Console }] = await Promise.all([
 			import(/* @vite-ignore */ "@aspen-os/platform/server"),
 			import(/* @vite-ignore */ "@aspen-os/console"),
 		]);
-		const consolePlane = ConsolePlane.create(undefined);
-		const platform = TenantPlatform.create(buildConfig(), [consolePlane]);
+		const Console = Console.create(undefined);
+		const platform = TenantPlatform.create(buildConfig(), [Console]);
 		await platform.$prepareInfra();
 		const typed = platform as unknown as ConsolePlatform;
 		cache[PLATFORM_KEY] = typed;

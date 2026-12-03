@@ -1,20 +1,33 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { PageHeader } from "../../components/page";
+import { Badge } from "../../components/ui/badge";
+import { Card, CardDescription, CardTitle } from "../../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../../components/ui/table";
 import { PREVIEWS, UNITS } from "../../lib/units";
 
-export const Route = createFileRoute("/units/$unitName")({ component: UnitDetail });
+export const Route = createFileRoute("/units/$unitName")({
+	component: UnitDetail,
+	head: ({ params }) => ({
+		meta: [{ title: `${UNITS[params.unitName]?.title ?? "Unit"} · Aspen OS Console` }],
+	}),
+});
 
 function UnitDetail() {
 	const { unitName } = Route.useParams();
 	const unit = UNITS[unitName];
 	if (!unit) {
 		return (
-			<div>
-				<p className="eyebrow">Not found</p>
-				<h1 className="mt-2 text-display-sm font-semibold tracking-tight">
-					Unknown unit “{unitName}”
-				</h1>
-				<Link to="/" className="mt-4 inline-block text-sm text-brand underline">
+			<div className="flex flex-col gap-4">
+				<PageHeader eyebrow="Not found" title={`Unknown unit “${unitName}”`} />
+				<Link to="/" className="text-sm text-brand underline underline-offset-4">
 					← Back to units
 				</Link>
 			</div>
@@ -23,71 +36,104 @@ function UnitDetail() {
 	const preview = PREVIEWS[unitName];
 
 	return (
-		<div>
-			<div className="flex items-center gap-3">
-				<h1 className="text-display-sm font-semibold tracking-tight">{unit.title}</h1>
-				<code className="rounded-pill bg-muted px-2 py-0.5 font-mono text-2xs text-muted-foreground">
-					${unit.name}
-				</code>
-			</div>
-			<p className="mt-2 max-w-prose text-muted-foreground">{unit.description}</p>
+		<div className="flex flex-col gap-4">
+			<PageHeader
+				eyebrow="Platform unit"
+				title={unit.title}
+				description={unit.description}
+				actions={
+					<Badge variant="secondary" className="font-mono">
+						${unit.name}
+					</Badge>
+				}
+			/>
 
-			<div className="mt-8 grid gap-4 md:grid-cols-2">
-				<section className="rounded-card border bg-card p-5">
-					<h2 className="font-semibold">Reads</h2>
-					<ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+			<div className="grid gap-4 md:grid-cols-2">
+				<Card>
+					<CardTitle>Reads</CardTitle>
+					<ul className="flex flex-col gap-1.5">
 						{unit.reads.map((op) => (
 							<li key={op}>
-								<code className="font-mono text-2xs">{op}</code>
+								<code className="rounded border border-border bg-surface-inset px-2 py-1 font-mono text-2xs text-foreground-secondary">
+									{op}
+								</code>
 							</li>
 						))}
 					</ul>
-				</section>
-				<section className="rounded-card border bg-card p-5">
-					<h2 className="font-semibold">Writes</h2>
-					<ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-						{unit.writes.map((op) => (
-							<li key={op}>
-								<code className="font-mono text-2xs">{op}</code>
-							</li>
-						))}
-					</ul>
-				</section>
+				</Card>
+				<Card>
+					<CardTitle>Writes</CardTitle>
+					{unit.writes.length === 0 ? (
+						<CardDescription>Read-only unit.</CardDescription>
+					) : (
+						<ul className="flex flex-col gap-1.5">
+							{unit.writes.map((op) => (
+								<li key={op}>
+									<code className="rounded border border-border bg-surface-inset px-2 py-1 font-mono text-2xs text-foreground-secondary">
+										{op}
+									</code>
+								</li>
+							))}
+						</ul>
+					)}
+				</Card>
 			</div>
 
 			{preview && (
-				<section className="mt-4 rounded-card border bg-card p-5">
-					<h2 className="font-semibold">Sample preview (static)</h2>
-					<table className="mt-3 w-full text-left text-sm">
-						<thead>
-							<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
+				<Card>
+					<CardTitle>Sample preview</CardTitle>
+					<CardDescription>
+						Static rows. Live source:{" "}
+						<code className="font-mono text-2xs text-foreground">{preview.live}</code>
+					</CardDescription>
+					<Table aria-label="Unit sample preview">
+						<TableHeader>
+							<TableRow>
 								{preview.columns.map((col) => (
-									<th key={col} className="pr-4 pb-2 font-semibold">
-										{col}
-									</th>
+									<TableHead key={col}>{col}</TableHead>
 								))}
-							</tr>
-						</thead>
-						<tbody>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 							{preview.rows.map((row, i) => (
-								<tr key={i} className="border-t">
+								<TableRow key={i}>
 									{row.map((cell, j) => (
-										<td key={j} className="py-2 pr-4 font-mono text-2xs text-foreground-secondary">
-											{cell}
-										</td>
+										<TableCell key={j} className="font-mono text-xs text-foreground-secondary">
+											{preview.columns[j]?.toLowerCase() === "level" ? (
+												<Badge
+													variant={
+														cell === "error"
+															? "destructive"
+															: cell === "warn"
+																? "warning"
+																: cell === "info"
+																	? "info"
+																	: "secondary"
+													}
+												>
+													{cell}
+												</Badge>
+											) : (
+												cell
+											)}
+										</TableCell>
 									))}
-								</tr>
+								</TableRow>
 							))}
-						</tbody>
-					</table>
-				</section>
+						</TableBody>
+					</Table>
+				</Card>
 			)}
 
-			<p className="mt-4 text-sm text-muted-foreground">
-				Next phase: live{" "}
-				<code className="font-mono text-2xs">{preview?.live ?? unit.reads[0] ?? unit.name}</code>{" "}
-				via server function.
-			</p>
+			<div className="rounded-xl border border-border bg-card px-4 py-3">
+				<p className="text-sm text-muted-foreground">
+					Next phase: live{" "}
+					<code className="font-mono text-2xs text-foreground">
+						{preview?.live ?? unit.reads[0] ?? unit.name}
+					</code>{" "}
+					via server function.
+				</p>
+			</div>
 			{/* shortcut: static mock, upgrade to createServerFn + TenantPlatform.run when server singleton lands */}
 		</div>
 	);

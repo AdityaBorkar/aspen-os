@@ -29,7 +29,7 @@ export const updateChannel = Workflow.name("comms.channel.update")
 		if (Object.keys(changes).length === 0) {
 			return current;
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsChannel)
 			.set({ ...changes, updated_at: new Date() })
 			.where(eq(commsChannel.id, input.id))

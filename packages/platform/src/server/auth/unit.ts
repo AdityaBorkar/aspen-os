@@ -8,12 +8,15 @@ import {
 	emailOTP,
 	organization,
 	phoneNumber,
+	role,
 	twoFactor,
 	username,
 } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 import type { PostgresDatabase } from "drizzle-orm/postgres";
 
 import type { DatabaseUnit } from "#/server/db";
+import * as schema from "#/server/db/schema";
 import * as db_schema from "#/server/db/schema/auth.gen";
 import type { PubSubUnit } from "#/server/pubsub";
 import type { Unit } from "#/server/types";
@@ -22,9 +25,10 @@ import { assignRole, deleteRole, listRoles, unassignRole } from "./role-service"
 import { authenticate, invalidateSession, validateSession } from "./session-service";
 import type { AuthConfig, AuthService, AuthServiceDeps, RoleData, Session, User } from "./types";
 import { createUser, deleteUser, getUser, updateUser } from "./user-service";
+import type { RoleGrants } from "./utils";
 
-export type { AclDeclaration } from "./utils";
-export { defineAcl } from "./utils";
+export type { AclDeclaration, RoleGrants } from "./utils";
+export { defineAcl, defineRoles } from "./utils";
 export { toSession, toUser } from "./utils";
 export type { AuthConfig, AuthService, AuthServiceDeps, RoleData, Session, User } from "./types";
 
@@ -70,6 +74,7 @@ export class AuthUnit implements Unit {
 	readonly #pubsub: PubSubUnit;
 	#betterAuth: AuthService;
 	#rest: AuthRestApi;
+	#roleGrants: Record<string, Record<string, string[]>> = {};
 
 	constructor(config: AuthConfig, units: { db: DatabaseUnit<any>; pubsub: PubSubUnit }) {
 		this.#config = config;
@@ -81,8 +86,8 @@ export class AuthUnit implements Unit {
 		this.#rest = this.buildRest();
 	}
 
-	async $prepareInfra(acl: Record<string, readonly string[]> = {}) {
-		this.applyModuleAcl(acl);
+	async $prepareInfra(acl: Record<string, readonly string[]> = {}, roles: RoleGrants = {}) {
+		this.applyModuleAcl(acl, roles);
 	}
 
 	async $cleanup() {}
@@ -91,17 +96,61 @@ export class AuthUnit implements Unit {
 		return this.#betterAuth;
 	}
 
+	/**
+	 * Whether the user holds every requested permission. Unknown users,
+	 * role-less users, and roles without grants deny. Backs workflow
+	 * `.auth()` enforcement in the engine.
+	 */
+	async hasPermission(input: {
+		permissions: Record<string, string[]>;
+		userId: string;
+	}): Promise<boolean> {
+		const [user] = await this.#db
+			.select({ role: schema.users.role })
+			.from(schema.users)
+			.where(eq(schema.users.id, input.userId))
+			.limit(1);
+		const grants = user?.role ? this.#roleGrants[user.role] : undefined;
+		if (!grants) {
+			return false;
+		}
+		// SAFETY: every grant was validated against the merged ACL in applyModuleAcl.
+		return role(grants).authorize(input.permissions).success;
+	}
+
 	async fetchHandler(request: Request): Promise<Response> {
 		return this.#betterAuth.handler(request);
 	}
 
-	applyModuleAcl(acl: Record<string, readonly string[]>): void {
+	applyModuleAcl(acl: Record<string, readonly string[]>, roles: RoleGrants = {}): void {
 		const ac = createAccessControl(acl);
 		this.#betterAuth = createBetterAuthService(this.#config, this.#db, {
 			ac,
 			pubsub: this.#pubsub,
 		});
 		this.#rest = this.buildRest();
+		const merged: Record<string, Record<string, string[]>> = { ...this.#roleGrants };
+		for (const [roleName, grants] of Object.entries(roles)) {
+			const existing = merged[roleName] ?? {};
+			for (const [resource, actions] of Object.entries(grants)) {
+				const known = acl[resource];
+				if (!known) {
+					throw new Error(
+						`Role "${roleName}" grants unknown resource "${resource}"; declare it with defineAcl first.`,
+					);
+				}
+				for (const action of actions) {
+					if (!known.includes(action)) {
+						throw new Error(
+							`Role "${roleName}" grants unknown action "${action}" on resource "${resource}".`,
+						);
+					}
+				}
+				existing[resource] = [...new Set([...(existing[resource] ?? []), ...actions])];
+			}
+			merged[roleName] = existing;
+		}
+		this.#roleGrants = merged;
 	}
 
 	get rest(): AuthRestApi {

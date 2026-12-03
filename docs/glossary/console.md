@@ -1,6 +1,6 @@
 # Console
 
-Control-plane administration: organizations, tenants, service providers, membership.
+Control-plane administration: organizations, tenants, contractors, membership.
 
 ## Language
 
@@ -12,8 +12,8 @@ _Avoid_: Organization (auth table), tenant, client
 Provisioning row (`tenant` table) with connection params and `tenant_status`; points at an isolated database.
 _Avoid_: Managed organization, workspace, database
 
-**Service Provider**:
-External operating party with users joined via `service_provider_user` (1:1 user→SP).
+**Contractor**:
+External operating party represented directly by a platform `user`; tenants link to it via `managed_organization.contractor_id`.
 _Avoid_: Supplier, vendor, tenant
 
 **Tenant Member**:

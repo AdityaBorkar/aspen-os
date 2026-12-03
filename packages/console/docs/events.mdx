@@ -4,42 +4,47 @@ description: Domain events published by the Console Plane module.
 icon: IconBell
 ---
 
-The Console Plane defines domain events across `TENANT`, `SERVICE_PROVIDER`, `PLATFORM_USER`, and `ORGANIZATION` topics.
+The Console Plane does not keep a static event catalog. Every mutating
+workflow announces itself through `ctx.notify()`, which derives the topic
+from the entity and action (`organization.created`-style, lowercase) and
+delivers one structured envelope plus one audit entry.
 
-## Tenant Events
+## Envelope
 
-| Event                    | Payload                            | Trigger                           |
-| ------------------------ | ---------------------------------- | --------------------------------- |
-| `tenant.provisioned`     | `{ tenantId, serviceProviderId? }` | `tenants.onboard` completes       |
-| `tenant.activated`       | `{ tenantId }`                     | `tenants.activate`                |
-| `tenant.suspended`       | `{ tenantId, reason }`             | `tenants.suspend`                 |
-| `tenant.reactivated`     | `{ tenantId }`                     | `tenants.reactivate`              |
-| `tenant.churned`         | `{ tenantId, reason }`             | `tenants.churn`                   |
-| `tenant.profile_updated` | `{ tenantId, changes }`            | `tenants.update`                  |
-| `tenant.sp_assigned`     | `{ tenantId, serviceProviderId }`  | `tenants.assignServiceProvider`   |
-| `tenant.sp_unassigned`   | `{ tenantId }`                     | `tenants.unassignServiceProvider` |
+Every event carries the same auto-filled fields alongside the payload:
 
-## Service Provider Events
+| Field          | Source                                              |
+| -------------- | --------------------------------------------------- |
+| `id`           | Generated per notification                          |
+| `timestamp`    | ISO time of the notification                        |
+| `tenantId`     | Ambient tenant (`null` on the control plane)        |
+| `actorId`      | Acting user (`"system"` when actor-less)            |
+| `workflowId`   | Owning workflow run id                              |
+| `status`       | Entity status when the payload carries one          |
+| `action`       | `CREATED`, `UPDATED`, or `DELETED`                  |
+| `entityType`   | Upper-snake entity, e.g. `ORGANIZATION`             |
+| `entityId`     | Subject id                                          |
+| `prevData`     | State before the mutation (`null` on create)        |
+| `newData`      | State after the mutation (`null` on delete)         |
+| `diffData`     | Field diff (auto-computed unless supplied)          |
 
-| Event                          | Payload                                      | Trigger                       |
-| ------------------------------ | -------------------------------------------- | ----------------------------- |
-| `service_provider.created`     | `{ serviceProvider: { id, name, slug } }`    | `serviceProviders.create`     |
-| `service_provider.updated`     | `{ serviceProvider: { id, name }, changes }` | `serviceProviders.update`     |
-| `service_provider.deactivated` | `{ serviceProviderId }`                      | `serviceProviders.deactivate` |
-| `service_provider.activated`   | `{ serviceProviderId }`                      | `serviceProviders.activate`   |
+## Topics
 
-## Platform User Events
+| Topic                          | Trigger                          |
+| ------------------------------ | -------------------------------- |
+| `organization.created`         | `organizations.create`           |
+| `organization.updated`         | `organizations.update`, logo attach/upload/remove, contractor assign/unassign |
+| `organization.deleted`         | `organizations.delete`           |
+| `platform_user.created`        | `users.create`                   |
+| `platform_user.updated`        | `users.update`                         |
+| `platform_user.deleted`        | `users.delete`                   |
+| `contractor.created`     | `contractors.create`        |
+| `contractor.updated`     | `contractors.update`        |
+| `contractor.deleted`     | `contractors.delete`        |
+| `tenant_member.created`        | `users.addMember`                |
+| `tenant_member.updated`        | `users.updateMember`             |
+| `tenant_member.deleted`        | `users.removeMember`             |
 
-| Event                         | Payload                         | Trigger                         |
-| ----------------------------- | ------------------------------- | ------------------------------- |
-| `platform_user.created`       | `{ user: { id, email, role } }` | `users.create`                  |
-| `platform_user.updated`       | `{ userId, changes }`           | `users.update`                  |
-| `platform_user.deleted`       | `{ userId }`                    | `users.delete`                  |
-| `platform_user.role_assigned` | `{ userId, role }`              | `users.assignRole`              |
-| `platform_user.sp_assigned`   | `{ userId, role, spId }`        | `users.assignToServiceProvider` |
-
-## Organization Events
-
-| Event                  | Payload                                   | Trigger                |
-| ---------------------- | ----------------------------------------- | ---------------------- |
-| `organization.updated` | `{ organization: { id, name }, changes }` | `organizations.update` |
+Reads (`get`, `list`, `get-by-slug`, `resolve-database`, logo URLs) publish
+nothing. The audit trail records the same entry under `action` equal to the
+topic with the matching `create`/`update`/`delete` CRUD verb.

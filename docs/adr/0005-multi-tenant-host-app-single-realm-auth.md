@@ -26,4 +26,4 @@ This is a platform rewrite, not a module addition:
 - The Recruiter app is migrated into the new host (or deprecated in favor of it).
 - The isolation mechanism is now a config-time choice — see ADR-0007.
 
-The Management Plane module's own tables (`tenant`, `service_provider`, etc.) live in the default schema of the control-plane database — no separate `management` schema (consistent with how other modules use the default schema). The SOW's "schema name 'management'" line is revised away.
+The Management Plane module's own tables (`tenant`, `contractor`, etc.) live in the default schema of the control-plane database — no separate `management` schema (consistent with how other modules use the default schema). The SOW's "schema name 'management'" line is revised away.

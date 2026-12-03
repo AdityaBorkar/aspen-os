@@ -17,7 +17,7 @@ export const setPreference = Workflow.name("comms.preference.set")
 	.input(SetInputSchema)
 	.handler(async ({ input }, ctx) => {
 		const type = input.type ?? null;
-		const existing = await ctx.db
+		const existing = await ctx.dbUnit.db
 			.select({ id: commsPreference.id, priority: commsPreference.priority })
 			.from(commsPreference)
 			.where(
@@ -30,7 +30,7 @@ export const setPreference = Workflow.name("comms.preference.set")
 			.limit(1);
 		const [row] = existing;
 		const [updated] = row
-			? await ctx.db
+			? await ctx.dbUnit.db
 					.update(commsPreference)
 					.set({
 						enabled: input.enabled,
@@ -40,7 +40,7 @@ export const setPreference = Workflow.name("comms.preference.set")
 					})
 					.where(eq(commsPreference.id, row.id))
 					.returning()
-			: await ctx.db
+			: await ctx.dbUnit.db
 					.insert(commsPreference)
 					.values({
 						channel_type: input.channelType,

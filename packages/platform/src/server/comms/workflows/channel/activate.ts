@@ -22,7 +22,7 @@ export const activateChannel = Workflow.name("comms.channel.activate")
 				`Channel "${input.id}" must be verified (channels.test) before it can be activated.`,
 			);
 		}
-		const [updated] = await ctx.db
+		const [updated] = await ctx.dbUnit.db
 			.update(commsChannel)
 			.set({ status: "active", updated_at: new Date() })
 			.where(eq(commsChannel.id, input.id))

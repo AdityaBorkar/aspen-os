@@ -37,7 +37,7 @@ Server units use the `$` prefix for lifecycle methods (`$name`, `$cleanup`, `$pr
 - **Fixed set**: Always 8 units — `db`, `audit`, `auth`, `logs`, `pubsub`, `rpc`, `storage`, `kvStore`. You cannot add or remove units.
 - **Platform-managed**: Units are instantiated by `createCore()` using `new`. You provide config, not instances. `audit` takes no config.
 - **Dependency-injected**: Units receive dependencies via constructor injection (e.g. `new LogUnit(config, { db })`).
-- **Schema ownership**: Each unit that persists owns its database schema (auth tables, log table, storage table, kv-store table, `audit_log`, workflow tables). Pushed during `$prepareInfra()`.
+- **Schema ownership**: Each unit that persists owns its database schema (auth tables, log table, storage table, kv-store table, `audit_trail`, workflow tables). Pushed during `$prepareInfra()`.
 - **Not extensible**: You don't create custom units.
 
 ## Module Interface

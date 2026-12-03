@@ -4,6 +4,7 @@ import type { DatabaseUnit } from "#/server/db";
 import type { KvStoreUnit } from "#/server/kv-store";
 import type { LogUnit } from "#/server/log";
 import type { PubSubUnit } from "#/server/pubsub";
+import type { StorageUnit } from "#/server/storage";
 import type { Unit } from "#/server/types";
 import { context, isGlobalTenantId } from "#/server/utils";
 import {
@@ -46,6 +47,7 @@ export interface CommsUnitDeps {
 	kvStore: KvStoreUnit;
 	logs: LogUnit;
 	pubsub: PubSubUnit;
+	storage: StorageUnit;
 }
 
 /**
@@ -80,6 +82,7 @@ export class CommsUnit implements Unit {
 	private readonly kvStore: KvStoreUnit;
 	private readonly logs: LogUnit;
 	private readonly pubsub: PubSubUnit;
+	private readonly storage: StorageUnit;
 
 	private sweeperTopic: string | null = null;
 	private bridgeTopics: string[] = [];
@@ -101,6 +104,7 @@ export class CommsUnit implements Unit {
 		this.kvStore = deps.kvStore;
 		this.logs = deps.logs;
 		this.pubsub = deps.pubsub;
+		this.storage = deps.storage;
 		this.$config = config;
 		this.channels = this.buildChannels();
 		this.providers = this.buildProviders();
@@ -144,29 +148,27 @@ export class CommsUnit implements Unit {
 	}
 
 	private buildChannels() {
-		const { kvStore } = this;
 		return {
 			...wf.channelActions,
-			create: createChannel(kvStore),
-			delete: deleteChannel(kvStore),
-			ensureDefaults: ensureDefaults(this.db),
-			rotateCredential: rotateChannelCredential(kvStore),
-			test: testChannel(kvStore),
+			create: createChannel,
+			delete: deleteChannel,
+			ensureDefaults,
+			rotateCredential: rotateChannelCredential,
+			test: testChannel,
 		};
 	}
 
 	private buildProviders() {
-		const { kvStore } = this;
 		return {
 			...wf.providerActions,
-			create: createProvider(kvStore),
+			create: createProvider,
 		};
 	}
 
 	private buildNotifications() {
 		return {
 			...wf.notifications,
-			notify: createNotify(this.db, this.$config?.push),
+			notify: createNotify(this.$config?.push),
 		};
 	}
 
@@ -181,7 +183,7 @@ export class CommsUnit implements Unit {
 
 	/**
 	 * Sync staged templates into a tenant DB. Without `tenantId` the ambient
-	 * `TenantPlatform.run(tenantId)` context supplies `ctx.db`; with one, the
+	 * `TenantPlatform.run(tenantId)` context supplies the tenant db; with one, the
 	 * tenant DB is resolved and entered explicitly (no ambient scope needed).
 	 */
 	async syncTemplates(tenantId?: string): Promise<CommsTemplateSyncResult> {
@@ -191,7 +193,18 @@ export class CommsUnit implements Unit {
 		}
 		const db = await this.db.getTenantDb(tenantId);
 		return context.run(
-			{ audit: this.audit, auth: this.auth, db, log: this.logs, pubsub: this.pubsub, tenantId },
+			{
+				audit: this.audit,
+				auth: this.auth,
+				comms: this,
+				db,
+				dbUnit: this.db,
+				kvStore: this.kvStore,
+				log: this.logs,
+				pubsub: this.pubsub,
+				storage: this.storage,
+				tenantId,
+			},
 			() => syncSeedTemplates(defs),
 		);
 	}

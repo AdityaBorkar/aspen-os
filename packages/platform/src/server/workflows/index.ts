@@ -1,14 +1,27 @@
-export { Workflow, WorkflowEngine, WorkflowStep } from "./engine";
+export { createWorkflow, ForbiddenError, Workflow, WorkflowEngine, WorkflowStep } from "./engine";
 export { workflowRuns } from "#/server/db/schema";
 export type {
 	InferSchemaOutput,
+	NotifyAction,
+	NotifyInput,
+	ResolveWorkflowSchemas,
 	RunOptions,
+	RunWorkflowOptions,
 	StandardSchema,
 	StepOptions,
 	StepRunner,
+	TypedWorkflowAuthThen,
+	TypedWorkflowFactory,
+	TypedWorkflowHandler,
+	TypedWorkflowInput,
+	TypedWorkflowName,
+	WorkflowActions,
+	WorkflowAuthRequirement,
 	WorkflowConfig,
 	WorkflowContext,
+	WorkflowDefsConstraint,
 	WorkflowInstance,
+	WorkflowResources,
 	WorkflowRunStatus,
 	WorkflowStepInstance,
 	WorkflowStepStatus,

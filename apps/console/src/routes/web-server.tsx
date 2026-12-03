@@ -1,6 +1,23 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect } from "react";
+import { RefreshCwIcon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+import { EmptyState, PageHeader, StatCard } from "../components/page";
+import { Alert } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardDescription, CardTitle } from "../components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
+import { formatTimestamp, plural } from "../lib/format";
 
 export interface WebServerPort {
 	comm: string;
@@ -470,8 +487,16 @@ const fetchWebServerStats = createServerFn({ method: "GET" }).handler(
 
 export const Route = createFileRoute("/web-server")({
 	component: WebServerPage,
+	head: () => ({ meta: [{ title: "Web Server · Aspen OS Console" }] }),
 	loader: () => fetchWebServerStats(),
 });
+
+function shortCommand(args: string): string {
+	return args.replace(
+		/(?:^|\s)((?:\/[\w.@%+-]+)+)/g,
+		(_, path: string) => ` ${path.split("/").pop()}`,
+	);
+}
 
 function formatBytes(bytes: number): string {
 	if (bytes <= 0) {
@@ -486,37 +511,41 @@ function formatNum(n: number): string {
 	return n.toFixed(1);
 }
 
-function connectionStateClass(state: string): string {
+function connectionStateVariant(state: string): "success" | "info" | "warning" | "secondary" {
 	if (state === "ESTAB" || state === "ESTABLISHED") {
-		return "text-success";
+		return "success";
 	}
 	if (state === "LISTEN") {
-		return "text-info";
+		return "info";
 	}
 	if (state.startsWith("SYN") || state === "CLOSING" || state === "LAST-ACK") {
-		return "text-warning";
+		return "warning";
 	}
-	return "text-muted-foreground";
+	return "secondary";
 }
 
-function Hint({ id, text }: { id: string; text: string }) {
+function Hint({ id, label, text }: { id: string; label: string; text: string }) {
 	return (
-		<span className="group relative ml-auto inline-flex">
-			<button
-				aria-describedby={id}
-				className="inline-flex size-5 cursor-help items-center justify-center rounded-full border font-sans text-2xs text-muted-foreground"
-				type="button"
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						aria-describedby={id}
+						aria-label={`${label} help`}
+						className="inline-flex size-6 cursor-help items-center justify-center rounded-full border text-2xs text-muted-foreground hover:bg-accent"
+					/>
+				}
 			>
 				?
-			</button>
-			<span
-				className="pointer-events-none absolute top-full right-0 z-10 mt-2 hidden w-64 rounded-card border bg-popover p-3 font-sans text-sm font-normal text-muted-foreground normal-case group-focus-within:block group-hover:block"
-				id={id}
-				role="tooltip"
-			>
+			</TooltipTrigger>
+			<TooltipContent>
+				<p>{text}</p>
+			</TooltipContent>
+			<span className="sr-only" id={id}>
 				{text}
 			</span>
-		</span>
+		</Tooltip>
 	);
 }
 
@@ -527,301 +556,303 @@ function flatten(nodes: WebServerNode[]): WebServerNode[] {
 function WebServerPage() {
 	const data = Route.useLoaderData();
 	const router = useRouter();
+	const [refreshing, setRefreshing] = useState(false);
 	const refresh = useCallback(() => {
 		void router.invalidate();
+	}, [router]);
+	const manualRefresh = useCallback(async () => {
+		setRefreshing(true);
+		try {
+			await router.invalidate();
+		} finally {
+			setRefreshing(false);
+		}
 	}, [router]);
 	useEffect(() => {
 		const id = setInterval(refresh, 5000);
 		return () => clearInterval(id);
 	}, [refresh]);
 	const rows = flatten(data.tree);
-	const updatedAt = new Date(data.generatedAt).toLocaleString(undefined, {
-		dateStyle: "medium",
-		timeStyle: "medium",
-	});
+	const updatedAt = formatTimestamp(data.generatedAt);
 
 	return (
-		<div>
-			<div className="flex flex-wrap items-center gap-3">
-				<div>
-					<h1 className="text-display-sm font-semibold tracking-tight">Web Server</h1>
-				</div>
-				<div className="ml-auto flex flex-col items-end gap-1">
-					<button
-						type="button"
-						onClick={refresh}
-						className="rounded-control border px-3 py-1.5 text-sm hover:bg-container"
+		<div className="flex flex-col gap-4">
+			<PageHeader
+				eyebrow="Resources"
+				title="Web Server"
+				description={
+					data.alive
+						? `PID ${data.pid} · ${plural(data.group.pids, "process", "processes")} · ${plural(data.ports.length, "port")} · ${plural(data.connections.length, "connection")}`
+						: "Server process status"
+				}
+				actions={
+					<Button
+						variant="outline"
+						className="print:hidden"
+						disabled={refreshing}
+						onClick={manualRefresh}
 					>
-						Refresh
-					</button>
-					<p className="font-mono text-2xs text-muted-foreground">Updated {updatedAt}</p>
-					<p className="font-mono text-2xs text-muted-foreground">Refreshes every 5s</p>
-				</div>
-			</div>
+						<RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+						{refreshing ? "Refreshing…" : "Refresh"}
+					</Button>
+				}
+			/>
+			<p className="font-mono text-2xs text-muted-foreground print:hidden">
+				Updated {updatedAt} · Refreshes every 5s
+			</p>
 
 			{data.error && (
-				<section className="mt-4 rounded-card border border-danger bg-card p-5">
-					<h2 className="font-semibold text-danger">Unavailable</h2>
-					<p className="mt-1 text-sm text-muted-foreground">{data.error}</p>
-				</section>
+				<Alert variant="destructive">
+					<p className="text-sm font-medium">Unavailable</p>
+					<p className="text-sm text-muted-foreground">{data.error}</p>
+				</Alert>
 			)}
 			{data.warnings.map((warning) => (
-				<p key={warning} className="mt-2 text-sm text-warning">
-					{warning}
-				</p>
+				<Alert key={warning} variant="warning">
+					<p className="text-sm">{warning}</p>
+				</Alert>
 			))}
 
 			{data.alive && (
 				<>
-					<div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-						{[
-							{
-								hint: "hint-uptime",
-								label: "Uptime",
-								note: "Elapsed time since the root server process started.",
-								value: data.tree[0]?.etime ?? "—",
-							},
-							{
-								hint: "hint-processes",
-								label: "Processes",
-								note: "Live processes in this tree: the server.pid process plus its descendants.",
-								value: String(data.group.pids),
-							},
-							{
-								hint: "hint-cpu",
-								label: "CPU (group)",
-								note: "Summed CPU % across the tree; can exceed 100% on multi-core machines.",
-								value: `${formatNum(data.group.cpu)}%`,
-							},
-							{
-								hint: "hint-ram",
-								label: "RAM RSS (group)",
-								note: "Summed resident memory; pages shared between processes may be counted more than once.",
-								value: formatBytes(data.group.rssBytes),
-							},
-							{
-								hint: "hint-disk-read",
-								label: "Disk read (group)",
-								note: "Cumulative bytes read since process start, from /proc/PID/io.",
-								value: formatBytes(data.group.diskRead),
-							},
-							{
-								hint: "hint-disk-write",
-								label: "Disk write (group)",
-								note: "Cumulative bytes written since process start, from /proc/PID/io.",
-								value: formatBytes(data.group.diskWrite),
-							},
-						].map((card) => (
-							<section key={card.label} className="rounded-card border bg-card p-5">
-								<p className="flex items-center gap-2 eyebrow">
-									{card.label}
-									<Hint id={card.hint} text={card.note} />
-								</p>
-								<p className="mt-2 font-mono text-lg">{card.value}</p>
-							</section>
-						))}
+					<div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+						<StatCard
+							label="Uptime"
+							value={data.tree[0]?.etime ?? "—"}
+							hint="Root process elapsed"
+						/>
+						<StatCard label="Processes" value={String(data.group.pids)} hint="Tree total" />
+						<StatCard
+							label="CPU"
+							value={`${formatNum(data.group.cpu)}%`}
+							hint="Summed, can exceed 100%"
+						/>
+						<StatCard
+							label="RAM RSS"
+							value={formatBytes(data.group.rssBytes)}
+							hint="Summed residents"
+						/>
+						<StatCard
+							label="Disk read"
+							value={formatBytes(data.group.diskRead)}
+							hint="Cumulative /proc I/O"
+						/>
+						<StatCard
+							label="Disk write"
+							value={formatBytes(data.group.diskWrite)}
+							hint="Cumulative /proc I/O"
+						/>
 					</div>
 
-					<section className="mt-4 rounded-card border bg-card p-5">
-						<h2 className="flex items-center gap-2 font-semibold">
-							Process tree (individual + subtree Σ)
-							<Hint
-								id="hint-tree"
-								text="One row per process, indented by depth. Plain values are the process's own; Σ rolls up the whole subtree below it."
-							/>
-						</h2>
-						<div className="mt-3 overflow-x-auto">
-							<table className="w-full min-w-[880px] text-left text-sm">
-								<thead>
-									<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-										<th className="pr-4 pb-2 font-semibold">Process</th>
-										<th className="pr-4 pb-2 font-semibold">PID</th>
-										<th className="pr-4 pb-2 font-semibold">CPU</th>
-										<th className="pr-4 pb-2 font-semibold">MEM</th>
-										<th className="pr-4 pb-2 font-semibold">RSS</th>
-										<th className="pr-4 pb-2 font-semibold">Swap</th>
-										<th className="pr-4 pb-2 font-semibold">Disk R / W</th>
-										<th className="pr-4 pb-2 font-semibold">Ports</th>
-										<th className="pb-2 font-semibold">Conns</th>
-									</tr>
-								</thead>
-								<tbody>
-									{rows.map((node) => (
-										<tr key={node.pid} className="border-t">
-											{/* oxlint-disable-next-line react-perf/jsx-no-new-object-as-prop -- depth indent is dynamic per row. */}
-											<td className="py-2 pr-4" style={{ paddingLeft: node.depth * 20 }}>
-												<span className="font-mono text-2xs text-foreground-secondary">
-													{"└ ".repeat(node.depth > 0 ? 1 : 0)}
-													{node.comm}
-												</span>
-												<span
-													className="block max-w-64 truncate font-mono text-2xs text-muted-foreground"
-													title={node.args}
-												>
-													{node.args}
-												</span>
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{node.pid}</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{formatNum(node.cpu)}%
-												{node.children.length > 0 && (
-													<span className="block text-muted-foreground">
-														Σ {formatNum(node.subtree.cpu)}%
-													</span>
-												)}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{formatNum(node.mem)}%
-												{node.children.length > 0 && (
-													<span className="block text-muted-foreground">
-														Σ {formatNum(node.subtree.mem)}%
-													</span>
-												)}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{formatBytes(node.rssBytes)}
-												{node.children.length > 0 && (
-													<span className="block text-muted-foreground">
-														Σ {formatBytes(node.subtree.rssBytes)}
-													</span>
-												)}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{formatBytes(node.swapBytes)}
-												{node.children.length > 0 && (
-													<span className="block text-muted-foreground">
-														Σ {formatBytes(node.subtree.swapBytes)}
-													</span>
-												)}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">
-												{formatBytes(node.diskRead)} / {formatBytes(node.diskWrite)}
-												{node.children.length > 0 && (
-													<span className="block text-muted-foreground">
-														Σ {formatBytes(node.subtree.diskRead)} /{" "}
-														{formatBytes(node.subtree.diskWrite)}
-													</span>
-												)}
-											</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{node.portCount}</td>
-											<td className="py-2 font-mono text-2xs">{node.connectionCount}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
+					<Card className="gap-3">
+						<div className="flex items-center gap-2">
+							<CardTitle>Process tree</CardTitle>
+							<Badge variant="secondary">{rows.length}</Badge>
+							<span className="ml-auto">
+								<Hint
+									id="hint-tree"
+									label="Process tree"
+									text="One row per process, indented by depth. Plain values are the process's own; Σ rolls up the whole subtree below it."
+								/>
+							</span>
 						</div>
-					</section>
+						<CardDescription>Individual values plus subtree Σ rollups.</CardDescription>
+						<Table aria-label="Process tree">
+							<TableHeader>
+								<TableRow>
+									<TableHead>Process</TableHead>
+									<TableHead className="text-right max-sm:hidden">PID</TableHead>
+									<TableHead className="text-right">CPU</TableHead>
+									<TableHead className="text-right">MEM</TableHead>
+									<TableHead className="text-right max-sm:hidden">RSS</TableHead>
+									<TableHead className="text-right max-sm:hidden">Disk R / W</TableHead>
+									<TableHead className="text-right max-sm:hidden">Ports</TableHead>
+									<TableHead className="text-right max-sm:hidden">Conns</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{rows.map((node) => (
+									<TableRow key={node.pid}>
+										<TableCell
+											className="max-w-64 whitespace-normal max-sm:max-w-[150px]"
+											style={{ paddingLeft: node.depth * 20 }}
+										>
+											<span className="font-mono text-xs font-medium text-foreground-secondary">
+												{"└ ".repeat(node.depth > 0 ? 1 : 0)}
+												{node.comm}
+											</span>
+											<span
+												className="block truncate font-mono text-xs text-muted-foreground"
+												title={node.args}
+											>
+												{shortCommand(node.args)}
+											</span>
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+											{node.pid}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs">
+											{formatNum(node.cpu)}%
+											{node.children.length > 0 && (
+												<span className="block text-muted-foreground">
+													Σ {formatNum(node.subtree.cpu)}%
+												</span>
+											)}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs">
+											{formatNum(node.mem)}%
+											{node.children.length > 0 && (
+												<span className="block text-muted-foreground">
+													Σ {formatNum(node.subtree.mem)}%
+												</span>
+											)}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+											{formatBytes(node.rssBytes)}
+											{node.children.length > 0 && (
+												<span className="block text-muted-foreground">
+													Σ {formatBytes(node.subtree.rssBytes)}
+												</span>
+											)}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+											{formatBytes(node.diskRead)} / {formatBytes(node.diskWrite)}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+											{node.portCount}
+										</TableCell>
+										<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
+											{node.connectionCount}
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</Card>
 
-					<div className="mt-4 grid gap-4 lg:grid-cols-2">
-						<section className="rounded-card border bg-card p-5">
-							<h2 className="flex items-center gap-2 font-semibold">
-								Open ports ({data.ports.length})
-								<Hint
-									id="hint-ports"
-									text="Listening sockets owned by processes in this tree (via ss); a socket shared by several tree processes is listed once per process."
-								/>
-							</h2>
+					<div className="grid gap-4 lg:grid-cols-2">
+						<Card className="gap-3">
+							<div className="flex items-center gap-2">
+								<CardTitle>Open ports</CardTitle>
+								<Badge variant="secondary">{data.ports.length}</Badge>
+								<span className="ml-auto">
+									<Hint
+										id="hint-ports"
+										label="Open ports"
+										text="Listening sockets owned by processes in this tree (via ss)."
+									/>
+								</span>
+							</div>
 							{data.ports.length === 0 ? (
-								<p className="mt-2 text-sm text-muted-foreground">
-									No listening sockets for this tree.
-								</p>
+								<EmptyState message="No listening sockets for this tree." />
 							) : (
-								<table className="mt-3 w-full text-left text-sm">
-									<thead>
-										<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-											<th className="pr-4 pb-2 font-semibold">Proto</th>
-											<th className="pr-4 pb-2 font-semibold">Local</th>
-											<th className="pb-2 font-semibold">PID</th>
-										</tr>
-									</thead>
-									<tbody>
+								<Table aria-label="Open ports">
+									<TableHeader>
+										<TableRow>
+											<TableHead>Proto</TableHead>
+											<TableHead>Local</TableHead>
+											<TableHead>PID</TableHead>
+										</TableRow>
+									</TableHeader>
+									<TableBody>
 										{data.ports.map((port) => (
-											<tr key={`${port.proto}-${port.local}-${port.pid}`} className="border-t">
-												<td className="py-2 pr-4 font-mono text-2xs">{port.proto}</td>
-												<td className="py-2 pr-4 font-mono text-2xs">{port.local}</td>
-												<td className="py-2 font-mono text-2xs">
+											<TableRow key={`${port.proto}-${port.local}-${port.pid}`}>
+												<TableCell>
+													<Badge variant="outline">{port.proto}</Badge>
+												</TableCell>
+												<TableCell className="font-mono text-xs">{port.local}</TableCell>
+												<TableCell className="font-mono text-xs">
 													{port.pid} ({port.comm})
-												</td>
-											</tr>
+												</TableCell>
+											</TableRow>
 										))}
-									</tbody>
-								</table>
+									</TableBody>
+								</Table>
 							)}
-						</section>
+						</Card>
 
-						<section className="rounded-card border bg-card p-5">
-							<h2 className="flex items-center gap-2 font-semibold">
-								Host network (shared namespace totals)
-								<Hint
-									id="hint-host-network"
-									text="Per-process byte counters aren't exposed by the kernel, so throughput is shown per host interface; per-process network is the ports/connections above."
-								/>
-							</h2>
-							<table className="mt-3 w-full text-left text-sm">
-								<thead>
-									<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-										<th className="pr-4 pb-2 font-semibold">Interface</th>
-										<th className="pr-4 pb-2 font-semibold">RX</th>
-										<th className="pb-2 font-semibold">TX</th>
-									</tr>
-								</thead>
-								<tbody>
+						<Card className="gap-3">
+							<div className="flex items-center gap-2">
+								<CardTitle>Host network</CardTitle>
+								<span className="ml-auto">
+									<Hint
+										id="hint-host-network"
+										label="Host network"
+										text="Per-process byte counters aren't exposed by the kernel, so throughput is shown per host interface."
+									/>
+								</span>
+							</div>
+							<CardDescription>Shared namespace totals.</CardDescription>
+							<Table aria-label="Host network">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Interface</TableHead>
+										<TableHead className="text-right">RX</TableHead>
+										<TableHead className="text-right">TX</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
 									{data.interfaces.map((iface) => (
-										<tr key={iface.name} className="border-t">
-											<td className="py-2 pr-4 font-mono text-2xs">{iface.name}</td>
-											<td className="py-2 pr-4 font-mono text-2xs">{formatBytes(iface.rxBytes)}</td>
-											<td className="py-2 font-mono text-2xs">{formatBytes(iface.txBytes)}</td>
-										</tr>
+										<TableRow key={iface.name}>
+											<TableCell className="font-mono text-xs">{iface.name}</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs">
+												{formatBytes(iface.rxBytes)}
+											</TableCell>
+											<TableCell className="text-right font-mono numeric text-xs">
+												{formatBytes(iface.txBytes)}
+											</TableCell>
+										</TableRow>
 									))}
-								</tbody>
-							</table>
-						</section>
+								</TableBody>
+							</Table>
+						</Card>
 					</div>
 
-					<section className="mt-4 rounded-card border bg-card p-5">
-						<h2 className="flex items-center gap-2 font-semibold">
-							Connections ({data.connections.length})
-							<Hint
-								id="hint-connections"
-								text="State colors — green established, blue listening, amber handshake/closing, gray everything else."
-							/>
-						</h2>
+					<Card className="gap-3">
+						<div className="flex items-center gap-2">
+							<CardTitle>Connections</CardTitle>
+							<Badge variant="secondary">{data.connections.length}</Badge>
+							<span className="ml-auto">
+								<Hint
+									id="hint-connections"
+									label="Connections"
+									text="Green established, blue listening, amber handshake/closing, gray everything else."
+								/>
+							</span>
+						</div>
 						{data.connections.length === 0 ? (
-							<p className="mt-2 text-sm text-muted-foreground">No connections for this tree.</p>
+							<EmptyState message="No connections for this tree." />
 						) : (
-							<div className="mt-3 max-h-96 overflow-auto">
-								<table className="w-full text-left text-sm">
-									<thead className="sticky top-0 bg-card">
-										<tr className="text-2xs tracking-wider text-muted-foreground uppercase">
-											<th className="pr-4 pb-2 font-semibold">State</th>
-											<th className="pr-4 pb-2 font-semibold">Local</th>
-											<th className="pr-4 pb-2 font-semibold">Peer</th>
-											<th className="pb-2 font-semibold">PID</th>
-										</tr>
-									</thead>
-									<tbody>
+							<div className="max-h-96 thin-scrollbar overflow-auto">
+								<Table aria-label="Connections">
+									<TableHeader>
+										<TableRow>
+											<TableHead>State</TableHead>
+											<TableHead>Local</TableHead>
+											<TableHead>Peer</TableHead>
+											<TableHead>PID</TableHead>
+										</TableRow>
+									</TableHeader>
+									<TableBody>
 										{data.connections.map((conn) => (
-											<tr
+											<TableRow
 												key={`${conn.proto}-${conn.state}-${conn.local}-${conn.peer}-${conn.pid}`}
-												className="border-t"
 											>
-												<td
-													className={`py-2 pr-4 font-mono text-2xs ${connectionStateClass(conn.state)}`}
-												>
-													{conn.state}
-												</td>
-												<td className="py-2 pr-4 font-mono text-2xs">{conn.local}</td>
-												<td className="py-2 pr-4 font-mono text-2xs">{conn.peer}</td>
-												<td className="py-2 font-mono text-2xs">
+												<TableCell>
+													<Badge variant={connectionStateVariant(conn.state)}>{conn.state}</Badge>
+												</TableCell>
+												<TableCell className="font-mono text-xs">{conn.local}</TableCell>
+												<TableCell className="font-mono text-xs">{conn.peer}</TableCell>
+												<TableCell className="font-mono text-xs">
 													{conn.pid} ({conn.comm})
-												</td>
-											</tr>
+												</TableCell>
+											</TableRow>
 										))}
-									</tbody>
-								</table>
+									</TableBody>
+								</Table>
 							</div>
 						)}
-					</section>
+					</Card>
 				</>
 			)}
 		</div>
