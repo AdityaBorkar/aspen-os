@@ -2,9 +2,9 @@ import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { managedOrganization } from "#/db-schemas";
+import { organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
 import { SlugSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
 import { organizationProjection } from "#/workflows/organization/projection";
 
 /**
@@ -19,7 +19,7 @@ export const getOrganizationBySlug = Workflow.name("organization.get-by-slug")
 		const [row] = await ctx.dbUnit.db
 			.select(organizationProjection)
 			.from(organizations)
-			.leftJoin(managedOrganization, eq(managedOrganization.id, organizations.id))
+			.leftJoin(organizationCompanion, eq(organizationCompanion.id, organizations.id))
 			.where(eq(organizations.slug, slug))
 			.limit(1);
 		return row ?? null;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { IdSchema, LimitSchema, OffsetSchema } from "#/schemas/utils";
+import { IdSchema, LimitSchema, OffsetSchema } from "#/schemas/primitives";
 
 export const StorageBucketKindSchema = z.enum(["control-plane", "tenant", "other"]);
 export type StorageBucketKind = z.infer<typeof StorageBucketKindSchema>;

@@ -17,7 +17,7 @@ import {
 	TableRow,
 } from "../components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
-import { formatTimestamp, plural } from "../lib/format";
+import { formatBytes, formatTimestamp, plural } from "../lib/format";
 
 export interface WebServerPort {
 	comm: string;
@@ -82,7 +82,7 @@ export interface WebServerStats {
 	warnings: string[];
 }
 
-async function run(cmd: string, args: string[]): Promise<string> {
+async function runCommand(cmd: string, args: string[]): Promise<string> {
 	try {
 		const childProcess = await import("node:child_process");
 		const { promisify } = await import("node:util");
@@ -311,13 +311,13 @@ const fetchWebServerStats = createServerFn({ method: "GET" }).handler(
 			return empty(pidRaw ? `Invalid PID in ${pidFile}: “${pidRaw}”` : `${pidFile} not found`);
 		}
 
-		let psOut = await run("ps", [
+		let psOut = await runCommand("ps", [
 			"-eo",
 			"pid,ppid,comm,etime,pcpu,pmem,rss,vsz,args",
 			"--no-headers",
 		]);
 		if (!psOut.trim()) {
-			psOut = await run("ps", ["-eo", "pid,ppid,comm,etime,pcpu,pmem,rss,vsz,args"]);
+			psOut = await runCommand("ps", ["-eo", "pid,ppid,comm,etime,pcpu,pmem,rss,vsz,args"]);
 			if (!psOut.trim()) {
 				warnings.push("ps produced no output");
 				return empty("Could not list processes");
@@ -349,7 +349,7 @@ const fetchWebServerStats = createServerFn({ method: "GET" }).handler(
 		}
 
 		const [ssOut, interfaces, statEntries] = await Promise.all([
-			run("ss", ["-tunap"]),
+			runCommand("ss", ["-tunap"]),
 			readInterfaces(),
 			Promise.all([...inTree].map(async (p) => [p, await readProcStats(p)] as const)),
 		]);
@@ -498,15 +498,6 @@ function shortCommand(args: string): string {
 	);
 }
 
-function formatBytes(bytes: number): string {
-	if (bytes <= 0) {
-		return "0 B";
-	}
-	const units = ["B", "KB", "MB", "GB", "TB"];
-	const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-	return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
-}
-
 function formatNum(n: number): string {
 	return n.toFixed(1);
 }
@@ -549,8 +540,8 @@ function Hint({ id, label, text }: { id: string; label: string; text: string }) 
 	);
 }
 
-function flatten(nodes: WebServerNode[]): WebServerNode[] {
-	return nodes.flatMap((node) => [node, ...flatten(node.children)]);
+function flattenTree(nodes: WebServerNode[]): WebServerNode[] {
+	return nodes.flatMap((node) => [node, ...flattenTree(node.children)]);
 }
 
 function WebServerPage() {
@@ -572,7 +563,7 @@ function WebServerPage() {
 		const id = setInterval(refresh, 5000);
 		return () => clearInterval(id);
 	}, [refresh]);
-	const rows = flatten(data.tree);
+	const rows = flattenTree(data.tree);
 	const updatedAt = formatTimestamp(data.generatedAt);
 
 	return (
@@ -628,9 +619,9 @@ function WebServerPage() {
 							hint="Summed, can exceed 100%"
 						/>
 						<StatCard
-							label="RAM RSS"
+							label="Memory"
 							value={formatBytes(data.group.rssBytes)}
-							hint="Summed residents"
+							hint="Resident set size, summed"
 						/>
 						<StatCard
 							label="Disk read"
@@ -662,8 +653,8 @@ function WebServerPage() {
 								<TableRow>
 									<TableHead>Process</TableHead>
 									<TableHead className="text-right max-sm:hidden">PID</TableHead>
-									<TableHead className="text-right">CPU</TableHead>
-									<TableHead className="text-right">MEM</TableHead>
+									<TableHead className="text-right">CPU %</TableHead>
+									<TableHead className="text-right">MEM %</TableHead>
 									<TableHead className="text-right max-sm:hidden">RSS</TableHead>
 									<TableHead className="text-right max-sm:hidden">Disk R / W</TableHead>
 									<TableHead className="text-right max-sm:hidden">Ports</TableHead>

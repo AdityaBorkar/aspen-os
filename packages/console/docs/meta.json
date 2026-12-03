@@ -1,6 +1,14 @@
 {
 	"icon": "IconBuildingCommunity",
-	"pages": ["overview", "features", "workflows", "access-control", "events", "db-schemas"],
+	"pages": [
+		"overview",
+		"features",
+		"workflows",
+		"access-control",
+		"events",
+		"db-schemas",
+		"glossary"
+	],
 	"pagesIndex": "index",
 	"root": true,
 	"title": "Console Plane"

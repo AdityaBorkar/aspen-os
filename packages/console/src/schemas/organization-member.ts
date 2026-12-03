@@ -1,23 +1,23 @@
 import { z } from "zod";
 
-import { IdSchema, LimitSchema, NameSchema, OffsetSchema } from "#/schemas/utils";
+import { IdSchema, LimitSchema, NameSchema, OffsetSchema } from "#/schemas/primitives";
 
-export const TenantMemberRoleSchema = z.enum(["admin", "member"]);
-export type TenantMemberRole = z.infer<typeof TenantMemberRoleSchema>;
+export const OrganizationMemberRoleSchema = z.enum(["admin", "member"]);
+export type OrganizationMemberRole = z.infer<typeof OrganizationMemberRoleSchema>;
 
 export const AddOrganizationMemberSchema = z.object({
 	email: z.optional(z.string().email("Enter a valid email address")),
 	name: z.optional(NameSchema),
 	organizationId: IdSchema,
 	password: z.optional(z.string().min(8, "Password must be at least 8 characters")),
-	role: TenantMemberRoleSchema,
+	role: OrganizationMemberRoleSchema,
 	userId: z.optional(IdSchema),
 });
 export type AddOrganizationMemberInput = z.infer<typeof AddOrganizationMemberSchema>;
 
 export const UpdateOrganizationMemberSchema = z.object({
 	organizationId: IdSchema,
-	role: TenantMemberRoleSchema,
+	role: OrganizationMemberRoleSchema,
 	userId: IdSchema,
 });
 export type UpdateOrganizationMemberInput = z.infer<typeof UpdateOrganizationMemberSchema>;
@@ -28,16 +28,16 @@ export const OrganizationMemberKeySchema = z.object({
 });
 export type OrganizationMemberKey = z.infer<typeof OrganizationMemberKeySchema>;
 
-export const ListOrganizationMembersSchema = z.object({
+export const OrganizationMemberFiltersSchema = z.object({
 	limit: LimitSchema,
 	offset: OffsetSchema,
 	organizationId: IdSchema,
 });
-export type ListOrganizationMembersInput = z.infer<typeof ListOrganizationMembersSchema>;
+export type OrganizationMemberFilters = z.infer<typeof OrganizationMemberFiltersSchema>;
 
-export const ListUserOrganizationsSchema = z.object({
+export const UserOrganizationFiltersSchema = z.object({
 	limit: LimitSchema,
 	offset: OffsetSchema,
 	userId: IdSchema,
 });
-export type ListUserOrganizationsInput = z.infer<typeof ListUserOrganizationsSchema>;
+export type UserOrganizationFilters = z.infer<typeof UserOrganizationFiltersSchema>;

@@ -22,7 +22,7 @@ Companion to the better-auth `organization` row, sharing its primary key 1:1. `n
 | --------------------- | --------------- | -------------------- |
 | `branding`            | jsonb           | Branding JSON        |
 | `plan`                | text            | Subscription plan    |
-| `contractor_id` | text            | Assigned contractor user id (soft) |
+| `contractor_id` | text            | Assigned contractor id (soft)   |
 | `signup_at`           | timestamptz     | Signup timestamp     |
 | `status`              | `tenant_status` | Lifecycle status     |
 | `suspended_at`        | timestamptz     | Suspension timestamp |
@@ -30,12 +30,27 @@ Companion to the better-auth `organization` row, sharing its primary key 1:1. `n
 
 `id` is a text PK referencing better-auth `organization.id` (`onDelete: cascade`). Indexes: `idx_managed_organization_status` on `status`, `idx_managed_organization_contractor` on `contractor_id`, `idx_managed_organization_plan` on `plan`.
 
+### `contractor`
+
+Contact profile for an implementation partner. Contractors never log in — this table holds profile/contact information only and never references auth users. Organizations link here via `managed_organization.contractor_id` (soft link, workflow-enforced).
+
+| Column       | Type      | Description         |
+| ------------ | --------- | ------------------- |
+| `company`    | text        | Company name       |
+| `created_at` | timestamptz | Creation timestamp |
+| `email`      | text        | Contact email      |
+| `name`       | text        | Contact name       |
+| `notes`      | text        | Free-form notes    |
+| `phone`      | text        | Contact phone      |
+
+`id` is a uuidv7 text PK. Indexes: `idx_contractor_email` on `email`, `idx_contractor_name` on `name` (`id` and `updated_at` are shared columns, see above).
+
 ## Relationships
 
 ```mermaid
 flowchart LR
-  org[managed_organization] -->|contractor_id| user[better-auth user<br/>contractor]
+  org[managed_organization] -->|contractor_id| contractor[contractor<br/>contact profile]
   org -->|id 1:1 FK cascade| authOrg[better-auth organization]
 ```
 
-`managed_organization.id → organization.id` is a hard FK. The contractor link is soft (workflow-enforced): `contractor_id` holds a user's id.
+`managed_organization.id → organization.id` is a hard FK. The contractor link is soft (workflow-enforced): `contractor_id` holds a contractor's id.

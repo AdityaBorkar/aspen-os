@@ -4,12 +4,12 @@ description: Architecture, tenancy model, initialization, and config of the Cons
 icon: IconInfoCircle
 ---
 
-The Console Plane is the control-plane module managing organizations, contractors, workspace members, and platform users.
+The Console Plane is the control-plane module managing organizations, contractors, organization members, and users.
 
 ## Module
 
 ```ts title="src/module.ts"
-export class Console implements Module {
+export class Console implements Module<"console"> {
  static create(config: ConsoleConfig): Console;
  readonly $name = "console"; // proxy key: p.console
  readonly $dependencies: readonly string[] = [];
@@ -28,11 +28,11 @@ import { Console } from "@aspen-os/console";
 const Console = Console.create(undefined);
 ```
 
-No external config; DB/ACL/events declared via `$prepareInfra()`.
+No external config; DB/ACL declared via `prepare()` returning `defs` (`src/definitions/index.ts`).
 
 ## Dependencies
 
-No module dependencies (`$dependencies: []`). Unit bindings via `$initialize(units: Record<string, Unit>)` — `db` for control-plane tables and `provisionTenant`/`seedTenantDb`. Storage reaches workflows as `ctx.storage` (platform `StorageUnit`); `organizations` is a getter bound to the stored `db` (throws before `$initialize`); `users`, `contractors`, `storage` are readonly. Logo bytes never touch the database; helpers in `utils/logo-storage.ts` take the Storage unit as their first argument and persist only the logical key.
+No module dependencies (`$dependencies: []`). `Console.create(config)` returns a module definition: `prepare()` returns `defs` (ACL + control-plane/tenant schemas), `initialize()` returns the `Console` instance exposing the `organizations`, `users`, `contractors`, and `storage` workflow groups. Workflows reach Storage as `ctx.storage` (platform `StorageUnit`). Logo bytes never touch the database; helpers in `lib/file-storage.ts` take the Storage unit as their first argument and persist only the logical key.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ flowchart TB
     empty["tenant_schemas = {}"]
   end
   subgraph Storage["Storage (S3 + file_metadata)"]
-    logos["logos/tenant/<id>/<file>"]
+    logos["logos/organization/<id>/<file>"]
   end
   MP["Console<br/>$name = console"]
   MP --> ControlPlane
@@ -58,34 +58,36 @@ flowchart TB
   org --- authOrg
 ```
 
-`$prepareInfra()` returns control-plane schemas (`managed_organization`, `tenant_status` enum), empty tenant schemas, merged ACL, and domain events.
+`prepare()` returns `defs`: control-plane schemas (`managed_organization`, `tenant_status` enum), empty tenant schemas, and the merged ACL.
 
 ## Key Concepts
 
 ### Organizations
 
-An organization is a better-auth `organization` row plus its `managed_organization` companion (shared `id`, PK/FK). `organizations.create` provisions the isolated tenant DB and bucket, seeds the `organization` row, and inserts the companion. Lifecycle is a plain `status` field (`onboarding`, `active`, `suspended`, `churned`) set through `update`. Contractor assignment via `assignContractor`/`unassignContractor` (or `update`), referencing a contractor user's id. The logo lives on better-auth `organization.logo` as a Storage logical key (`logos/tenant/<id>/<file>`); upload via `uploadLogo` / `issueLogoUploadUrl` + `attachLogo`, remove via `removeLogo`, display via `getLogoUrl`. The isolated database name is derived, not stored: `resolveDatabase` uses the configured `TenantResolver` or the `tenantDbPrefix_<id>` convention. `delete` removes memberships, the companion, and the organization row, and keeps the isolated database and bucket.
+An organization is a better-auth `organization` row plus its `managed_organization` companion (shared `id`, PK/FK). `organizations.create` provisions the isolated tenant DB and bucket, seeds the `organization` row, and inserts the companion. Lifecycle is a plain `status` field (`onboarding`, `active`, `suspended`, `churned`) set through `update`. Contractor assignment via `addContractor`/`removeContractor` (or `update`), referencing a contractor's id. The logo lives on better-auth `organization.logo` as a Storage logical key (`logos/organization/<id>/<file>`); upload via `uploadLogo` / `issueLogoUploadUrl` + `attachLogo`, remove via `removeLogo`, display via `getLogoUrl`. The isolated database name is derived, not stored: `resolveDatabase` uses the configured `TenantResolver` or the `tenantDbPrefix_<id>` convention. `delete` removes memberships, the companion, and the organization row, and keeps the isolated database and bucket.
 
 ### Contractors
 
-There is no contractor table — a contractor is a platform user managed through a dedicated CRUD surface (`contractors.create/get/list/update/delete`) that delegates to the `users.*` workflows. Organizations link to their contractor via `managed_organization.contractor_id` (the user's id), validated on `create`/`assignContractor`. Contractor organizations are queried via `organizations.listByContractor`. Deleting a contractor user unassigns its organizations.
+A contractor is a contact profile for an implementation partner — name, email, company, phone, notes. Contractors never log in: no auth user is created, only a `contractor` row. Organizations link to their contractor via `managed_organization.contractor_id` (the contractor's id), validated on `create`/`addContractor`. Contractor organizations are queried via `organizations.listByContractor`. Deleting a contractor keeps its organizations and clears the link.
 
-### Platform Users
+### Users
 
-Better-auth `user` rows, plus workspace membership (`members` rows: `userId` × `organizationId` × `admin`/`member` role, managed through `users.addMember/listMembers/getMember/updateMember/removeMember/listOrganizations`). Deleting a user removes its memberships and unassigns its organizations.
+Better-auth `user` rows, plus organization membership (`members` rows: `userId` × `organizationId` × `admin`/`member` role, managed through `users.addMember/listMembers/getMember/updateMember/removeMember/listOrganizations`). Deleting a user removes its memberships and its login.
 
 ## Relationships
 
 ```mermaid
 flowchart LR
-  org -- contractor_id --> authUser
+  org -- contractor_id --> contractor
   org -- id 1:1 --> authOrg
+  member -- organizationId --> authOrg
+  member -- userId --> authUser
 ```
 
-Soft logical links; `contractor_id` holds a contractor user's id, enforced by workflow validation.
+Soft logical links; `contractor_id` holds a contractor's id, enforced by workflow validation.
 
 <Callout type="info">
- `organizations.create` creates the better-auth `organization` via `AuthUnit`, deletes it if
+ `organizations.create` creates the better-auth `organization` via `ctx.auth` (the platform `AuthUnit`), deletes it if
  `provisionTenant` fails, then inserts the `managed_organization` companion. Lifecycle is a plain
  `status` field on `update` — there are no guarded transitions.
 </Callout>

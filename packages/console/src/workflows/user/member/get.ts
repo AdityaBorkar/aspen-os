@@ -1,9 +1,9 @@
 import { members, users } from "@aspen-os/platform/server/db-schemas";
 import { and, eq } from "drizzle-orm";
 
-import { OrganizationMemberKeySchema } from "#/schemas/tenant-member";
-import { toTenantMemberDto } from "#/utils/tenant-member";
-import { Workflow } from "#/utils/workflow";
+import { Workflow } from "#/definitions/workflow";
+import { toOrganizationMemberDto } from "#/lib/organization-member";
+import { OrganizationMemberKeySchema } from "#/schemas/organization-member";
 
 export const getOrganizationMember = Workflow.name("user.member.get")
 	.input(OrganizationMemberKeySchema)
@@ -26,8 +26,8 @@ export const getOrganizationMember = Workflow.name("user.member.get")
 				)
 				.limit(1);
 			if (!row) {
-				throw new Error("User not found in this workspace");
+				throw new Error("User not found in this organization");
 			}
-			return toTenantMemberDto(row);
+			return toOrganizationMemberDto(row);
 		}),
 	);

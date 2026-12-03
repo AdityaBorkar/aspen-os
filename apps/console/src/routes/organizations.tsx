@@ -48,7 +48,7 @@ const fetchOrganizations = createServerFn({ method: "GET" }).handler(async () =>
 	return { contractors, organizations, users };
 });
 
-const createOrgFn = createServerFn({ method: "POST" })
+const createOrganizationFn = createServerFn({ method: "POST" })
 	.validator(
 		(data: unknown) =>
 			data as {
@@ -64,7 +64,7 @@ const createOrgFn = createServerFn({ method: "POST" })
 		return createOrganization(data);
 	});
 
-const updateOrgFn = createServerFn({ method: "POST" })
+const updateOrganizationFn = createServerFn({ method: "POST" })
 	.validator(
 		(data: unknown) =>
 			data as {
@@ -84,7 +84,7 @@ const updateOrgFn = createServerFn({ method: "POST" })
 		return updateOrganization(data.id, data.patch);
 	});
 
-const deleteOrgFn = createServerFn({ method: "POST" })
+const deleteOrganizationFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data as { id: string })
 	.handler(async ({ data }) => {
 		const { deleteOrganization } = await import("../lib/console");
@@ -147,7 +147,7 @@ function OrganizationsPage() {
 	async function onDelete(id: string) {
 		setError(null);
 		try {
-			await deleteOrgFn({ data: { id } });
+			await deleteOrganizationFn({ data: { id } });
 			setDeleting(null);
 			await refresh();
 		} catch (error_) {
@@ -160,7 +160,7 @@ function OrganizationsPage() {
 			<PageHeader
 				eyebrow="Admin"
 				title="Organizations"
-				description={`${plural(organizations.length, "workspace")} with isolated databases, members, and contractors.`}
+				description={`${plural(organizations.length, "organization")} with isolated databases, members, and contractors.`}
 				actions={
 					<Button onClick={() => setCreateOpen(true)}>
 						<PlusIcon /> New organization
@@ -174,7 +174,7 @@ function OrganizationsPage() {
 			)}
 			<Card className="gap-3">
 				<div className="flex items-center justify-between">
-					<CardTitle>Workspaces</CardTitle>
+					<CardTitle>Organizations</CardTitle>
 					<Badge variant="secondary">{organizations.length}</Badge>
 				</div>
 				{organizations.length === 0 ? (
@@ -252,7 +252,7 @@ function OrganizationsPage() {
 					<DialogHeader>
 						<DialogTitle>New organization</DialogTitle>
 						<DialogDescription>
-							Provisions an isolated database and bucket for the workspace.
+							Provisions an isolated database and bucket for the organization.
 						</DialogDescription>
 					</DialogHeader>
 					<CreateOrganizationForm
@@ -293,7 +293,7 @@ function OrganizationsPage() {
 						<DialogTitle>Delete organization</DialogTitle>
 						<DialogDescription>
 							{deleting
-								? `Remove "${deleting.name}" with its memberships and companion row? Its database and bucket are kept.`
+								? `Remove "${deleting.name}" with its memberships? Its database and bucket are kept.`
 								: null}
 						</DialogDescription>
 					</DialogHeader>
@@ -335,7 +335,7 @@ function contractorName(contractors: Loaded["contractors"], id: string | null | 
 	if (!id) {
 		return null;
 	}
-	return contractors.find((p) => p.id === id)?.name ?? id;
+	return contractors.find((contractor) => contractor.id === id)?.name ?? id;
 }
 
 function CreateOrganizationForm({
@@ -368,7 +368,7 @@ function CreateOrganizationForm({
 		}
 		setSaving(true);
 		try {
-			await createOrgFn({
+			await createOrganizationFn({
 				data: {
 					contractorId: form.contractorId || null,
 					name: form.name,
@@ -394,9 +394,9 @@ function CreateOrganizationForm({
 			)}
 			<div className="grid grid-cols-2 gap-3">
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-name">Name *</Label>
+					<Label htmlFor="new-org-name">Name *</Label>
 					<Input
-						id="org-name"
+						id="new-org-name"
 						placeholder="Acme"
 						value={form.name}
 						onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -404,9 +404,9 @@ function CreateOrganizationForm({
 					/>
 				</div>
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-slug">Slug *</Label>
+					<Label htmlFor="new-org-slug">Slug *</Label>
 					<Input
-						id="org-slug"
+						id="new-org-slug"
 						placeholder="acme"
 						value={form.slug}
 						onChange={(e) => setForm({ ...form, slug: e.target.value })}
@@ -416,24 +416,24 @@ function CreateOrganizationForm({
 			</div>
 			<div className="grid grid-cols-2 gap-3">
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-plan">Plan</Label>
+					<Label htmlFor="new-org-plan">Plan</Label>
 					<Input
-						id="org-plan"
+						id="new-org-plan"
 						placeholder="Optional"
 						value={form.plan}
 						onChange={(e) => setForm({ ...form, plan: e.target.value })}
 					/>
 				</div>
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-owner">Owner *</Label>
+					<Label htmlFor="new-org-owner">Owner *</Label>
 					<Select value={form.userId} onValueChange={(v) => setForm({ ...form, userId: v ?? "" })}>
-						<SelectTrigger id="org-owner" className="w-full">
+						<SelectTrigger id="new-org-owner" className="w-full">
 							<SelectValue placeholder="Select a user" />
 						</SelectTrigger>
 						<SelectContent>
-							{users.map((u) => (
-								<SelectItem key={u.id} value={u.id}>
-									{u.name} ({u.email})
+							{users.map((user) => (
+								<SelectItem key={user.id} value={user.id}>
+									{user.name} ({user.email})
 								</SelectItem>
 							))}
 						</SelectContent>
@@ -441,19 +441,19 @@ function CreateOrganizationForm({
 				</div>
 			</div>
 			<div className="grid gap-1.5">
-				<Label htmlFor="org-contractor">Contractor</Label>
+				<Label htmlFor="new-org-contractor">Contractor</Label>
 				<Select
 					value={form.contractorId}
 					onValueChange={(v) => setForm({ ...form, contractorId: v ?? "" })}
 				>
-					<SelectTrigger id="org-contractor" className="w-full">
+					<SelectTrigger id="new-org-contractor" className="w-full">
 						<SelectValue placeholder="None" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="">None</SelectItem>
-						{contractors.map((p) => (
-							<SelectItem key={p.id} value={p.id}>
-								{p.name} ({p.email})
+						{contractors.map((contractor) => (
+							<SelectItem key={contractor.id} value={contractor.id}>
+								{contractor.name} ({contractor.email})
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -502,7 +502,7 @@ function EditOrganizationForm({
 		}
 		setSaving(true);
 		try {
-			await updateOrgFn({
+			await updateOrganizationFn({
 				data: {
 					id: organization.id,
 					patch: {
@@ -532,18 +532,18 @@ function EditOrganizationForm({
 			)}
 			<div className="grid grid-cols-2 gap-3">
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-name">Name *</Label>
+					<Label htmlFor="edit-org-name">Name *</Label>
 					<Input
-						id="org-name"
+						id="edit-org-name"
 						value={form.name}
 						onChange={(e) => setForm({ ...form, name: e.target.value })}
 						required
 					/>
 				</div>
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-slug">Slug *</Label>
+					<Label htmlFor="edit-org-slug">Slug *</Label>
 					<Input
-						id="org-slug"
+						id="edit-org-slug"
 						value={form.slug}
 						onChange={(e) => setForm({ ...form, slug: e.target.value })}
 						required
@@ -552,21 +552,21 @@ function EditOrganizationForm({
 			</div>
 			<div className="grid grid-cols-2 gap-3">
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-plan">Plan</Label>
+					<Label htmlFor="edit-org-plan">Plan</Label>
 					<Input
-						id="org-plan"
+						id="edit-org-plan"
 						placeholder="Optional"
 						value={form.plan}
 						onChange={(e) => setForm({ ...form, plan: e.target.value })}
 					/>
 				</div>
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-status">Status</Label>
+					<Label htmlFor="edit-org-status">Status</Label>
 					<Select
 						value={form.status}
 						onValueChange={(v) => setForm({ ...form, status: v ?? "active" })}
 					>
-						<SelectTrigger id="org-status" className="w-full">
+						<SelectTrigger id="edit-org-status" className="w-full">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
@@ -581,28 +581,28 @@ function EditOrganizationForm({
 			</div>
 			{form.status === "suspended" && (
 				<div className="grid gap-1.5">
-					<Label htmlFor="org-reason">Suspension reason</Label>
+					<Label htmlFor="edit-org-reason">Suspension reason</Label>
 					<Input
-						id="org-reason"
+						id="edit-org-reason"
 						value={form.suspendedReason}
 						onChange={(e) => setForm({ ...form, suspendedReason: e.target.value })}
 					/>
 				</div>
 			)}
 			<div className="grid gap-1.5">
-				<Label htmlFor="org-contractor">Contractor</Label>
+				<Label htmlFor="edit-org-contractor">Contractor</Label>
 				<Select
 					value={form.contractorId}
 					onValueChange={(v) => setForm({ ...form, contractorId: v ?? "" })}
 				>
-					<SelectTrigger id="org-contractor" className="w-full">
+					<SelectTrigger id="edit-org-contractor" className="w-full">
 						<SelectValue placeholder="None" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="">None</SelectItem>
-						{contractors.map((p) => (
-							<SelectItem key={p.id} value={p.id}>
-								{p.name} ({p.email})
+						{contractors.map((contractor) => (
+							<SelectItem key={contractor.id} value={contractor.id}>
+								{contractor.name} ({contractor.email})
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -689,8 +689,8 @@ function MembersManager({
 		}
 	}
 
-	const memberUserIds = new Set((members ?? []).map((m) => m.userId));
-	const candidates = users.filter((u) => !memberUserIds.has(u.id));
+	const memberUserIds = new Set((members ?? []).map((member) => member.userId));
+	const candidates = users.filter((user) => !memberUserIds.has(user.id));
 
 	return (
 		<div className="grid gap-3">
@@ -713,17 +713,18 @@ function MembersManager({
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{members.map((m) => (
-							<TableRow key={m.id}>
+						{members.map((member) => (
+							<TableRow key={member.id}>
 								<TableCell className="font-medium">
-									{m.name} <span className="text-xs text-muted-foreground">({m.email})</span>
+									{member.name}{" "}
+									<span className="text-xs text-muted-foreground">({member.email})</span>
 								</TableCell>
 								<TableCell>
 									<Select
-										value={m.role}
-										onValueChange={(v) => v && onRoleChange(m.userId, v as "admin" | "member")}
+										value={member.role}
+										onValueChange={(v) => v && onRoleChange(member.userId, v as "admin" | "member")}
 									>
-										<SelectTrigger aria-label={`Role for ${m.name}`} className="w-28">
+										<SelectTrigger aria-label={`Role for ${member.name}`} className="w-28">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
@@ -733,7 +734,7 @@ function MembersManager({
 									</Select>
 								</TableCell>
 								<TableCell className="text-right">
-									<Button variant="ghost" size="sm" onClick={() => onRemove(m.userId)}>
+									<Button variant="ghost" size="sm" onClick={() => onRemove(member.userId)}>
 										Remove
 									</Button>
 								</TableCell>
@@ -750,9 +751,9 @@ function MembersManager({
 							<SelectValue placeholder="Select a user" />
 						</SelectTrigger>
 						<SelectContent>
-							{candidates.map((u) => (
-								<SelectItem key={u.id} value={u.id}>
-									{u.name} ({u.email})
+							{candidates.map((user) => (
+								<SelectItem key={user.id} value={user.id}>
+									{user.name} ({user.email})
 								</SelectItem>
 							))}
 						</SelectContent>

@@ -9,7 +9,6 @@ import {
 	LayoutDashboardIcon,
 	ScrollTextIcon,
 	ServerIcon,
-	TerminalIcon,
 	UsersIcon,
 } from "lucide-react";
 
@@ -28,24 +27,23 @@ const ADMIN_LINKS = [
 	{
 		icon: BoxesIcon,
 		label: "Contractors",
-		meta: "Owners, tenants, billing",
+		meta: "Implementation partners",
 		to: "/contractors",
 	},
 	{
 		icon: LayoutDashboardIcon,
 		label: "Organizations",
-		meta: "Tenant registry",
+		meta: "Organization registry",
 		to: "/organizations",
 	},
-	{ icon: UsersIcon, label: "Users", meta: "Console access, incl. contractors", to: "/users" },
-	{ icon: ScrollTextIcon, label: "Audit Trail", meta: "Every mutation", to: "/audit-trail" },
+	{ icon: UsersIcon, label: "Users", meta: "Console access", to: "/users" },
+	{ icon: ScrollTextIcon, label: "Audit Trail", meta: "Every audit event", to: "/audit-trail" },
 ] as const;
 
 const RESOURCE_LINKS = [
 	{ icon: ServerIcon, label: "Web Server", meta: "Process tree, ports", to: "/web-server" },
-	{ icon: DatabaseIcon, label: "Databases", meta: "Postgres tenants", to: "/databases" },
+	{ icon: DatabaseIcon, label: "Databases", meta: "Tenant databases", to: "/databases" },
 	{ icon: HardDriveIcon, label: "Storage", meta: "Buckets and objects", to: "/storage" },
-	{ hash: "units", icon: TerminalIcon, label: "Platform units", meta: "Reads and writes", to: "/" },
 ] as const;
 
 function Home() {
@@ -66,7 +64,7 @@ function Home() {
 				<div className="relative mx-auto flex max-w-3xl flex-col items-center pt-14 pb-0 text-center sm:pt-20">
 					<span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-inset/80 px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
 						<span className="size-1.5 rounded-full bg-brand" />
-						Console · phase 2
+						Console · preview
 					</span>
 					<h1 className="mt-7 text-display font-medium text-foreground">Mission control.</h1>
 					<p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -89,7 +87,7 @@ function Home() {
 							{ label: "Units", value: String(units.length).padStart(2, "0") },
 							{ label: "Reads", value: String(reads).padStart(2, "0") },
 							{ label: "Writes", value: String(writes).padStart(2, "0") },
-							{ label: "Resources", value: "04" },
+							{ label: "Resources", value: String(RESOURCE_LINKS.length).padStart(2, "0") },
 						].map((stat) => (
 							<div key={stat.label} className="bg-page px-4 py-4">
 								<p className="font-display numeric text-[1.8rem] leading-none font-[450] tracking-tight text-foreground">
@@ -153,20 +151,20 @@ function Home() {
 			<section className="pt-14">
 				<SectionHeading index="02" title="Console" detail="Admin and resources" />
 				<div className="mt-5 grid gap-5 md:grid-cols-2">
-					<ConsoleList title="Admin" links={ADMIN_LINKS} />
-					<ConsoleList title="Resources" links={RESOURCE_LINKS} />
+					<LinkList title="Admin" links={ADMIN_LINKS} />
+					<LinkList title="Resources" links={RESOURCE_LINKS} />
 				</div>
 			</section>
 
 			<footer className="mt-16 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-6 pb-1 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
 				<span>Aspen OS Console</span>
-				<span>Platform units in preview · admin data live</span>
+				<span>Admin data live · units preview</span>
 			</footer>
 		</div>
 	);
 }
 
-function ConsoleList({
+function LinkList({
 	title,
 	links,
 }: {
@@ -176,7 +174,6 @@ function ConsoleList({
 		label: string;
 		meta: string;
 		to: string;
-		hash?: string;
 	}[];
 }) {
 	return (
@@ -192,7 +189,6 @@ function ConsoleList({
 							"group flex items-center gap-3 border-b border-border py-3.5 last:border-0",
 							index === 0 && "pt-2",
 						)}
-						hash={link.hash}
 						to={link.to}
 					>
 						<link.icon className="size-4 text-muted-foreground transition-colors group-hover:text-brand" />

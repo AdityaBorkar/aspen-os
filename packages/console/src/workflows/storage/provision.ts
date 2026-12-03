@@ -1,6 +1,6 @@
+import { Workflow } from "#/definitions/workflow";
 import { ProvisionStorageBucketSchema } from "#/schemas/storage";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganization } from "#/workflows/organization/fetch";
+import { getOrganization } from "#/workflows/organization/get";
 
 /**
  * Ensure an organization's isolated S3 bucket exists. Idempotent: safe to retry
@@ -10,7 +10,7 @@ export const provisionStorageBucket = Workflow.name("storage.provision")
 	.input(ProvisionStorageBucketSchema)
 	.auth({ action: "create", resource: "storage" })
 	.handler(async (input, ctx) => {
-		await ctx.runWorkflow(fetchOrganization, { id: input.tenantId });
+		await ctx.runWorkflow(getOrganization, { id: input.tenantId });
 		const bucket = await ctx.step.run("ensure-bucket", async () =>
 			ctx.storage.provisionTenantBucket(input.tenantId),
 		);

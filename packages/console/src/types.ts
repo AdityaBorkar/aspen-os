@@ -3,23 +3,22 @@ export type {
 	ContractorFilters,
 	CreateContractorInput,
 	CreateOrganizationInput,
-	CreatePlatformUserInput,
+	CreateUserInput,
 	IssueLogoUploadUrlInput,
 	LogoContentType,
-	LogoOwnerType,
 	LogoStorageKey,
 	LogoUrlInput,
-	OrganizationBranding,
+	OrganizationBrandingSettings,
 	OrganizationFilters,
-	PlatformUserFilters,
+	UserFilters,
 	ProvisionStorageBucketInput,
 	RemoveLogoInput,
 	StorageBucketFilters,
 	StorageBucketKind,
-	TenantMemberRole,
+	OrganizationMemberRole,
 	UpdateContractorInput,
 	UpdateOrganizationInput,
-	UpdatePlatformUserInput,
+	UpdateUserInput,
 	UploadLogoInput,
 } from "#/schemas";
 export {
@@ -27,7 +26,7 @@ export {
 	ContractorFiltersSchema,
 	CreateContractorSchema,
 	CreateOrganizationSchema,
-	CreatePlatformUserSchema,
+	CreateUserSchema,
 	EmailSchema,
 	HexColorSchema,
 	IdSchema,
@@ -35,45 +34,46 @@ export {
 	LimitSchema,
 	LOGO_ALLOWED_CONTENT_TYPES,
 	LOGO_KEY_PREFIX,
-	LOGO_OWNER_TYPE,
 	LogoContentTypeSchema,
 	LogoFileNameSchema,
-	LogoOwnerTypeSchema,
 	LogoStorageKeySchema,
 	LogoUrlSchema,
 	MAX_LOGO_SIZE,
 	NameSchema,
 	OffsetSchema,
-	OrganizationBrandingSchema,
+	OrganizationBrandingSettingsSchema,
 	OrganizationFiltersSchema,
-	PlatformUserFiltersSchema,
+	UserFiltersSchema,
+	OrganizationMemberRoleSchema,
 	ProvisionStorageBucketSchema,
 	RemoveLogoSchema,
 	SlugSchema,
 	StorageBucketFiltersSchema,
 	StorageBucketKindSchema,
-	TenantStatusSchema,
+	OrganizationStatusSchema,
 	UpdateContractorSchema,
 	UpdateOrganizationSchema,
-	UpdatePlatformUserSchema,
+	UpdateUserSchema,
 	UploadLogoSchema,
 } from "#/schemas";
 export type {
 	AddOrganizationMemberInput,
-	ListOrganizationMembersInput,
-	ListUserOrganizationsInput,
+	OrganizationMemberFilters,
+	UserOrganizationFilters,
 	OrganizationMemberKey,
 	UpdateOrganizationMemberInput,
-} from "#/schemas/tenant-member";
+} from "#/schemas/organization-member";
 export {
 	AddOrganizationMemberSchema,
-	ListOrganizationMembersSchema,
-	ListUserOrganizationsSchema,
+	OrganizationMemberFiltersSchema,
+	UserOrganizationFiltersSchema,
 	OrganizationMemberKeySchema,
-	TenantMemberRoleSchema,
 	UpdateOrganizationMemberSchema,
-} from "#/schemas/tenant-member";
-export type { Contractor, NewContractor } from "#/db-schemas/contractor";
-export type { ManagedOrganization, NewManagedOrganization } from "#/db-schemas/organization";
-export type { TenantMemberDto, TenantMemberRow } from "#/utils/tenant-member";
-export type { TenantStatus } from "#/utils/constants";
+} from "#/schemas/organization-member";
+export type { Contractor, NewContractor } from "#/definitions/db/contractor";
+export type {
+	OrganizationCompanion,
+	NewOrganizationCompanion,
+} from "#/definitions/db/organization";
+export type { OrganizationMemberDto, OrganizationMemberRow } from "#/lib/organization-member";
+export type { OrganizationStatus } from "#/lib/constants";

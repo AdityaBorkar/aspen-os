@@ -2,9 +2,10 @@ import type { Module, ModuleDefinition } from "@aspen-os/platform/server";
 
 import { createContractor } from "#/workflows/contractor/create";
 import { deleteContractor } from "#/workflows/contractor/delete";
-import { getContractor, listContractors } from "#/workflows/contractor/read";
+import { getContractor } from "#/workflows/contractor/get";
+import { listContractors } from "#/workflows/contractor/list";
 import { updateContractor } from "#/workflows/contractor/update";
-import { assignContractor } from "#/workflows/organization/assign-contractor";
+import { addContractor } from "#/workflows/organization/add-contractor";
 import { createOrganization } from "#/workflows/organization/create";
 import { deleteOrganization } from "#/workflows/organization/delete";
 import { getOrganization } from "#/workflows/organization/get";
@@ -19,8 +20,8 @@ import {
 	attachOrganizationLogo,
 	issueOrganizationLogoUploadUrl,
 } from "#/workflows/organization/logo/upload-url";
-import { createResolveDatabase } from "#/workflows/organization/resolve-database";
-import { unassignContractor } from "#/workflows/organization/unassign-contractor";
+import { removeContractor } from "#/workflows/organization/remove-contractor";
+import { resolveOrganizationDatabase } from "#/workflows/organization/resolve-database";
 import { updateOrganization } from "#/workflows/organization/update";
 import { listStorageBuckets } from "#/workflows/storage/list";
 import { provisionStorageBucket } from "#/workflows/storage/provision";
@@ -35,12 +36,12 @@ import { listOrganizationMembers } from "#/workflows/user/member/list";
 import { removeOrganizationMember } from "#/workflows/user/member/remove";
 import { updateOrganizationMember } from "#/workflows/user/member/update";
 import { updateUser } from "#/workflows/user/update";
-import { defs } from "./defs";
+import { defs } from "./definitions";
 
 export type ConsoleConfig = undefined;
 
 export class Console implements Module<"console"> {
-	static create(config: ConsoleConfig): ModuleDefinition<"console", typeof defs> {
+	static create(config: ConsoleConfig): ModuleDefinition<"console"> {
 		return {
 			cleanup: () => {},
 			initialize: () => new Console(config),
@@ -58,7 +59,7 @@ export class Console implements Module<"console"> {
 
 	get organizations() {
 		return {
-			assignContractor,
+			addContractor,
 			attachLogo: attachOrganizationLogo,
 			create: createOrganization,
 			delete: deleteOrganization,
@@ -69,9 +70,9 @@ export class Console implements Module<"console"> {
 			list: listOrganizations,
 			listBranding: listOrganizationBranding,
 			listByContractor: listOrganizationsByContractor,
+			removeContractor,
 			removeLogo: removeOrganizationLogo,
-			resolveDatabase: createResolveDatabase,
-			unassignContractor,
+			resolveDatabase: resolveOrganizationDatabase,
 			update: updateOrganization,
 			uploadLogo: uploadOrganizationLogo,
 		};

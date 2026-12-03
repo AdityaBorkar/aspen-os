@@ -1,9 +1,9 @@
 import { members, users } from "@aspen-os/platform/server/db-schemas";
 import { and, eq } from "drizzle-orm";
 
-import { UpdateOrganizationMemberSchema } from "#/schemas/tenant-member";
-import { toTenantMemberDto } from "#/utils/tenant-member";
-import { Workflow } from "#/utils/workflow";
+import { Workflow } from "#/definitions/workflow";
+import { toOrganizationMemberDto } from "#/lib/organization-member";
+import { UpdateOrganizationMemberSchema } from "#/schemas/organization-member";
 
 const memberSelect = {
 	createdAt: members.createdAt,
@@ -27,9 +27,9 @@ export const updateOrganizationMember = Workflow.name("user.member.update")
 				.where(and(eq(members.organizationId, organizationId), eq(members.userId, userId)))
 				.limit(1);
 			if (!row) {
-				throw new Error("User not found in this workspace");
+				throw new Error("User not found in this organization");
 			}
-			return toTenantMemberDto(row);
+			return toOrganizationMemberDto(row);
 		};
 		const current = await ctx.step.run("fetch-current", readMember);
 		if (current.role === role) {
@@ -46,7 +46,7 @@ export const updateOrganizationMember = Workflow.name("user.member.update")
 			action: "UPDATED",
 			diffData: { role },
 			entityId: member.id,
-			entityType: "TENANT_MEMBER",
+			entityType: "ORGANIZATION_MEMBER",
 			newData: member,
 			prevData: null,
 		});

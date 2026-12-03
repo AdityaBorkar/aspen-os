@@ -10,7 +10,7 @@ const cache = globalThis as unknown as Record<
 const PLATFORM_KEY = "aspenConsolePlatform";
 const READY_KEY = "aspenConsolePlatformReady";
 
-function buildConfig() {
+function buildConsoleConfig() {
 	const host = process.env.DB_HOST ?? "localhost";
 	const port = Number(process.env.DB_PORT ?? "5410");
 	const user = process.env.DB_USER ?? "root";
@@ -50,7 +50,7 @@ function buildConfig() {
 	};
 }
 
-export function getPlatform(): Promise<ConsolePlatform> {
+export function getConsolePlatform(): Promise<ConsolePlatform> {
 	const cached = cache[PLATFORM_KEY] as ConsolePlatform | undefined;
 	if (cached) {
 		return Promise.resolve(cached);
@@ -63,12 +63,12 @@ export function getPlatform(): Promise<ConsolePlatform> {
 	// DB drivers) out of the Vite/Nitro bundles. They resolve from
 	// node_modules when the server function runs on node.
 	const ready = (async () => {
-		const [{ TenantPlatform }, { Console }] = await Promise.all([
+		const [{ TenantPlatform }, { Console: ConsoleModule }] = await Promise.all([
 			import(/* @vite-ignore */ "@aspen-os/platform/server"),
 			import(/* @vite-ignore */ "@aspen-os/console"),
 		]);
-		const Console = Console.create(undefined);
-		const platform = TenantPlatform.create(buildConfig(), [Console]);
+		const consoleDef = ConsoleModule.create(undefined);
+		const platform = TenantPlatform.create(buildConsoleConfig(), [consoleDef]);
 		await platform.$prepareInfra();
 		const typed = platform as unknown as ConsolePlatform;
 		cache[PLATFORM_KEY] = typed;

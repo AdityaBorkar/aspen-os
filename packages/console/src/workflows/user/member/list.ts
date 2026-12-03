@@ -1,12 +1,12 @@
 import { members, users } from "@aspen-os/platform/server/db-schemas";
 import { asc, eq } from "drizzle-orm";
 
-import { ListOrganizationMembersSchema } from "#/schemas/tenant-member";
-import { toTenantMemberDto } from "#/utils/tenant-member";
-import { Workflow } from "#/utils/workflow";
+import { Workflow } from "#/definitions/workflow";
+import { toOrganizationMemberDto } from "#/lib/organization-member";
+import { OrganizationMemberFiltersSchema } from "#/schemas/organization-member";
 
 export const listOrganizationMembers = Workflow.name("user.member.list")
-	.input(ListOrganizationMembersSchema)
+	.input(OrganizationMemberFiltersSchema)
 	.auth({ action: "read", resource: "organization" })
 	.handler(async (input, ctx) =>
 		ctx.step.run("query", async () => {
@@ -25,6 +25,6 @@ export const listOrganizationMembers = Workflow.name("user.member.list")
 				.orderBy(asc(users.name))
 				.limit(input.limit ?? 50)
 				.offset(input.offset ?? 0);
-			return rows.map(toTenantMemberDto);
+			return rows.map(toOrganizationMemberDto);
 		}),
 	);

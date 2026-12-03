@@ -1,6 +1,6 @@
-import type { TenantMemberDto } from "@aspen-os/console";
+import type { OrganizationMemberDto } from "@aspen-os/console";
 
-import { getPlatform } from "./platform";
+import { getConsolePlatform } from "./platform";
 
 function serialize<T>(value: T): T {
 	if (value instanceof Date) {
@@ -18,7 +18,7 @@ function serialize<T>(value: T): T {
 }
 
 export async function listUsers() {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
 		platform.console.users.list.run({ filters: { limit: 200, offset: 0 } }),
 	);
@@ -28,7 +28,7 @@ export async function listUsers() {
 export type UserRow = Awaited<ReturnType<typeof listUsers>>[number];
 
 export async function createUser(input: { email: string; name: string; password: string }) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.users.create.run({
 			email: input.email,
@@ -40,7 +40,7 @@ export async function createUser(input: { email: string; name: string; password:
 }
 
 export async function updateUser(id: string, patch: { name?: string }) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.users.update.run({
 			id,
@@ -51,7 +51,7 @@ export async function updateUser(id: string, patch: { name?: string }) {
 }
 
 export async function deleteUser(id: string) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	await platform.run("$global", () => platform.console.users.delete.run({ id }));
 	return { removed: true };
 }
@@ -62,7 +62,7 @@ export async function listOrganizations(filters?: {
 	contractorId?: string;
 	search?: string;
 }) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
 		platform.console.organizations.list.run({
 			filters: { limit: 200, offset: 0, ...filters },
@@ -81,7 +81,7 @@ export async function createOrganization(input: {
 	logo?: string | null;
 	userId: string;
 }) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.organizations.create.run({
 			contractorId: input.contractorId ?? null,
@@ -107,7 +107,7 @@ export async function updateOrganization(
 		suspendedReason?: string | null;
 	},
 ) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.organizations.update.run({ id, patch }),
 	);
@@ -115,68 +115,85 @@ export async function updateOrganization(
 }
 
 export async function deleteOrganization(id: string) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	await platform.run("$global", () => platform.console.organizations.delete.run({ id }));
 	return { removed: true };
 }
 
-export async function assignOrganizationContractor(id: string, contractorId: string) {
-	const platform = await getPlatform();
+export async function addOrganizationContractor(id: string, contractorId: string) {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
-		platform.console.organizations.assignContractor.run({ contractorId, id }),
+		platform.console.organizations.addContractor.run({ contractorId, id }),
 	);
 	return serialize(result);
 }
 
-export async function unassignOrganizationContractor(id: string) {
-	const platform = await getPlatform();
+export async function removeOrganizationContractor(id: string) {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
-		platform.console.organizations.unassignContractor.run({ id }),
+		platform.console.organizations.removeContractor.run({ id }),
 	);
 	return serialize(result);
 }
 
 export async function listContractors(limit = 200) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
-		platform.console.contractors.list.run({ limit, offset: 0 }),
+		platform.console.contractors.list.run({ filters: { limit, offset: 0 } }),
 	);
 	return serialize(rows);
 }
 
 export type ContractorRow = Awaited<ReturnType<typeof listContractors>>[number];
 
-export async function createContractor(input: { name: string; email: string; password: string }) {
-	const platform = await getPlatform();
+export async function createContractor(input: {
+	name: string;
+	email?: string | null;
+	company?: string | null;
+	phone?: string | null;
+	notes?: string | null;
+}) {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.contractors.create.run(input),
 	);
 	return serialize(result);
 }
 
-export async function updateContractor(id: string, name: string) {
-	const platform = await getPlatform();
+export async function updateContractor(
+	id: string,
+	patch: {
+		name?: string;
+		email?: string | null;
+		company?: string | null;
+		phone?: string | null;
+		notes?: string | null;
+	},
+) {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
-		platform.console.contractors.update.run({ id, name }),
+		platform.console.contractors.update.run({ id, patch }),
 	);
 	return serialize(result);
 }
 
 export async function deleteContractor(id: string) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	await platform.run("$global", () => platform.console.contractors.delete.run({ id }));
 	return { removed: true };
 }
 
-export async function listOrganizationMembers(organizationId: string): Promise<TenantMemberDto[]> {
-	const platform = await getPlatform();
+export async function listOrganizationMembers(
+	organizationId: string,
+): Promise<OrganizationMemberDto[]> {
+	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
 		platform.console.users.listMembers.run({ limit: 200, offset: 0, organizationId }),
 	);
 	return serialize(rows);
 }
 
-export type OrganizationMemberRow = Awaited<ReturnType<typeof listOrganizationMembers>>[number];
+export type OrganizationMemberRow = OrganizationMemberDto;
 
 export async function addOrganizationMember(input: {
 	organizationId: string;
@@ -185,8 +202,8 @@ export async function addOrganizationMember(input: {
 	name?: string;
 	password?: string;
 	role: "admin" | "member";
-}): Promise<TenantMemberDto> {
-	const platform = await getPlatform();
+}): Promise<OrganizationMemberDto> {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () => platform.console.users.addMember.run(input));
 	return serialize(result);
 }
@@ -195,8 +212,8 @@ export async function updateOrganizationMember(
 	organizationId: string,
 	userId: string,
 	role: "admin" | "member",
-): Promise<TenantMemberDto> {
-	const platform = await getPlatform();
+): Promise<OrganizationMemberDto> {
+	const platform = await getConsolePlatform();
 	const result = await platform.run("$global", () =>
 		platform.console.users.updateMember.run({ organizationId, role, userId }),
 	);
@@ -204,7 +221,7 @@ export async function updateOrganizationMember(
 }
 
 export async function removeOrganizationMember(organizationId: string, userId: string) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	await platform.run("$global", () =>
 		platform.console.users.removeMember.run({ organizationId, userId }),
 	);
@@ -221,7 +238,7 @@ export interface AuditLogFilter {
 }
 
 export async function listAuditLogs(filter: AuditLogFilter = {}) {
-	const platform = await getPlatform();
+	const platform = await getConsolePlatform();
 	const rows = await platform.run("$global", () =>
 		platform.audit.query({
 			...(filter.action ? { action: filter.action } : {}),

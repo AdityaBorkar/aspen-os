@@ -1,26 +1,37 @@
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { contractor, organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
 import { IdSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
-import { deleteUser } from "#/workflows/user/delete";
-import { fetchUser } from "#/workflows/user/fetch";
+import { getContractor } from "#/workflows/contractor/get";
 
+/**
+ * Retire a contractor contact profile. Assigned organizations are kept and
+ * unassigned (`contractor_id` cleared); no auth user is touched — contractors
+ * never log in.
+ */
 export const deleteContractor = Workflow.name("contractor.delete")
 	.input(z.object({ id: IdSchema }))
 	.auth({ action: "delete", resource: "contractor" })
 	.handler(async (input, ctx) => {
-		const current = await ctx.runWorkflow(fetchUser, { id: input.id });
-		const removed = await ctx.runWorkflow(
-			deleteUser,
-			{ id: input.id },
-			{ stepName: "delete-user" },
-		);
+		const { id } = input;
+		const current = await ctx.runWorkflow(getContractor, { id });
+		await ctx.step.run("unassign-organizations", async () => {
+			await ctx.dbUnit.db
+				.update(organizationCompanion)
+				.set({ contractor_id: null, updated_at: new Date() })
+				.where(eq(organizationCompanion.contractor_id, id));
+		});
+		await ctx.step.run("delete-contractor", async () => {
+			await ctx.dbUnit.db.delete(contractor).where(eq(contractor.id, id));
+		});
 		await ctx.notify({
 			action: "DELETED",
-			entityId: input.id,
+			entityId: id,
 			entityType: "CONTRACTOR",
 			newData: null,
 			prevData: current,
 		});
-		return removed;
+		return { id };
 	});

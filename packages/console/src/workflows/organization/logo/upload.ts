@@ -1,20 +1,25 @@
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 
-import { UploadLogoSchema } from "#/schemas/logo";
+import { Workflow } from "#/definitions/workflow";
 import {
-	computeLogoKey,
-	removeLogoObject,
-	toLogoUploadBody,
-	uploadLogoObject,
-} from "#/utils/logo-storage";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganization } from "#/workflows/organization/fetch";
+	computeFileKey,
+	removeFileObject,
+	toFileUploadBody,
+	uploadFileObject,
+} from "#/lib/file-storage";
+import {
+	LOGO_ALLOWED_CONTENT_TYPES,
+	LOGO_KEY_PREFIX,
+	MAX_LOGO_SIZE,
+	UploadLogoSchema,
+} from "#/schemas/logo";
+import { getOrganization } from "#/workflows/organization/get";
 
 /**
  * Upload an organization logo through the Storage unit.
  *
- * Bytes are written to Storage under `logos/tenant/<id>/<fileName>` and the
+ * Bytes are written to Storage under `logos/organization/<id>/<fileName>` and the
  * returned logical key is stored on the better-auth `organization.logo`
  * column. The database holds only the Storage reference, never bytes or
  * external URLs.
@@ -23,18 +28,22 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 	.input(UploadLogoSchema)
 	.auth({ action: "update", resource: "organization" })
 	.handler(async (input, ctx) => {
-		const current = await ctx.runWorkflow(fetchOrganization, { id: input.id });
-		const storageKey = computeLogoKey({
+		const current = await ctx.runWorkflow(getOrganization, { id: input.id });
+		const storageKey = computeFileKey({
 			fileName: input.fileName,
 			ownerId: input.id,
-			ownerType: "tenant",
+			ownerType: "organization",
+			prefix: LOGO_KEY_PREFIX,
 		});
 		const fileObject = await ctx.step.run("upload-storage", async () =>
-			uploadLogoObject(ctx.storage, {
-				body: toLogoUploadBody(input.body),
+			uploadFileObject(ctx.storage, {
+				allowedContentTypes: LOGO_ALLOWED_CONTENT_TYPES,
+				body: toFileUploadBody(input.body),
 				contentType: input.contentType,
 				key: storageKey,
-				ownerId: input.id,
+				label: "Logo",
+				maxSize: MAX_LOGO_SIZE,
+				metadata: { ownerId: input.id },
 			}),
 		);
 		const previous = current.logo;
@@ -50,7 +59,7 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 		});
 		if (previous && previous !== storageKey) {
 			await ctx.step.run("remove-previous", async () => {
-				await removeLogoObject(ctx.storage, previous).catch(() => undefined);
+				await removeFileObject(ctx.storage, previous).catch(() => undefined);
 			});
 		}
 		await ctx.notify({
@@ -61,5 +70,5 @@ export const uploadOrganizationLogo = Workflow.name("organization.logo.upload")
 			newData: { logo: storageKey, size: fileObject.size },
 			prevData: null,
 		});
-		return ctx.runWorkflow(fetchOrganization, { id: input.id }, { stepName: "fetch-updated" });
+		return ctx.runWorkflow(getOrganization, { id: input.id }, { stepName: "fetch-updated" });
 	});

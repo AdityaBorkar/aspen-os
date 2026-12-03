@@ -4,18 +4,18 @@ description: ACL resources and operations declared by the Console Plane module.
 icon: IconShield
 ---
 
-The Console Plane declares its ACL via `defineAcl()` merged by the platform during `$prepareInfra()`. Roles are not defined here — the developer defines role grants separately against these resources; every workflow declares its requirement via `.auth({ action, resource })` and the engine denies actors without the grant.
+The Console Plane declares its ACL via `defineAcl()` merged by the platform from `prepare()`. Roles are not defined here — the developer defines role grants separately against these resources; every workflow declares its requirement via `.auth({ action, resource })` and the engine denies actors without the grant.
 
 ## Resources & Operations
 
-```ts title="src/module.ts"
+```ts title="src/definitions/index.ts"
 import { defineAcl } from "@aspen-os/platform/server";
 
-export const acl = defineAcl({
-	organization: ["create", "delete", "read", "update"],
-	user: ["create", "delete", "read", "update"],
-	storage: ["create", "read"],
+const acl = defineAcl({
 	contractor: ["create", "delete", "read", "update"],
+	organization: ["create", "delete", "read", "update"],
+	storage: ["create", "read"],
+	user: ["create", "delete", "read", "update"],
 });
 ```
 
@@ -28,12 +28,9 @@ export const acl = defineAcl({
 
 ## Wiring
 
-```ts title="src/module.ts"
-$prepareInfra(): ModuleInfra {
-  return {
-    auth: { acl },
-    db: { control_plane_schemas, tenant_schemas },
-    events,
-  };
-}
+```ts title="src/definitions/index.ts"
+export const defs: ModuleDefs = {
+	auth: { acl },
+	db: { control_plane_schemas, tenant_schemas },
+};
 ```

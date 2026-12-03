@@ -23,7 +23,7 @@ await p.console.organizations.create({
 	slug: "acme",
 	plan: "pro",
 	contractorId: "user-1",
-	logo: "logos/tenant/<id>/logo.png",
+	logo: "logos/organization/<id>/logo.png",
 	userId: "owner-1",
 });
 
@@ -32,7 +32,7 @@ const org = await p.console.organizations.get({ id: orgId });
 const orgs = await p.console.organizations.list({
 	filters: { status: "active", plan, contractorId, search, limit: 50, offset: 0 },
 });
-const contractorTenants = await p.console.organizations.listByContractor({
+const contractorOrganizations = await p.console.organizations.listByContractor({
 	contractorId: "user-1",
 	limit: 50,
 	offset: 0,
@@ -50,9 +50,9 @@ await p.console.organizations.update({
 	patch: { name: "Acme Central", plan: "scale", status: "suspended", suspendedReason: "unpaid" },
 });
 
-// Contractor assignment is update shorthand; unassign clears the link
-await p.console.organizations.assignContractor({ id: orgId, contractorId: "user-2" });
-await p.console.organizations.unassignContractor({ id: orgId });
+// Contractor assignment is add/remove shorthand; remove clears the link
+await p.console.organizations.addContractor({ id: orgId, contractorId: "user-2" });
+await p.console.organizations.removeContractor({ id: orgId });
 
 // Delete removes memberships, the companion, and the organization row.
 // The isolated tenant database and bucket are kept — remove them manually.
@@ -61,7 +61,7 @@ await p.console.organizations.delete({ id: orgId });
 
 ### Logos (Storage-backed)
 
-Logo bytes always go through the Storage unit (`logos/<owner>/<id>/<file>`, images only, max 2 MB). The database stores only the logical key on `organization.logo`. `update`/`create` accept only Storage keys — upload first, then attach.
+Logo bytes always go through the Storage unit (`logos/organization/<id>/<file>`, images only, max 2 MB). The database stores only the logical key on `organization.logo`. `update`/`create` accept only Storage keys — upload first, then attach.
 
 ```ts
 // Server-side upload (bytes in workflow, Storage upload + DB reference in one call)
@@ -88,7 +88,7 @@ await p.console.organizations.removeLogo({ id: orgId });
 
 ### Users
 
-Platform users plus workspace membership. Members are users joined to an
+Users plus organization membership. Members are users joined to an
 organization (`admin` or `member` role); membership calls are org-scoped.
 
 ```ts
@@ -97,10 +97,10 @@ await p.console.users.create({
 	name: "Admin",
 	password: "secret",
 });
-const users = await p.console.users.list({ limit: 50, offset: 0 });
+const users = await p.console.users.list({ filters: { limit: 50, offset: 0 } });
 const user = await p.console.users.get({ id: userId });
 await p.console.users.update({ id: userId, patch: { name } });
-await p.console.users.delete({ id: userId }); // also leaves workspaces + unassigns tenants
+await p.console.users.delete({ id: userId }); // also removes memberships
 
 // Membership (organization-scoped)
 await p.console.users.addMember({ organizationId, userId }); // existing user
@@ -113,25 +113,26 @@ await p.console.users.addMember({
 }); // or create-and-add in one call
 const members = await p.console.users.listMembers({ organizationId, limit: 50, offset: 0 });
 const member = await p.console.users.getMember({ organizationId, userId });
-await p.console.users.updateMember({ organizationId, userId, patch: { role: "admin" } });
+await p.console.users.updateMember({ organizationId, userId, role: "admin" });
 await p.console.users.removeMember({ organizationId, userId }); // keeps the auth user
 const mine = await p.console.users.listOrganizations({ userId, limit: 50, offset: 0 });
 ```
 
 ### Contractors
 
-Dedicated CRUD surface for contractors, delegating to `users.*` workflows.
+Contact profiles for implementation partners (name, email, company, phone, notes). Contractors never log in — CRUD runs against the `contractor` table, never auth users.
 
 ```ts
 const contractor = await p.console.contractors.create({
 	name: "Acme Integrators",
 	email: "ops@acme.com",
-	password: "secret",
+	company: "Acme Inc.",
+	phone: "+1 555-0100",
 });
-const contractors = await p.console.contractors.list({ limit: 50, offset: 0 });
+const contractors = await p.console.contractors.list({ filters: { limit: 50, offset: 0 } });
 const one = await p.console.contractors.get({ id: contractorId });
-await p.console.contractors.update({ id: contractorId, name: "Acme Partners" });
-await p.console.contractors.delete({ id: contractorId }); // unassigns its tenants
+await p.console.contractors.update({ id: contractorId, patch: { phone: "+1 555-0101" } });
+await p.console.contractors.delete({ id: contractorId }); // keeps organizations, clears the link
 ```
 
 Links: [Events](/docs/console/events) · [DB Schemas](/docs/console/db-schemas)

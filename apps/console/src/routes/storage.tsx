@@ -16,14 +16,15 @@ import {
 	TableHeader,
 	TableRow,
 } from "../components/ui/table";
-import { formatTimestamp } from "../lib/format";
-import { getPlatform } from "../lib/platform";
+import type { InfraKind } from "../lib/format";
+import { formatBytes, formatInfraKind, formatTimestamp } from "../lib/format";
+import { getConsolePlatform } from "../lib/platform";
 
 export interface StorageBucketRow {
 	bucket: string;
 	error?: string;
 	exists: boolean;
-	kind: "control-plane" | "tenant" | "other";
+	kind: InfraKind;
 	objectCount: number | null;
 	tenantId: string | null;
 	tenantName: string | null;
@@ -40,7 +41,7 @@ export interface StorageStats {
 	tenantBucketPrefix: string;
 }
 
-function storageEnv() {
+function readStorageEnv() {
 	const controlBucket = process.env.STORAGE_BUCKET ?? "console-local";
 	return {
 		controlBucket,
@@ -52,9 +53,9 @@ function storageEnv() {
 
 const fetchStorage = createServerFn({ method: "GET" }).handler(async (): Promise<StorageStats> => {
 	const generatedAt = new Date().toISOString();
-	const env = storageEnv();
+	const env = readStorageEnv();
 	try {
-		const platform = await getPlatform();
+		const platform = await getConsolePlatform();
 		const buckets = (await platform.run("$global", () =>
 			platform.console.storage.list.run({ filters: { limit: 200, offset: 0 } }),
 		)) as StorageBucketRow[];
@@ -76,7 +77,7 @@ const provisionBucketFn = createServerFn({ method: "POST" })
 		if (!tenantId) {
 			throw new Error("tenantId is required");
 		}
-		const platform = await getPlatform();
+		const platform = await getConsolePlatform();
 		return platform.run("$global", () =>
 			platform.console.storage.provision.run({ tenantId }),
 		) as Promise<{ bucket: string; tenantId: string }>;
@@ -87,19 +88,6 @@ export const Route = createFileRoute("/storage")({
 	head: () => ({ meta: [{ title: "Storage · Aspen OS Console" }] }),
 	loader: () => fetchStorage(),
 });
-
-function formatBytes(bytes: number | null): string {
-	if (bytes === null || bytes <= 0) {
-		return bytes === null ? "—" : "0 B";
-	}
-	const units = ["B", "KB", "MB", "GB", "TB"];
-	const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-	return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
-}
-
-function kindLabel(kind: StorageBucketRow["kind"]): string {
-	return kind === "control-plane" ? "control plane" : kind;
-}
 
 function StoragePage() {
 	const data = Route.useLoaderData();
@@ -123,11 +111,11 @@ function StoragePage() {
 		return () => clearInterval(id);
 	}, [refresh]);
 	const updatedAt = formatTimestamp(data.generatedAt);
-	const totalBytes = data.buckets.reduce((sum, bucket) => sum + (bucket.totalBytes ?? 0), 0);
-	const totalObjects = data.buckets.reduce((sum, bucket) => sum + (bucket.objectCount ?? 0), 0);
-	const missing = data.buckets.filter((bucket) => !bucket.exists).length;
+	const totalBytes = data.buckets.reduce((sum, row) => sum + (row.totalBytes ?? 0), 0);
+	const totalObjects = data.buckets.reduce((sum, row) => sum + (row.objectCount ?? 0), 0);
+	const missing = data.buckets.filter((row) => !row.exists).length;
 
-	const provision = useCallback(
+	const provisionBucket = useCallback(
 		async (tenantId: string) => {
 			setPending(tenantId);
 			setActionError(null);
@@ -207,43 +195,43 @@ function StoragePage() {
 									</TableRow>
 								</TableHeader>
 								<TableBody>
-									{data.buckets.map((bucket) => (
-										<TableRow key={bucket.bucket}>
+									{data.buckets.map((row) => (
+										<TableRow key={row.bucket}>
 											<TableCell className="font-mono text-xs">
-												<span className="block max-w-[160px] truncate">{bucket.bucket}</span>
+												<span className="block max-w-[160px] truncate">{row.bucket}</span>
 											</TableCell>
 											<TableCell className="max-2xl:hidden">
-												<Badge variant="outline">{kindLabel(bucket.kind)}</Badge>
+												<Badge variant="outline">{formatInfraKind(row.kind)}</Badge>
 											</TableCell>
 											<TableCell className="font-mono text-xs max-2xl:hidden">
-												{bucket.tenantSlug ?? bucket.tenantId ?? "—"}
+												{row.tenantSlug ?? row.tenantId ?? "—"}
 											</TableCell>
 											<TableCell className="text-right font-mono numeric text-xs max-2xl:hidden">
-												{bucket.objectCount ?? "—"}
+												{row.objectCount ?? "—"}
 											</TableCell>
 											<TableCell className="text-right font-mono numeric text-xs max-sm:hidden">
-												{formatBytes(bucket.totalBytes)}
+												{formatBytes(row.totalBytes)}
 											</TableCell>
 											<TableCell>
-												{bucket.error ? (
-													<Badge variant="destructive" title={bucket.error}>
+												{row.error ? (
+													<Badge variant="destructive" title={row.error}>
 														error
 													</Badge>
-												) : bucket.exists ? (
+												) : row.exists ? (
 													<Badge variant="success">● ready</Badge>
 												) : (
 													<Badge variant="warning">missing</Badge>
 												)}
 											</TableCell>
 											<TableCell className="text-right">
-												{bucket.kind === "tenant" && bucket.tenantId && !bucket.exists ? (
+												{row.kind === "tenant" && row.tenantId && !row.exists ? (
 													<Button
 														variant="outline"
 														size="xs"
-														disabled={pending === bucket.tenantId}
-														onClick={() => void provision(bucket.tenantId as string)}
+														disabled={pending === row.tenantId}
+														onClick={() => void provisionBucket(row.tenantId as string)}
 													>
-														{pending === bucket.tenantId ? "Creating…" : "Ensure bucket"}
+														{pending === row.tenantId ? "Provisioning…" : "Provision bucket"}
 													</Button>
 												) : (
 													<span className="text-muted-foreground">—</span>

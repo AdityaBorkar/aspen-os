@@ -2,8 +2,8 @@ import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { asc } from "drizzle-orm";
 import { z } from "zod";
 
+import { Workflow } from "#/definitions/workflow";
 import { LimitSchema, OffsetSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
 
 /**
  * Public branding list of organizations, for the login page and organization

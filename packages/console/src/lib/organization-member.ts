@@ -1,4 +1,4 @@
-export interface TenantMemberRow {
+export interface OrganizationMemberRow {
 	createdAt: Date;
 	email: string;
 	id: string;
@@ -7,7 +7,7 @@ export interface TenantMemberRow {
 	userId: string;
 }
 
-export interface TenantMemberDto {
+export interface OrganizationMemberDto {
 	createdAt: string;
 	email: string;
 	id: string;
@@ -17,10 +17,10 @@ export interface TenantMemberDto {
 }
 
 /**
- * Single mapper for tenant members. `createdAt` is serialized to ISO here
+ * Single mapper for organization members. `createdAt` is serialized to ISO here
  * so server-direct and HTTP callers observe the same shape.
  */
-export function toTenantMemberDto(row: TenantMemberRow): TenantMemberDto {
+export function toOrganizationMemberDto(row: OrganizationMemberRow): OrganizationMemberDto {
 	return {
 		createdAt: row.createdAt.toISOString(),
 		email: row.email,

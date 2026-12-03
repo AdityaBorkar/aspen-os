@@ -1,5 +1,12 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 
+export function escapeLikeTerm(value: string): string {
+	return value
+		.replaceAll("\\", String.raw`\\`)
+		.replaceAll("%", String.raw`\%`)
+		.replaceAll("_", String.raw`\_`);
+}
+
 export function stripUndefined<TValue extends Record<string, JsonValue>>(
 	obj: TValue,
 ): Partial<TValue> {

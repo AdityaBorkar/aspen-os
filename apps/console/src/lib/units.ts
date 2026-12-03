@@ -1,4 +1,4 @@
-export type UnitPhase = "live-next" | "static-now";
+export type UnitPhase = "live" | "preview";
 
 export interface UnitInfo {
 	description: string;
@@ -9,68 +9,94 @@ export interface UnitInfo {
 	writes: string[];
 }
 
-export const UNIT_ORDER: string[] = ["logs", "pubsub", "kvStore", "rpc", "comms"];
+export const UNIT_ORDER: string[] = [
+	"audit",
+	"auth",
+	"comms",
+	"db",
+	"kvStore",
+	"logs",
+	"pubsub",
+	"rpc",
+	"storage",
+];
 
 export const UNITS: Record<string, UnitInfo> = {
+	audit: {
+		description: "Append-only record of every mutation, queryable by action and entity.",
+		name: "audit",
+		phase: "preview",
+		reads: ["audit.query(filter)", "audit.count(filter)", "audit.reconstructState()"],
+		title: "Audit",
+		writes: ["audit.write(entry)"],
+	},
 	auth: {
 		description: "Sessions, roles, and access checks for console users.",
 		name: "auth",
-		phase: "static-now",
-		reads: ["rest.user.get()", "rest.role.list()", "rest.session.validate()"],
+		phase: "preview",
+		reads: ["auth.getUser()", "auth.listRoles()", "auth.validateSession()"],
 		title: "Auth",
-		writes: ["sign-in / sign-out (gated)"],
+		writes: ["auth.signIn()", "auth.signOut()"],
 	},
 	comms: {
 		description: "Notifications and inbox delivery via registered templates.",
 		name: "comms",
-		phase: "static-now",
+		phase: "preview",
 		reads: ["comms.getRegisteredTemplates()", "inbox listing", "message-sweeper outbox status"],
 		title: "Comms",
-		writes: ["queue notification"],
+		writes: ["comms.queue()"],
 	},
 	db: {
 		description: "Tenant-isolated Postgres access, schemas, and tenant list.",
 		name: "db",
-		phase: "static-now",
-		reads: ["db.getTenantDb()", "db.getSchemas()", "resolver.list()"],
+		phase: "preview",
+		reads: ["db.getTenantDb()", "db.getSchemas()", "db.resolver.list()"],
 		title: "Database",
-		writes: ["pushSchema() (prepare phase)"],
+		writes: ["db.pushSchema()"],
 	},
 	kvStore: {
 		description: "Fast key-value state with counters and get-or-set.",
 		name: "kvStore",
-		phase: "static-now",
+		phase: "preview",
 		reads: ["kvStore.get()", "kvStore.exists()"],
 		title: "KV Store",
-		writes: ["kvStore.set() / del()", "kvStore.increment() / getOrSet()"],
+		writes: ["kvStore.set() / kvStore.del()", "kvStore.increment() / kvStore.getOrSet()"],
 	},
 	logs: {
 		description: "Structured runtime logs with level and stats queries.",
 		name: "logs",
-		phase: "static-now",
+		phase: "preview",
 		reads: ["logs.query(filter)", "logs.getStats()", "filter by level / time"],
 		title: "Logs",
-		writes: ["append via runtime logger"],
+		writes: ["logs.append()"],
 	},
 	pubsub: {
 		description: "Topics, queues, subscriptions, and schedules at a glance.",
 		name: "pubsub",
-		phase: "static-now",
+		phase: "preview",
 		reads: [
 			"pubsub.getQueueSize()",
 			"pubsub.getSchedules()",
 			"pubsub.getUnsubscribedProducedTopics()",
 		],
 		title: "Pub/Sub",
-		writes: ["pubsub.publish() / schedule()"],
+		writes: ["pubsub.publish() / pubsub.schedule()"],
 	},
 	rpc: {
 		description: "Health and echo probes for service liveness.",
 		name: "rpc",
-		phase: "live-next",
-		reads: ["rpc health.check", "rpc echo", "getUnsubscribedProducedTopics()"],
+		phase: "preview",
+		reads: ["rpc.health.check()", "rpc.echo()", "rpc.getUnsubscribedProducedTopics()"],
 		title: "RPC",
 		writes: [],
+	},
+	storage: {
+		description: "S3-compatible object storage with one bucket per tenant.",
+		name: "storage",
+		phase: "preview",
+		reads: ["storage.list()", "storage.getBucketUsage()", "storage.bucketExists()"],
+		title: "Storage",
+		writes: ["storage.upload()", "storage.provisionTenantBucket()"],
 	},
 };
 
@@ -81,6 +107,15 @@ export interface UnitPreview {
 }
 
 export const PREVIEWS: Record<string, UnitPreview> = {
+	audit: {
+		columns: ["Action", "Entity", "Actor"],
+		live: "audit.query(filter)",
+		rows: [
+			["tenant.onboarded", "organization", "system"],
+			["member.added", "organization-member", "amira"],
+			["bucket.provisioned", "storage-bucket", "system"],
+		],
+	},
 	auth: {
 		columns: ["User", "Role", "Session"],
 		live: "session lookup via auth unit",
@@ -95,13 +130,13 @@ export const PREVIEWS: Record<string, UnitPreview> = {
 		live: "comms.getRegisteredTemplates()",
 		rows: [
 			["invoice-due", "inbox"],
-			["task-reminder", "inbox"],
+			["welcome", "inbox"],
 			["announcement", "inbox"],
 		],
 	},
 	db: {
 		columns: ["Schema", "Tenant"],
-		live: "db.getSchemas() + resolver.list()",
+		live: "db.getSchemas() + db.resolver.list()",
 		rows: [
 			["acme_orders", "acme"],
 			["acme_notes", "acme"],
@@ -110,7 +145,7 @@ export const PREVIEWS: Record<string, UnitPreview> = {
 	},
 	kvStore: {
 		columns: ["Key", "Value", "TTL"],
-		live: "kvStore list (no list op yet; needs get + exists scan)",
+		live: "kvStore.get() + kvStore.exists() scan",
 		rows: [
 			["session:amira", '{"role":"admin"}', "3600s"],
 			["rate:acme", "42", "60s"],
@@ -128,20 +163,29 @@ export const PREVIEWS: Record<string, UnitPreview> = {
 	},
 	pubsub: {
 		columns: ["Topic", "Queue size", "Schedules"],
-		live: "pubsub.getQueueSize() + getSchedules()",
+		live: "pubsub.getQueueSize() + pubsub.getSchedules()",
 		rows: [
 			["invoice.due", "12", "1"],
-			["comms.deliver", "3", "0"],
-			["task.remind", "0", "2"],
+			["invoice.paid", "3", "0"],
+			["announcement.queued", "0", "2"],
 		],
 	},
 	rpc: {
 		columns: ["Procedure", "Status"],
-		live: "rpc health.check (first live candidate)",
+		live: "rpc.health.check (first live candidate)",
 		rows: [
 			["health.check", "ok"],
 			["echo", "ok"],
 			["topics", "1 unsubscribed"],
+		],
+	},
+	storage: {
+		columns: ["Bucket", "Objects", "Status"],
+		live: "storage.listBuckets() + storage.getBucketUsage()",
+		rows: [
+			["console-local", "18", "ready"],
+			["console-local-acme", "42", "ready"],
+			["console-local-globex", "0", "missing"],
 		],
 	},
 };

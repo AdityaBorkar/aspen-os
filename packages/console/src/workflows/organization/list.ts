@@ -3,10 +3,10 @@ import { and, asc, eq, ilike, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
 
-import { managedOrganization } from "#/db-schemas";
+import { organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
+import { escapeLikeTerm } from "#/lib/utils";
 import { OrganizationFiltersSchema } from "#/types";
-import { escapeLikeTerm } from "#/utils/escape-like";
-import { Workflow } from "#/utils/workflow";
 import { organizationProjection } from "#/workflows/organization/projection";
 
 export const listOrganizations = Workflow.name("organization.list")
@@ -21,13 +21,13 @@ export const listOrganizations = Workflow.name("organization.list")
 			const parsed = input.filters ?? {};
 			const conditions: SQL[] = [];
 			if (parsed.status) {
-				conditions.push(eq(managedOrganization.status, parsed.status));
+				conditions.push(eq(organizationCompanion.status, parsed.status));
 			}
 			if (parsed.contractorId) {
-				conditions.push(eq(managedOrganization.contractor_id, parsed.contractorId));
+				conditions.push(eq(organizationCompanion.contractor_id, parsed.contractorId));
 			}
 			if (parsed.plan) {
-				conditions.push(eq(managedOrganization.plan, parsed.plan));
+				conditions.push(eq(organizationCompanion.plan, parsed.plan));
 			}
 			if (parsed.search) {
 				const term = `%${escapeLikeTerm(parsed.search)}%`;
@@ -43,7 +43,7 @@ export const listOrganizations = Workflow.name("organization.list")
 			return ctx.dbUnit.db
 				.select(organizationProjection)
 				.from(organizations)
-				.leftJoin(managedOrganization, eq(managedOrganization.id, organizations.id))
+				.leftJoin(organizationCompanion, eq(organizationCompanion.id, organizations.id))
 				.where(whereClause)
 				.orderBy(asc(organizations.name))
 				.limit(parsed.limit ?? 50)

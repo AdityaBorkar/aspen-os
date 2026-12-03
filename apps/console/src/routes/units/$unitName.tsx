@@ -127,14 +127,14 @@ function UnitDetail() {
 
 			<div className="rounded-xl border border-border bg-card px-4 py-3">
 				<p className="text-sm text-muted-foreground">
-					Next phase: live{" "}
+					Live source:{" "}
 					<code className="font-mono text-2xs text-foreground">
 						{preview?.live ?? unit.reads[0] ?? unit.name}
 					</code>{" "}
 					via server function.
 				</p>
 			</div>
-			{/* shortcut: static mock, upgrade to createServerFn + TenantPlatform.run when server singleton lands */}
+			{/* shortcut: preview rows are static, replace with createServerFn + getConsolePlatform() when this unit goes live */}
 		</div>
 	);
 }

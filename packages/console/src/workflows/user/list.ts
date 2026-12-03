@@ -2,13 +2,13 @@ import { users } from "@aspen-os/platform/server/db-schemas";
 import { asc } from "drizzle-orm";
 import { z } from "zod";
 
-import { PlatformUserFiltersSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
+import { Workflow } from "#/definitions/workflow";
+import { UserFiltersSchema } from "#/types";
 
 export const listUsers = Workflow.name("user.list")
 	.input(
 		z.object({
-			filters: z.optional(PlatformUserFiltersSchema),
+			filters: z.optional(UserFiltersSchema),
 		}),
 	)
 	.auth({ action: "read", resource: "user" })

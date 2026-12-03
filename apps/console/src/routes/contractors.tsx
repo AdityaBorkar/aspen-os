@@ -35,17 +35,38 @@ const fetchContractors = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const createContractorFn = createServerFn({ method: "POST" })
-	.validator((data: unknown) => data as { name: string; email: string; password: string })
+	.validator(
+		(data: unknown) =>
+			data as {
+				name: string;
+				email?: string;
+				company?: string;
+				phone?: string;
+				notes?: string;
+			},
+	)
 	.handler(async ({ data }) => {
 		const { createContractor } = await import("../lib/console");
 		return createContractor(data);
 	});
 
 const updateContractorFn = createServerFn({ method: "POST" })
-	.validator((data: unknown) => data as { id: string; name: string })
+	.validator(
+		(data: unknown) =>
+			data as {
+				id: string;
+				patch: {
+					name?: string;
+					email?: string | null;
+					company?: string | null;
+					phone?: string | null;
+					notes?: string | null;
+				};
+			},
+	)
 	.handler(async ({ data }) => {
 		const { updateContractor } = await import("../lib/console");
-		return updateContractor(data.id, data.name);
+		return updateContractor(data.id, data.patch);
 	});
 
 const deleteContractorFn = createServerFn({ method: "POST" })
@@ -89,7 +110,7 @@ function ContractorsPage() {
 			<PageHeader
 				eyebrow="Admin"
 				title="Contractors"
-				description={`${plural(contractors.length, "contractor")} own tenants and support workspaces.`}
+				description={`${plural(contractors.length, "contractor")} support organizations.`}
 				actions={
 					<Button onClick={() => setCreateOpen(true)}>
 						<PlusIcon /> New contractor
@@ -103,7 +124,7 @@ function ContractorsPage() {
 			)}
 			<Card className="gap-3">
 				<div className="flex items-center justify-between">
-					<CardTitle>Contractor directory</CardTitle>
+					<CardTitle>Contractors</CardTitle>
 					<Badge variant="secondary">{contractors.length}</Badge>
 				</div>
 				{contractors.length === 0 ? (
@@ -168,7 +189,9 @@ function ContractorsPage() {
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>New contractor</DialogTitle>
-						<DialogDescription>Creates a console user.</DialogDescription>
+						<DialogDescription>
+							Contact profile for an implementation partner. Contractors never log in.
+						</DialogDescription>
 					</DialogHeader>
 					<CreateContractorForm
 						onClose={() => setCreateOpen(false)}
@@ -204,7 +227,7 @@ function ContractorsPage() {
 					<DialogHeader>
 						<DialogTitle>Delete contractor</DialogTitle>
 						<DialogDescription>
-							{deleting ? `Remove "${deleting.name}"? Its workspaces become unassigned.` : null}
+							{deleting ? `Remove "${deleting.name}"? Its organizations become unassigned.` : null}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
@@ -232,24 +255,32 @@ function CreateContractorForm({
 	onClose: () => void;
 	onSaved: () => Promise<void>;
 }) {
-	const [form, setForm] = useState({ email: "", name: "", password: "" });
+	const [form, setForm] = useState({ company: "", email: "", name: "", notes: "", phone: "" });
 	const [formError, setFormError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 
 	async function onSubmit(event: React.FormEvent) {
 		event.preventDefault();
 		setFormError(null);
-		if (!form.name.trim() || !form.email.trim() || form.password.length < 8) {
-			setFormError("Name, a valid email, and a password of 8+ characters are required.");
+		if (!form.name.trim()) {
+			setFormError("Name is required.");
 			return;
 		}
-		if (!/^\S+@\S+\.\S+$/.test(form.email)) {
+		if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email)) {
 			setFormError("Enter a valid email address.");
 			return;
 		}
 		setSaving(true);
 		try {
-			await createContractorFn({ data: form });
+			await createContractorFn({
+				data: {
+					company: form.company.trim() || undefined,
+					email: form.email.trim() || undefined,
+					name: form.name.trim(),
+					notes: form.notes.trim() || undefined,
+					phone: form.phone.trim() || undefined,
+				},
+			});
 			await onSaved();
 		} catch (error) {
 			setFormError(error instanceof Error ? error.message : "Create failed");
@@ -276,25 +307,41 @@ function CreateContractorForm({
 				/>
 			</div>
 			<div className="grid gap-1.5">
-				<Label htmlFor="contractor-email">Email *</Label>
+				<Label htmlFor="contractor-email">Email</Label>
 				<Input
 					id="contractor-email"
 					placeholder="ops@acme.test"
 					type="email"
 					value={form.email}
 					onChange={(e) => setForm({ ...form, email: e.target.value })}
-					required
 				/>
 			</div>
 			<div className="grid gap-1.5">
-				<Label htmlFor="contractor-password">Password *</Label>
+				<Label htmlFor="contractor-company">Company</Label>
 				<Input
-					id="contractor-password"
-					placeholder="At least 8 characters"
-					type="password"
-					value={form.password}
-					onChange={(e) => setForm({ ...form, password: e.target.value })}
-					required
+					id="contractor-company"
+					placeholder="Acme Inc."
+					value={form.company}
+					onChange={(e) => setForm({ ...form, company: e.target.value })}
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-phone">Phone</Label>
+				<Input
+					id="contractor-phone"
+					placeholder="+1 555-0100"
+					type="tel"
+					value={form.phone}
+					onChange={(e) => setForm({ ...form, phone: e.target.value })}
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-notes">Notes</Label>
+				<Input
+					id="contractor-notes"
+					placeholder="Primary contact, onboarding support"
+					value={form.notes}
+					onChange={(e) => setForm({ ...form, notes: e.target.value })}
 				/>
 			</div>
 			<DialogFooter>
@@ -318,20 +365,41 @@ function EditContractorForm({
 	onSaved: () => Promise<void>;
 	contractor: ContractorRow;
 }) {
-	const [name, setName] = useState(contractor.name);
+	const [form, setForm] = useState({
+		company: contractor.company ?? "",
+		email: contractor.email ?? "",
+		name: contractor.name,
+		notes: contractor.notes ?? "",
+		phone: contractor.phone ?? "",
+	});
 	const [formError, setFormError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 
 	async function onSubmit(event: React.FormEvent) {
 		event.preventDefault();
 		setFormError(null);
-		if (!name.trim()) {
+		if (!form.name.trim()) {
 			setFormError("Name is required.");
+			return;
+		}
+		if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email)) {
+			setFormError("Enter a valid email address.");
 			return;
 		}
 		setSaving(true);
 		try {
-			await updateContractorFn({ data: { id: contractor.id, name } });
+			await updateContractorFn({
+				data: {
+					id: contractor.id,
+					patch: {
+						company: form.company.trim() || null,
+						email: form.email.trim() || null,
+						name: form.name.trim(),
+						notes: form.notes.trim() || null,
+						phone: form.phone.trim() || null,
+					},
+				},
+			});
 			await onSaved();
 		} catch (error) {
 			setFormError(error instanceof Error ? error.message : "Update failed");
@@ -351,9 +419,43 @@ function EditContractorForm({
 				<Label htmlFor="contractor-name">Name *</Label>
 				<Input
 					id="contractor-name"
-					value={name}
-					onChange={(e) => setName(e.target.value)}
+					value={form.name}
+					onChange={(e) => setForm({ ...form, name: e.target.value })}
 					required
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-email">Email</Label>
+				<Input
+					id="contractor-email"
+					type="email"
+					value={form.email}
+					onChange={(e) => setForm({ ...form, email: e.target.value })}
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-company">Company</Label>
+				<Input
+					id="contractor-company"
+					value={form.company}
+					onChange={(e) => setForm({ ...form, company: e.target.value })}
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-phone">Phone</Label>
+				<Input
+					id="contractor-phone"
+					type="tel"
+					value={form.phone}
+					onChange={(e) => setForm({ ...form, phone: e.target.value })}
+				/>
+			</div>
+			<div className="grid gap-1.5">
+				<Label htmlFor="contractor-notes">Notes</Label>
+				<Input
+					id="contractor-notes"
+					value={form.notes}
+					onChange={(e) => setForm({ ...form, notes: e.target.value })}
 				/>
 			</div>
 			<DialogFooter>

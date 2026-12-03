@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { TenantStatusSchema } from "#/schemas/enums";
+import { OrganizationStatusSchema } from "#/schemas/enums";
 import { LogoStorageKeySchema } from "#/schemas/logo";
 import {
 	HexColorSchema,
@@ -9,12 +9,12 @@ import {
 	NameSchema,
 	OffsetSchema,
 	SlugSchema,
-} from "#/schemas/utils";
+} from "#/schemas/primitives";
 
-export const OrganizationBrandingSchema = z.object({
+export const OrganizationBrandingSettingsSchema = z.object({
 	primaryColor: z.optional(HexColorSchema),
 });
-export type OrganizationBranding = z.infer<typeof OrganizationBrandingSchema>;
+export type OrganizationBrandingSettings = z.infer<typeof OrganizationBrandingSettingsSchema>;
 
 export const CreateOrganizationSchema = z.object({
 	contractorId: z.optional(z.nullable(z.string())),
@@ -27,13 +27,13 @@ export const CreateOrganizationSchema = z.object({
 export type CreateOrganizationInput = z.infer<typeof CreateOrganizationSchema>;
 
 export const UpdateOrganizationSchema = z.object({
-	branding: z.optional(z.nullable(OrganizationBrandingSchema)),
+	branding: z.optional(z.nullable(OrganizationBrandingSettingsSchema)),
 	contractorId: z.optional(z.nullable(z.string())),
 	logo: z.optional(z.nullable(LogoStorageKeySchema)),
 	name: z.optional(NameSchema),
 	plan: z.optional(z.nullable(z.string())),
 	slug: z.optional(SlugSchema),
-	status: z.optional(TenantStatusSchema),
+	status: z.optional(OrganizationStatusSchema),
 	suspendedReason: z.optional(z.nullable(z.string())),
 });
 export type UpdateOrganizationInput = z.infer<typeof UpdateOrganizationSchema>;
@@ -44,6 +44,6 @@ export const OrganizationFiltersSchema = z.object({
 	offset: OffsetSchema,
 	plan: z.optional(z.string()),
 	search: z.optional(z.string()),
-	status: z.optional(TenantStatusSchema),
+	status: z.optional(OrganizationStatusSchema),
 });
 export type OrganizationFilters = z.infer<typeof OrganizationFiltersSchema>;

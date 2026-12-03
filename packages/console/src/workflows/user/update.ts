@@ -1,15 +1,15 @@
 import type { JsonValue } from "@aspen-os/platform/server";
 import { z } from "zod";
 
-import { IdSchema, UpdatePlatformUserSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
-import { fetchUser } from "#/workflows/user/fetch";
+import { Workflow } from "#/definitions/workflow";
+import { IdSchema, UpdateUserSchema } from "#/types";
+import { getUser } from "#/workflows/user/get";
 
 export const updateUser = Workflow.name("user.update")
 	.input(
 		z.object({
 			id: IdSchema,
-			patch: UpdatePlatformUserSchema,
+			patch: UpdateUserSchema,
 		}),
 	)
 	.auth({ action: "update", resource: "user" })
@@ -23,13 +23,13 @@ export const updateUser = Workflow.name("user.update")
 			changes.name = patch.name;
 			await ctx.auth.rest.user.update({ data: { name: patch.name }, id });
 		});
-		const user = await ctx.runWorkflow(fetchUser, { id }, { stepName: "fetch-updated" });
+		const user = await ctx.runWorkflow(getUser, { id }, { stepName: "fetch-updated" });
 		if (Object.keys(changes).length > 0) {
 			await ctx.notify({
 				action: "UPDATED",
 				diffData: changes,
 				entityId: id,
-				entityType: "PLATFORM_USER",
+				entityType: "USER",
 				newData: user,
 				prevData: null,
 			});

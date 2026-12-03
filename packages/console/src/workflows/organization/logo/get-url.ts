@@ -1,9 +1,9 @@
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 
+import { Workflow } from "#/definitions/workflow";
+import { getFileSignedUrl } from "#/lib/file-storage";
 import { LogoUrlSchema } from "#/schemas/logo";
-import { getLogoSignedUrl } from "#/utils/logo-storage";
-import { Workflow } from "#/utils/workflow";
 
 /**
  * Resolve a signed display URL for an organization logo.
@@ -27,7 +27,7 @@ export const getOrganizationLogoUrl = Workflow.name("organization.logo.get-url")
 			if (!row.logo) {
 				return { key: null, url: null };
 			}
-			const url = await getLogoSignedUrl(ctx.storage, row.logo, input.expiresIn ?? 3600);
+			const url = await getFileSignedUrl(ctx.storage, row.logo, input.expiresIn ?? 3600);
 			return { key: row.logo, url };
 		}),
 	);

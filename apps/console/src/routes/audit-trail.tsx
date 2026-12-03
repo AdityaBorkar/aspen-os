@@ -74,7 +74,7 @@ function AuditTrailPage() {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	function set(key: keyof AuditFilters, value: string) {
+	function setFilter(key: keyof AuditFilters, value: string) {
 		setFilters((prev) => ({ ...prev, [key]: value }));
 	}
 
@@ -112,7 +112,7 @@ function AuditTrailPage() {
 			<PageHeader
 				eyebrow="Admin"
 				title="Audit Trail"
-				description={`${generatedAt ? `Generated ${formatTimestamp(generatedAt)}` : "Initial load"} · Showing ${plural(rows.length, "record")} of up to 200 · Filters: ${activeFilterSummary}`}
+				description={`${generatedAt ? `Generated ${formatTimestamp(generatedAt)}` : "Initial load"} · Showing ${plural(rows.length, "audit event")} of up to 200 · Filters: ${activeFilterSummary}`}
 				actions={
 					<Button variant="outline" className="print:hidden" onClick={() => globalThis.print()}>
 						<PrinterIcon /> Print
@@ -138,7 +138,7 @@ function AuditTrailPage() {
 							id="audit-action"
 							placeholder="tenant.onboarded"
 							value={filters.action}
-							onChange={(e) => set("action", e.target.value)}
+							onChange={(e) => setFilter("action", e.target.value)}
 						/>
 					</div>
 					<div className="grid gap-1.5">
@@ -146,7 +146,7 @@ function AuditTrailPage() {
 						<Input
 							id="audit-entity-type"
 							value={filters.entityType}
-							onChange={(e) => set("entityType", e.target.value)}
+							onChange={(e) => setFilter("entityType", e.target.value)}
 						/>
 					</div>
 					<div className="grid gap-1.5">
@@ -154,7 +154,7 @@ function AuditTrailPage() {
 						<Input
 							id="audit-entity-id"
 							value={filters.entityId}
-							onChange={(e) => set("entityId", e.target.value)}
+							onChange={(e) => setFilter("entityId", e.target.value)}
 						/>
 					</div>
 					<div className="grid gap-1.5">
@@ -162,7 +162,7 @@ function AuditTrailPage() {
 						<Input
 							id="audit-actor-id"
 							value={filters.actorId}
-							onChange={(e) => set("actorId", e.target.value)}
+							onChange={(e) => setFilter("actorId", e.target.value)}
 						/>
 					</div>
 					<div className="col-span-2 grid gap-1.5 lg:col-span-1">
@@ -170,7 +170,7 @@ function AuditTrailPage() {
 						<Select
 							value={filters.crudAction || "all"}
 							onValueChange={(value) =>
-								set("crudAction", value === null || value === "all" ? "" : value)
+								setFilter("crudAction", value === null || value === "all" ? "" : value)
 							}
 						>
 							<SelectTrigger id="audit-crud" aria-label="CRUD action" className="w-full capitalize">
@@ -205,7 +205,7 @@ function AuditTrailPage() {
 
 			<Card className="gap-3 print:border-0 print:p-0 print:shadow-none">
 				<div className="flex items-center justify-between print:hidden">
-					<CardTitle>Events</CardTitle>
+					<CardTitle>Audit events</CardTitle>
 					<Badge variant="secondary">{rows.length}</Badge>
 				</div>
 				{rows.length === 0 ? (
@@ -311,7 +311,7 @@ function AuditTrailPage() {
 					</Table>
 				)}
 				<p className="border-t border-border pt-3 font-mono text-[10px] tracking-[0.08em] text-muted-foreground uppercase">
-					Showing {plural(rows.length, "record")} · limit 200 · newest first
+					Showing {plural(rows.length, "audit event")} · limit 200 · newest first
 				</p>
 			</Card>
 		</div>

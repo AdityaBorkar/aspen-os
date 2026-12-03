@@ -1,11 +1,11 @@
 import { members } from "@aspen-os/platform/server/db-schemas";
 
-import { AddOrganizationMemberSchema } from "#/schemas/tenant-member";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganizationMember } from "#/workflows/user/member/fetch";
+import { Workflow } from "#/definitions/workflow";
+import { AddOrganizationMemberSchema } from "#/schemas/organization-member";
+import { getOrganizationMember } from "#/workflows/user/member/get";
 
 /**
- * Add a user to an organization. Pass `userId` for an existing platform user,
+ * Add a user to an organization. Pass `userId` for an existing user,
  * or `email`/`name`/`password` to create the user first (rolled back if the
  * membership insert fails).
  */
@@ -48,7 +48,7 @@ export const addOrganizationMember = Workflow.name("user.member.add")
 					})
 					.catch((rollbackError) => {
 						ctx.log.error(
-							"Failed to roll back partially created workspace user",
+							"Failed to roll back partially created organization user",
 							rollbackError instanceof Error ? rollbackError : new Error(String(rollbackError)),
 							{ userId: removeId },
 						);
@@ -58,14 +58,14 @@ export const addOrganizationMember = Workflow.name("user.member.add")
 		}
 
 		const member = await ctx.runWorkflow(
-			fetchOrganizationMember,
-			{ id: memberId },
+			getOrganizationMember,
+			{ organizationId: input.organizationId, userId: memberUserId },
 			{ stepName: "fetch-created" },
 		);
 		await ctx.notify({
 			action: "CREATED",
 			entityId: memberId,
-			entityType: "TENANT_MEMBER",
+			entityType: "ORGANIZATION_MEMBER",
 			newData: {
 				organizationId: input.organizationId,
 				role: input.role,

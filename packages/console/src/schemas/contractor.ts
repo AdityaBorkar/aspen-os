@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { EmailSchema, LimitSchema, NameSchema, OffsetSchema } from "#/schemas/utils";
+import { EmailSchema, LimitSchema, NameSchema, OffsetSchema } from "#/schemas/primitives";
 
 const ContractorContactSchema = z.object({
 	company: z.optional(z.nullable(z.string())),

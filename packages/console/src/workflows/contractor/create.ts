@@ -1,7 +1,7 @@
-import { contractor } from "#/db-schemas";
+import { contractor } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
 import { CreateContractorSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
-import { fetchContractor } from "#/workflows/contractor/fetch";
+import { getContractor } from "#/workflows/contractor/get";
 
 /**
  * Register a contractor contact profile. Contractors never log in — no
@@ -29,7 +29,7 @@ export const createContractor = Workflow.name("contractor.create")
 			return row;
 		});
 		const result = await ctx.runWorkflow(
-			fetchContractor,
+			getContractor,
 			{ id: created.id },
 			{ stepName: "fetch-created" },
 		);

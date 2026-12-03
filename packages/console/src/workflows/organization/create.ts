@@ -1,20 +1,20 @@
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 
-import { managedOrganization } from "#/db-schemas";
+import { organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
+import { requireContractor } from "#/lib/require-contractor";
 import { CreateOrganizationSchema } from "#/types";
-import { requireContractorUser } from "#/utils/require-contractor-user";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganization } from "#/workflows/organization/fetch";
+import { getOrganization } from "#/workflows/organization/get";
 
 export const createOrganization = Workflow.name("organization.create")
 	.input(CreateOrganizationSchema)
 	.auth({ action: "create", resource: "organization" })
 	.handler(async (input, ctx) => {
 		if (input.contractorId) {
-			await requireContractorUser(ctx, input.contractorId);
+			await requireContractor(ctx, input.contractorId);
 		}
-		const org = await ctx.step.run("create-organization", async () =>
+		const organization = await ctx.step.run("create-organization", async () =>
 			ctx.auth.service.api.createOrganization({
 				body: {
 					logo: input.logo ?? undefined,
@@ -24,7 +24,7 @@ export const createOrganization = Workflow.name("organization.create")
 				},
 			}),
 		);
-		const organizationId = org.id;
+		const organizationId = organization.id;
 		const provisioning = await ctx.step
 			.run("provision-tenant", async () => {
 				const result = await ctx.dbUnit.provisionTenant(organizationId);
@@ -63,7 +63,7 @@ export const createOrganization = Workflow.name("organization.create")
 			});
 		});
 		await ctx.step.run("record-organization", async () => {
-			await ctx.dbUnit.db.insert(managedOrganization).values({
+			await ctx.dbUnit.db.insert(organizationCompanion).values({
 				contractor_id: input.contractorId ?? null,
 				id: organizationId,
 				plan: input.plan ?? null,
@@ -84,5 +84,5 @@ export const createOrganization = Workflow.name("organization.create")
 			},
 			prevData: null,
 		});
-		return ctx.runWorkflow(fetchOrganization, { id: organizationId });
+		return ctx.runWorkflow(getOrganization, { id: organizationId });
 	});

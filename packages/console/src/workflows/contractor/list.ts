@@ -1,11 +1,10 @@
 import { asc, ilike, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { contractor } from "#/db-schemas";
-import { ContractorFiltersSchema, IdSchema } from "#/types";
-import { escapeLikeTerm } from "#/utils/escape-like";
-import { Workflow } from "#/utils/workflow";
-import { fetchContractor } from "#/workflows/contractor/fetch";
+import { contractor } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
+import { escapeLikeTerm } from "#/lib/utils";
+import { ContractorFiltersSchema } from "#/types";
 
 export const listContractors = Workflow.name("contractor.list")
 	.input(
@@ -46,8 +45,3 @@ export const listContractors = Workflow.name("contractor.list")
 				.offset(parsed.offset ?? 0);
 		}),
 	);
-
-export const getContractor = Workflow.name("contractor.get")
-	.input(z.object({ id: IdSchema }))
-	.auth({ action: "read", resource: "contractor" })
-	.handler(async (input, ctx) => ctx.runWorkflow(fetchContractor, input));

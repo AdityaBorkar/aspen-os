@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { TENANT_STATUS } from "#/utils/constants";
+import { ORGANIZATION_STATUS } from "#/lib/constants";
 
-export const TenantStatusSchema = z.enum(Object.values(TENANT_STATUS));
-export { TENANT_STATUS };
+export const OrganizationStatusSchema = z.enum(Object.values(ORGANIZATION_STATUS));
+export { ORGANIZATION_STATUS };

@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { contractor } from "#/db-schemas";
+import { contractor } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
 import { IdSchema } from "#/types";
-import { Workflow } from "#/utils/workflow";
 
-export const fetchContractor = Workflow.name("contractor.fetch")
+export const getContractor = Workflow.name("contractor.get")
 	.input(z.object({ id: IdSchema }))
 	.auth({ action: "read", resource: "contractor" })
 	.handler(async (input, ctx) => {

@@ -274,13 +274,10 @@ function Sidebar({ pathname, onNavigate }: { pathname: string; onNavigate?: () =
 			<div className="m-3 mt-auto rounded-xl border border-border bg-surface-inset/70 p-3">
 				<div className="flex items-center gap-2">
 					<span className="size-1.5 rounded-full bg-brand" />
-					<span className="text-xs text-foreground-secondary">Preview build</span>
-					<span className="ml-auto font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
-						Phase 2
-					</span>
+					<span className="text-xs text-foreground-secondary">Preview</span>
 				</div>
 				<p className="mt-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground">
-					Units preview · admin data live
+					Admin data live · units preview
 				</p>
 			</div>
 		</div>

@@ -1,8 +1,8 @@
 import { members } from "@aspen-os/platform/server/db-schemas";
 import { and, eq } from "drizzle-orm";
 
-import { OrganizationMemberKeySchema } from "#/schemas/tenant-member";
-import { Workflow } from "#/utils/workflow";
+import { Workflow } from "#/definitions/workflow";
+import { OrganizationMemberKeySchema } from "#/schemas/organization-member";
 
 export const removeOrganizationMember = Workflow.name("user.member.remove")
 	.input(OrganizationMemberKeySchema)
@@ -17,7 +17,7 @@ export const removeOrganizationMember = Workflow.name("user.member.remove")
 				.limit(1),
 		);
 		if (!current) {
-			throw new Error("User not found in this workspace");
+			throw new Error("User not found in this organization");
 		}
 		await ctx.step.run("remove-member", async () => {
 			await ctx.dbUnit.db
@@ -27,7 +27,7 @@ export const removeOrganizationMember = Workflow.name("user.member.remove")
 		await ctx.notify({
 			action: "DELETED",
 			entityId: current.id,
-			entityType: "TENANT_MEMBER",
+			entityType: "ORGANIZATION_MEMBER",
 			newData: null,
 			prevData: { organizationId, userId },
 		});

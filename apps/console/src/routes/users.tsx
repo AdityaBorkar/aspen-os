@@ -89,7 +89,7 @@ function UsersPage() {
 			<PageHeader
 				eyebrow="Admin"
 				title="Users"
-				description={`${plural(users.length, "console user")} across tenants.`}
+				description={`${plural(users.length, "user")} with console access.`}
 				actions={
 					<Button onClick={() => setCreateOpen(true)}>
 						<PlusIcon /> New user
@@ -103,7 +103,7 @@ function UsersPage() {
 			)}
 			<Card className="gap-3">
 				<div className="flex items-center justify-between">
-					<CardTitle>Console directory</CardTitle>
+					<CardTitle>Users</CardTitle>
 					<Badge variant="secondary">{users.length}</Badge>
 				</div>
 				{users.length === 0 ? (
@@ -113,10 +113,10 @@ function UsersPage() {
 								<PlusIcon /> New user
 							</Button>
 						}
-						message="No console users yet."
+						message="No users yet."
 					/>
 				) : (
-					<Table aria-label="Console users">
+					<Table aria-label="Users">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Name</TableHead>

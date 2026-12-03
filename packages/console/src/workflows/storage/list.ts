@@ -2,9 +2,9 @@ import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { managedOrganization } from "#/db-schemas";
+import { organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
 import { StorageBucketFiltersSchema } from "#/schemas/storage";
-import { Workflow } from "#/utils/workflow";
 
 export interface StorageBucketRow {
 	bucket: string;
@@ -42,10 +42,10 @@ export const listStorageBuckets = Workflow.name("storage.list")
 					id: organizations.id,
 					name: organizations.name,
 					slug: organizations.slug,
-					status: managedOrganization.status,
+					status: organizationCompanion.status,
 				})
-				.from(managedOrganization)
-				.innerJoin(organizations, eq(organizations.id, managedOrganization.id))
+				.from(organizationCompanion)
+				.innerJoin(organizations, eq(organizations.id, organizationCompanion.id))
 				.orderBy(asc(organizations.name))
 				.limit(500)
 				.offset(0),

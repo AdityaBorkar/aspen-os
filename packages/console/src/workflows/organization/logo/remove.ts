@@ -1,10 +1,10 @@
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { eq } from "drizzle-orm";
 
+import { Workflow } from "#/definitions/workflow";
+import { removeFileObject } from "#/lib/file-storage";
 import { RemoveLogoSchema } from "#/schemas/logo";
-import { removeLogoObject } from "#/utils/logo-storage";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganization } from "#/workflows/organization/fetch";
+import { getOrganization } from "#/workflows/organization/get";
 
 /**
  * Remove an organization logo.
@@ -16,13 +16,13 @@ export const removeOrganizationLogo = Workflow.name("organization.logo.remove")
 	.input(RemoveLogoSchema)
 	.auth({ action: "update", resource: "organization" })
 	.handler(async (input, ctx) => {
-		const current = await ctx.runWorkflow(fetchOrganization, { id: input.id });
+		const current = await ctx.runWorkflow(getOrganization, { id: input.id });
 		const storageKey = current.logo;
 		if (!storageKey) {
 			return current;
 		}
 		await ctx.step.run("remove-storage", async () => {
-			await removeLogoObject(ctx.storage, storageKey).catch(() => undefined);
+			await removeFileObject(ctx.storage, storageKey).catch(() => undefined);
 		});
 		await ctx.step.run("clear-reference", async () => {
 			const [updated] = await ctx.dbUnit.db
@@ -42,5 +42,5 @@ export const removeOrganizationLogo = Workflow.name("organization.logo.remove")
 			newData: null,
 			prevData: { logo: storageKey },
 		});
-		return ctx.runWorkflow(fetchOrganization, { id: input.id }, { stepName: "fetch-updated" });
+		return ctx.runWorkflow(getOrganization, { id: input.id }, { stepName: "fetch-updated" });
 	});

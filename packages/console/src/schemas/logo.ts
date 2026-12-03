@@ -1,13 +1,7 @@
 import { z } from "zod";
 
-import { IdSchema } from "#/schemas/utils";
+import { IdSchema } from "#/schemas/primitives";
 
-export const LOGO_OWNER_TYPE = {
-	ORGANIZATION: "organization",
-	TENANT: "tenant",
-} as const;
-export type LogoOwnerType = (typeof LOGO_OWNER_TYPE)[keyof typeof LOGO_OWNER_TYPE];
-export const LogoOwnerTypeSchema = z.enum(Object.values(LOGO_OWNER_TYPE));
 export const LOGO_ALLOWED_CONTENT_TYPES = [
 	"image/avif",
 	"image/gif",
@@ -25,7 +19,7 @@ export const LOGO_KEY_PREFIX = "logos/";
  *
  * Logos are binary objects owned by the platform Storage unit. The database
  * never stores bytes, data URLs, or external URLs — it stores the Storage
- * logical key (for example `logos/tenant/<id>/logo.png`). Use the logo
+ * logical key (for example `logos/organization/<id>/logo.png`). Use the logo
  * upload workflows to write bytes through Storage, then persist the returned
  * key. Resolve a display URL with the logo download-url workflows.
  */

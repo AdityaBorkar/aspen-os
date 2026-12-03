@@ -30,20 +30,20 @@ Every event carries the same auto-filled fields alongside the payload:
 
 ## Topics
 
-| Topic                          | Trigger                          |
-| ------------------------------ | -------------------------------- |
-| `organization.created`         | `organizations.create`           |
-| `organization.updated`         | `organizations.update`, logo attach/upload/remove, contractor assign/unassign |
-| `organization.deleted`         | `organizations.delete`           |
-| `platform_user.created`        | `users.create`                   |
-| `platform_user.updated`        | `users.update`                         |
-| `platform_user.deleted`        | `users.delete`                   |
-| `contractor.created`     | `contractors.create`        |
-| `contractor.updated`     | `contractors.update`        |
-| `contractor.deleted`     | `contractors.delete`        |
-| `tenant_member.created`        | `users.addMember`                |
-| `tenant_member.updated`        | `users.updateMember`             |
-| `tenant_member.deleted`        | `users.removeMember`             |
+| Topic                   | Trigger                                              |
+| ------------------------- | ---------------------------------------------------- |
+| `organization.created`    | `organizations.create`                               |
+| `organization.updated`    | `organizations.update`, logo attach/upload/remove, contractor add/remove |
+| `organization.deleted`    | `organizations.delete`                               |
+| `user.created`            | `users.create`                                       |
+| `user.updated`            | `users.update`                                       |
+| `user.deleted`            | `users.delete`                                       |
+| `contractor.created`      | `contractors.create`                                 |
+| `contractor.updated`      | `contractors.update`                                 |
+| `contractor.deleted`      | `contractors.delete`                                 |
+| `organization_member.created` | `users.addMember`                                |
+| `organization_member.updated` | `users.updateMember`                             |
+| `organization_member.deleted` | `users.removeMember`                             |
 
 Reads (`get`, `list`, `get-by-slug`, `resolve-database`, logo URLs) publish
 nothing. The audit trail records the same entry under `action` equal to the

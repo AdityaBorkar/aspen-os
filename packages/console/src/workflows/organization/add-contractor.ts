@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { managedOrganization } from "#/db-schemas";
+import { organizationCompanion } from "#/definitions/db";
+import { Workflow } from "#/definitions/workflow";
+import { requireContractor } from "#/lib/require-contractor";
 import { IdSchema } from "#/types";
-import { requireContractorUser } from "#/utils/require-contractor-user";
-import { Workflow } from "#/utils/workflow";
-import { fetchOrganization } from "#/workflows/organization/fetch";
+import { getOrganization } from "#/workflows/organization/get";
 
-export const assignContractor = Workflow.name("organization.assign-contractor")
+export const addContractor = Workflow.name("organization.add-contractor")
 	.input(
 		z.object({
 			contractorId: IdSchema,
@@ -17,20 +17,20 @@ export const assignContractor = Workflow.name("organization.assign-contractor")
 	.auth({ action: "update", resource: "organization" })
 	.handler(async (input, ctx) => {
 		const { id, contractorId } = input;
-		await ctx.runWorkflow(fetchOrganization, { id });
-		await requireContractorUser(ctx, contractorId);
-		await ctx.step.run("assign", async () => {
+		await ctx.runWorkflow(getOrganization, { id });
+		await requireContractor(ctx, contractorId);
+		await ctx.step.run("add", async () => {
 			const [updated] = await ctx.dbUnit.db
-				.update(managedOrganization)
+				.update(organizationCompanion)
 				.set({ contractor_id: contractorId, updated_at: new Date() })
-				.where(eq(managedOrganization.id, id))
+				.where(eq(organizationCompanion.id, id))
 				.returning();
 			if (!updated) {
 				throw new Error(`Organization with id "${id}" not found.`);
 			}
 		});
 		const organization = await ctx.runWorkflow(
-			fetchOrganization,
+			getOrganization,
 			{ id },
 			{ stepName: "fetch-updated" },
 		);

@@ -2,13 +2,11 @@ import type { JsonValue } from "@aspen-os/platform/server";
 import { organizations } from "@aspen-os/platform/server/db-schemas";
 import { index, jsonb, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-import { TENANT_STATUS } from "#/utils/constants";
-
-export const tenantStatusEnum = pgEnum("tenant_status", [
-	TENANT_STATUS.ACTIVE,
-	TENANT_STATUS.CHURNED,
-	TENANT_STATUS.ONBOARDING,
-	TENANT_STATUS.SUSPENDED,
+export const organizationStatusEnum = pgEnum("tenant_status", [
+	"active",
+	"churned",
+	"onboarding",
+	"suspended",
 ]);
 
 /**
@@ -18,7 +16,7 @@ export const tenantStatusEnum = pgEnum("tenant_status", [
  * `name`, `slug`, `logo`, and `createdAt` live on the better-auth organization.
  * `contractor_id` is the assigned contractor's `contractor.id`.
  */
-export const managedOrganization = pgTable(
+export const organizationCompanion = pgTable(
 	"managed_organization",
 	{
 		branding: jsonb().$type<JsonValue | null>(),
@@ -28,7 +26,7 @@ export const managedOrganization = pgTable(
 			.references(() => organizations.id, { onDelete: "cascade" }),
 		plan: text(),
 		signup_at: timestamp({ withTimezone: true }).notNull(),
-		status: tenantStatusEnum().notNull().default("onboarding"),
+		status: organizationStatusEnum().notNull().default("onboarding"),
 		suspended_at: timestamp({ withTimezone: true }),
 		suspended_reason: text(),
 		updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -40,5 +38,5 @@ export const managedOrganization = pgTable(
 	],
 );
 
-export type ManagedOrganization = typeof managedOrganization.$inferSelect;
-export type NewManagedOrganization = typeof managedOrganization.$inferInsert;
+export type OrganizationCompanion = typeof organizationCompanion.$inferSelect;
+export type NewOrganizationCompanion = typeof organizationCompanion.$inferInsert;

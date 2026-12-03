@@ -1,14 +1,6 @@
-export { TenantStatusSchema } from "#/schemas/enums";
-export type {
-	CreatePlatformUserInput,
-	PlatformUserFilters,
-	UpdatePlatformUserInput,
-} from "#/schemas/platform-user";
-export {
-	CreatePlatformUserSchema,
-	PlatformUserFiltersSchema,
-	UpdatePlatformUserSchema,
-} from "#/schemas/platform-user";
+export { OrganizationStatusSchema } from "#/schemas/enums";
+export type { CreateUserInput, UserFilters, UpdateUserInput } from "#/schemas/user";
+export { CreateUserSchema, UserFiltersSchema, UpdateUserSchema } from "#/schemas/user";
 export type {
 	ContractorFilters,
 	CreateContractorInput,
@@ -20,38 +12,37 @@ export {
 	UpdateContractorSchema,
 } from "#/schemas/contractor";
 export type {
-	OrganizationBranding,
+	OrganizationBrandingSettings,
 	OrganizationFilters,
 	CreateOrganizationInput,
 	UpdateOrganizationInput,
 } from "#/schemas/organization";
 export {
 	CreateOrganizationSchema,
-	OrganizationBrandingSchema,
+	OrganizationBrandingSettingsSchema,
 	OrganizationFiltersSchema,
 	UpdateOrganizationSchema,
 } from "#/schemas/organization";
 export type {
 	AddOrganizationMemberInput,
-	ListOrganizationMembersInput,
-	ListUserOrganizationsInput,
+	OrganizationMemberFilters,
+	UserOrganizationFilters,
 	OrganizationMemberKey,
-	TenantMemberRole,
+	OrganizationMemberRole,
 	UpdateOrganizationMemberInput,
-} from "#/schemas/tenant-member";
+} from "#/schemas/organization-member";
 export {
 	AddOrganizationMemberSchema,
-	ListOrganizationMembersSchema,
-	ListUserOrganizationsSchema,
+	OrganizationMemberFiltersSchema,
+	UserOrganizationFiltersSchema,
 	OrganizationMemberKeySchema,
-	TenantMemberRoleSchema,
+	OrganizationMemberRoleSchema,
 	UpdateOrganizationMemberSchema,
-} from "#/schemas/tenant-member";
+} from "#/schemas/organization-member";
 export type {
 	AttachLogoInput,
 	IssueLogoUploadUrlInput,
 	LogoContentType,
-	LogoOwnerType,
 	LogoStorageKey,
 	LogoUrlInput,
 	RemoveLogoInput,
@@ -72,10 +63,8 @@ export {
 	IssueLogoUploadUrlSchema,
 	LOGO_ALLOWED_CONTENT_TYPES,
 	LOGO_KEY_PREFIX,
-	LOGO_OWNER_TYPE,
 	LogoContentTypeSchema,
 	LogoFileNameSchema,
-	LogoOwnerTypeSchema,
 	LogoStorageKeySchema,
 	LogoUrlSchema,
 	MAX_LOGO_SIZE,
@@ -90,4 +79,4 @@ export {
 	NameSchema,
 	OffsetSchema,
 	SlugSchema,
-} from "#/schemas/utils";
+} from "#/schemas/primitives";
